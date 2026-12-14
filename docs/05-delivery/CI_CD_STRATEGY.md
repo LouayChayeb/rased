@@ -27,7 +27,7 @@ flowchart LR
 | test | `unit` (JUnit, jqwik, ArchUnit) | shared | Any failure |
 | test | `integration` (Testcontainers) | **self-hosted** | Any failure (incl. fail-closed, idempotency, audit tamper, log scan) |
 | test | `contract` | shared | Drift from `openapi.yaml` |
-| test | `e2e` (Playwright + axe) | **self-hosted** | Failure or any serious axe issue |
+| test | `e2e` (Playwright + axe) | GitHub-hosted (`.github/workflows/e2e.yml`) | Failure or any serious axe issue |
 | test | `sonar` | self-hosted (SonarQube on laptop) | Coverage < 80% or duplication > 3% on new code, new bugs/vulns |
 | evaluate | `accuracy` | **self-hosted** | Recall < 98% or precision < 50% |
 | evaluate | `rag-eval` (Ragas, judge on Ollama) | **self-hosted** | Faithfulness < 0.9 or any metric below baseline |

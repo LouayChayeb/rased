@@ -26,6 +26,11 @@ spring:
     events:
       # Events not yet handled by every listener (app stopped meanwhile) are sent again on start.
       republish-outstanding-events-on-restart: true
+      # Flyway creates the event table (V7) as rased_migrate. Modulith's own schema script would
+      # run as rased_app, which may not create tables, and the app would fail to start.
+      jdbc:
+        schema-initialization:
+          enabled: false
   jackson:
     time-zone: UTC
     deserialization:
