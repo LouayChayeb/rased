@@ -3,7 +3,7 @@ package com.rased.screening.accuracy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.rased.screening.domain.NameMatchScorer;
-import com.rased.screening.domain.NameNormalizer;
+import com.rased.shared.name.NameNormalizer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

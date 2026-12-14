@@ -1,4 +1,4 @@
-package com.rased.screening.domain;
+package com.rased.shared.name;
 
 import java.util.Locale;
 

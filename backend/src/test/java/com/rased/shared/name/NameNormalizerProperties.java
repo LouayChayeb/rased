@@ -1,4 +1,4 @@
-package com.rased.screening.domain;
+package com.rased.shared.name;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,7 +17,7 @@ import net.jqwik.api.constraints.LongRange;
  * TC-10: properties of the normaliser, checked on 1,000 generated names each (jqwik). A failure
  * prints the smallest input that breaks the property.
  */
-class NameNormalizerProperties {
+public class NameNormalizerProperties {
 
     private final NameNormalizer normalizer = new NameNormalizer();
 
@@ -39,28 +39,6 @@ class NameNormalizerProperties {
     }
 
     @Property(tries = 1000)
-    void wordOrder_neverChangesTheScore( // AC-US-08.4, on the score itself
-            @ForAll("wordLists") List<String> words,
-            @ForAll("names") String other,
-            @ForAll @LongRange(min = 0, max = 1000) long seed) {
-        var shuffled = new ArrayList<>(words);
-        Collections.shuffle(shuffled, new Random(seed));
-        var scorer = new NameMatchScorer();
-        var otherName = normalizer.normalize(other);
-
-        assertThat(scorer.score(normalizer.normalize(String.join(" ", shuffled)), otherName))
-                .isEqualTo(scorer.score(normalizer.normalize(String.join(" ", words)), otherName));
-    }
-
-    @Property(tries = 1000)
-    void score_isSymmetric_andBetweenZeroAndOne(@ForAll("names") String a, @ForAll("names") String b) {
-        var scorer = new NameMatchScorer();
-        double ab = scorer.score(normalizer.normalize(a), normalizer.normalize(b));
-
-        assertThat(ab).isBetween(0.0, 1.0).isEqualTo(scorer.score(normalizer.normalize(b), normalizer.normalize(a)));
-    }
-
-    @Property(tries = 1000)
     void tokens_areLowercaseAsciiOrMarkers(@ForAll("names") String name) {
         for (String token : normalizer.normalize(name).tokens()) {
             assertThat(NormalizedName.isMarker(token) || token.matches("[a-z0-9]+"))
@@ -75,12 +53,12 @@ class NameNormalizerProperties {
     }
 
     @Provide
-    Arbitrary<String> names() {
+    public Arbitrary<String> names() {
         return wordLists().map(words -> String.join(" ", words));
     }
 
     @Provide
-    Arbitrary<List<String>> wordLists() {
+    public Arbitrary<List<String>> wordLists() {
         Arbitrary<String> latin = Arbitraries.strings()
                 .withCharRange('a', 'z')
                 .withCharRange('A', 'Z')
