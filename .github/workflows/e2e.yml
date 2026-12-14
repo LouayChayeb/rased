@@ -1,0 +1,107 @@
+# Browser tests (T-3.10): the real stack, the real Keycloak login page, a real Chromium.
+# Covers the review flow, four-eyes, Arabic right-to-left, French labels and the admin screen,
+# and fails on any serious accessibility issue found by axe (TC-18, TC-27, TC-04).
+#
+# What runs: PostgreSQL and Keycloak from docker-compose.yml, the backend jar, and the Angular
+# dev server twice (English on :4200, French on :4201). Elasticsearch and Kafka are left out:
+# without a search index every payment is held (fail closed), which is exactly what the alert
+# flows need. Every secret is generated for this run and thrown away with the runner.
+name: e2e
+
+on:
+  pull_request:
+    paths: ['ui/**', 'backend/**', 'e2e/**', 'infra/keycloak/**', 'docker-compose.yml', '.github/workflows/e2e.yml']
+  push:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Browser tests + accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            ui/package-lock.json
+            e2e/package-lock.json
+
+      - name: Generate throwaway secrets
+        run: |
+          for name in POSTGRES_ADMIN_PASSWORD DB_PASSWORD_APP DB_PASSWORD_MIGRATE KEYCLOAK_ADMIN_PASSWORD \
+                      RASED_DEMO_PASSWORD RASED_CHANNEL_SECRET; do
+            value=$(openssl rand -hex 16)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          key=$(openssl rand -base64 32)
+          echo "::add-mask::$key"
+          echo "ACCOUNT_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
+
+      - name: Start PostgreSQL and Keycloak
+        run: docker compose --profile core up -d --wait postgres keycloak
+
+      - name: Build and start the backend
+        working-directory: backend
+        env:
+          # The whole health check is DOWN without Elasticsearch and Kafka; readiness is what counts.
+          KAFKA_LISTENER_ENABLED: 'false'
+          OUTBOX_RELAY_ENABLED: 'false'
+          LIST_SCHEDULER_ENABLED: 'false'
+        run: |
+          ./mvnw -B -ntp -q package -DskipTests -Dspotless.check.skip -Dcheckstyle.skip -Djacoco.skip
+          nohup java -jar target/rased-backend-*.jar > backend.log 2>&1 &
+
+      - name: Start the UI in English and French
+        working-directory: ui
+        run: |
+          npm ci
+          nohup npx ng serve --port 4200 > ng-en.log 2>&1 &
+          nohup npx ng serve --configuration fr --port 4201 > ng-fr.log 2>&1 &
+
+      - name: Install Chromium for the tests
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Wait until everything answers
+        run: |
+          for url in http://localhost:8080/actuator/health/readiness http://localhost:4200 http://localhost:4201; do
+            for i in $(seq 1 90); do
+              curl -fs "$url" > /dev/null && break
+              sleep 2
+            done
+            curl -fs "$url" > /dev/null || { echo "$url did not start"; exit 1; }
+          done
+
+      - name: Browser tests
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Keep the report and logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          retention-days: 14
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            backend/backend.log
+            ui/ng-*.log
