@@ -112,8 +112,8 @@ class JdbcDecisionStoreIT {
         UUID paymentId = UUID.randomUUID();
         store.save(decisionId, paymentId, hold(), Instant.now());
 
-        assertThatThrownBy(() -> jdbc.sql("update screening_decision set outcome = 'PASS', hold_reasons = '{}'"
-                                + " where id = ?")
+        assertThatThrownBy(() -> jdbc.sql(
+                                "update screening_decision set outcome = 'PASS', hold_reasons = '{}'" + " where id = ?")
                         .param(decisionId)
                         .update())
                 .hasMessageContaining("immutable");
