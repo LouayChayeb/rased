@@ -1,0 +1,30 @@
+# ADR-0007: Name matching: normalise, Elasticsearch candidates, combined scoring
+
+- **Status:** Accepted
+- **Date:** 2026-12-14
+- **Related requirements:** FR-SCR-01..03, FR-SCR-06, NFR-FUN-01
+
+## Context
+Arabic leaves short vowels unwritten, so one Arabic name has several valid Latin spellings. Many Arabic names are chains (given name + father + grandfather) with no fixed surname. A single fuzzy threshold either floods analysts or misses true matches. A Federal Reserve paper (2025) reports OFAC's own search tool uses edit distance and Jaro-Winkler; other research notes such string-distance methods handle name variants poorly.
+
+## Decision
+1. **Normalise first:** NFKC → ICU Arabic-Latin transliteration → lowercase, strip accents and titles → mark connector tokens (ben/bin/ibn, abd/abdel/abdul, al/el) → order-free token set.
+2. **Candidate search in Elasticsearch** (fuzzy + phonetic) against the decision's list version, to keep latency low.
+3. **Combine matchers** into one score: exact alias, token-set, Jaro-Winkler per token, phonetic. Weights are tuned on the labelled set (recommendation: start equal-weighted, then fit).
+4. **Secondary checks:** date of birth and nationality lower the score when they differ.
+5. **Explainable:** store matched tokens and every matcher's score.
+6. **Measured:** labelled set of ≥ 1,000 pairs; precision/recall curve in CI; threshold picked from the curve; build fails if recall < 98%.
+
+## Alternatives considered
+| Option | Why not |
+|---|---|
+| One fuzzy matcher with one threshold | Poor precision/recall trade-off |
+| ML/embedding name matching | Harder to explain to an inspector; can be compared later |
+| Commercial screening engine | Cost; nothing to show in interviews |
+
+## Consequences
+- Normaliser is the most-tested component (unit + property tests).
+- Results describe the synthetic test set, not real traffic (stated next to the numbers).
+
+## How we'll know it was right
+TC-09..11, TC-14; the precision/recall curve in `docs/results.md`.

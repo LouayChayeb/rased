@@ -1,0 +1,96 @@
+# Quality gate on GitHub. Runs on every pull request and on every push to main.
+# It mirrors the lint -> test -> build part of .gitlab-ci.yml (docs/05-delivery/CI_CD_STRATEGY.md).
+# Public-repo minutes are free; private repos get 2,000 free minutes a month.
+# To make this a real gate: Settings > Branches > protect `main` and require the checks below.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push cancels the older run on the same branch (saves minutes).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: PR title is a conventional commit
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|test|refactor|perf|chore|ci|build)(\([a-z0-9-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::PR title must look like 'feat(screening): add phonetic matcher'. Got: $TITLE"
+            exit 1
+          fi
+
+  backend:
+    name: Backend (format, style, tests, architecture)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # `verify` runs, in order: Spotless check, Checkstyle, unit + architecture tests,
+      # integration tests (Testcontainers starts PostgreSQL in Docker), coverage report.
+      - name: Build and test
+        run: ./mvnw -B -ntp verify
+      - name: Keep test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-reports
+          retention-days: 30
+          path: |
+            backend/target/surefire-reports/
+            backend/target/failsafe-reports/
+            backend/target/site/jacoco/
+            backend/target/spring-modulith-docs/
+
+  ui:
+    name: UI (format, lint, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+      - name: Prettier
+        run: npm run format:check
+      - name: ESLint
+        run: npm run lint
+      - name: Unit tests
+        run: npm run test:ci
+      - name: Production build
+        run: npm run build
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # scan the whole history, not just the last commit
+      - name: gitleaks
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose

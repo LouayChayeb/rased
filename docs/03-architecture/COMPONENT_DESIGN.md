@@ -1,0 +1,165 @@
+# Component design
+
+This document describes the inside of each module: its packages, its main classes, and the public interface other modules may use. Class names marked *(recommendation)* are suggestions; the names `NameNormalizer` and `Assistant` come from the guides.
+
+## Package layout (every module)
+
+```
+com.rased.<module>
+├── api/          ← published interface: what other modules may call (Spring Modulith "named interface")
+├── domain/       ← records, sealed types, pure business logic. No Spring, no JPA, no HTTP.
+├── application/  ← use-case services that orchestrate domain + ports; transactions live here
+├── port/         ← interfaces the domain needs (e.g. CandidateSearch, CounterStore)
+└── adapter/
+    ├── in/       ← REST controllers, Kafka listeners, schedulers
+    └── out/      ← JPA repositories, Elasticsearch, Redis, HTTP clients
+```
+
+This is the **hexagonal** layout: the domain is in the middle; adapters plug in around it through ports (interfaces). Rule enforced by ArchUnit: `domain` depends on nothing outside `domain` and `shared`. See [ADR-0002](../adr/ADR-0002-hexagonal-domain.md).
+
+## Shared value types (`com.rased.shared`)
+
+```java
+public record Money(BigDecimal amount, Currency currency) {
+  public Money {
+    Objects.requireNonNull(amount); Objects.requireNonNull(currency);
+    if (amount.signum() < 0) throw new IllegalArgumentException("negative amount");
+    amount = amount.setScale(currency.getDefaultFractionDigits(), RoundingMode.UNNECESSARY);
+  }
+}
+public record PartyName(String original, Script script) {}        // original text as received
+public record ListVersionId(String source, long sequence) {}       // e.g. ("OFAC_SDN", 42)
+public record Versions(ListVersionId list, String ruleVersion, String modelVersion) {}
+```
+
+Money is always `BigDecimal`, never `double` (0.1 + 0.2 ≠ 0.3 in floating point). TND has 3 decimal places; `Currency.getDefaultFractionDigits()` handles it.
+
+## intake
+
+| Class | Kind | Job |
+|---|---|---|
+| `PaymentController` | adapter/in | `POST /api/v1/payments`; reads `Idempotency-Key` header |
+| `PaymentKafkaListener` | adapter/in | Consumes `payments.incoming`; key = idempotency key |
+| `IntakeService` | application | Validate → store → call `ScreeningApi.screen()` → return decision; dedupe by key |
+| `Payment` | domain record | ISO 20022-style fields: debtor, creditor, accounts, `Money`, remittance info, channel, `createdAt` (UTC) |
+| `PaymentValidator` | domain | Required fields, positive amount, known ISO 4217 currency |
+
+**Idempotency:** a unique constraint on `payment.idempotency_key`. On conflict, the stored decision is returned. Same key + different body hash → `409`.
+
+## lists
+
+| Class | Kind | Job |
+|---|---|---|
+| `ListRefreshScheduler` | adapter/in | Daily cron (03:00 UTC, recommendation) + admin endpoint |
+| `ListDownloader` | adapter/out | HTTP download from configured source URLs, with timeouts |
+| `OfacSdnParser`, `UnConsolidatedParser` | domain | XML/CSV → `ListEntry(name, aliases, dob, nationality, type)` |
+| `ListVersionService` | application | Checksum, compare with latest, store new immutable version, diff added/removed |
+| `ListIndexer` | adapter/out | Bulk index into ES index `list-entries-v{n}`, then swap alias `list-entries-current` |
+
+**Public API:** `ListsApi.currentVersion()`, `ListsApi.entriesAdded(versionId)`. Event: `ListVersionPublished(versionId, addedEntryIds)`.
+
+## screening
+
+| Class | Kind | Job |
+|---|---|---|
+| `NameNormalizer` | domain | NFKC → ICU Arabic-Latin → lowercase, strip accents/titles → mark connectors → token set |
+| `CandidateSearch` | port | Find candidate entries for a normalised name in a given list version |
+| `EsCandidateSearch` | adapter/out | Elasticsearch fuzzy + phonetic query on the version's index |
+| `MatchScorer` | domain | Exact alias, token-set, Jaro-Winkler per token, phonetic → combined score; DOB/nationality adjust |
+| `DecisionEngine` | domain | Combines name hits, rule hits and anomaly score into `Decision` |
+| `ScreeningService` | application | Orchestrates, applies timeouts and circuit breakers, catches failure → `Hold(SCREENING_UNAVAILABLE)` |
+
+```java
+public sealed interface Decision permits Pass, Hold {}
+public record Pass(Evidence evidence, Versions versions) implements Decision {}
+public record Hold(List<HoldReason> reasons, Evidence evidence, Versions versions) implements Decision {}
+
+public enum HoldReason { SANCTIONS_MATCH, VELOCITY, STRUCTURING, NEW_HIGH_RISK_COUNTRY,
+                         ANOMALY, LIST_UPDATE_MATCH, SCREENING_UNAVAILABLE }
+
+public record Evidence(List<NameHit> nameHits, List<RuleHit> ruleHits, Optional<AnomalyResult> anomaly) {}
+public record NameHit(String listEntryId, Set<String> matchedTokens,
+                      Map<Matcher, BigDecimal> matcherScores, BigDecimal finalScore) {}
+```
+
+A `sealed` interface lists all allowed variants, so a `switch` over `Decision` must handle both `Pass` and `Hold`; the compiler checks it.
+
+**Pure function:** `DecisionEngine.decide(payment, candidates, ruleHits, anomaly, versions)` uses no clock, no randomness and no I/O, so replay gives the same answer.
+
+**Name normalisation steps** (with an example):
+
+| Step | "Dr. محمد بن علي" | "BEN ALI, Muhammad" |
+|---|---|---|
+| 1. NFKC | same | same |
+| 2. ICU Arabic→Latin | "Dr. mhmd bn ʿly" (raw) | – |
+| 3. Lowercase, strip accents, punctuation, titles | "mhmd bn ly" | "ben ali muhammad" |
+| 4. Connectors marked (ben/bin/ibn → `BIN`) | {mhmd, BIN, ly} | {BIN, ali, muhammad} |
+| 5. Token set, order ignored | – | – |
+
+Raw transliteration of unvowelled Arabic ("mhmd") will not equal "muhammad" letter by letter; the phonetic matcher and a small table of common given-name variants (recommendation: Mohamed/Muhammad/Mohammed/Mhamed, Ali/Aly) close that gap. Exact numbers come from the labelled set, not from guessing.
+
+## monitoring
+
+| Class | Kind | Job |
+|---|---|---|
+| `RuleEngine` | domain | Evaluates rules for a payment given counter snapshots; returns `RuleHit`s with rule version |
+| `VelocityRule`, `StructuringRule`, `NewHighRiskCountryRule` | domain | One class per rule; parameters from versioned config |
+| `CounterStore` | port | `incrementAndGet(customerId, window)`, `sumInWindow`, `countriesSeen` |
+| `RedisCounterStore` | adapter/out | Sorted sets per customer keyed by timestamp for sliding windows |
+| `AnomalyClient` | port | `score(features) → AnomalyResult(score, topReasons, modelVersion)` |
+| `HttpAnomalyClient` | adapter/out | Calls Python service with 50 ms timeout (recommendation) |
+
+**Rule versions:** rule parameters live in `rules/rules-vN.yaml` in Git; the version string is the file's version + checksum.
+
+**Anomaly service (`ml/`):** Python, FastAPI (recommendation), a tree model such as Isolation Forest or gradient boosting (recommendation), SHAP-style feature contributions for top reasons, model file versioned, drift metric exported to Prometheus.
+
+## cases
+
+| Class | Kind | Job |
+|---|---|---|
+| `CaseService` | application | Create case on `Hold`; clear/escalate; route risky decisions to approval |
+| `Case` | domain aggregate | Status machine (see ARCHITECTURE_DIAGRAMS); refuses invalid transitions |
+| `FourEyesPolicy` | domain | `isRisky(case, action)`; `approve(approver)` throws `FourEyesViolation` if approver == maker |
+| `CaseController`, `ApprovalController` | adapter/in | REST for the Angular app |
+| `MaskingSerializer` | adapter/in | Masks account numbers except in case-detail view |
+| `LabelExporter` | application | Exports analyst decisions as labelled pairs |
+
+## assistant
+
+| Class | Kind | Job |
+|---|---|---|
+| `Assistant` | port | `complete(prompt) → completion` (the one LLM interface) |
+| `OllamaAssistant`, `GeminiAssistant` | adapter/out | Local (default) and cloud adapters; chosen by config |
+| `Embedder` | port | `embed(text)`; Ollama embedding model |
+| `HybridRetriever` | application | Permission filter → keyword + vector search → merge → re-rank |
+| `PromptBuilder` | domain | Fixed instructions + chunks + payment fields inside a marked DATA block |
+| `CitationGuard` | domain | Checks every sentence cites a retrieved chunk, else "I don't know" |
+| `InjectionDetector` | domain | Flags instruction-like text in payment fields |
+| `RateLimiter` | adapter/out | Redis token bucket per user |
+| `CorpusIngestor` | application | Chunks documents from the reviewed `corpus/` folder in Git, with checksum per version |
+
+The assistant has **read-only** access: it depends on `CasesApi` query methods only. ArchUnit forbids it from calling any command method.
+
+## audit
+
+| Class | Kind | Job |
+|---|---|---|
+| `AuditLog` | application | `append(entry)`: computes `hash = SHA-256(prevHash ‖ canonicalJson(entry))` under a lock |
+| `AuditEventListener` | adapter/in | Listens to all domain events and appends |
+| `ChainVerifier` | application | Walks the chain, recomputes hashes, reports first broken entry; nightly job |
+| `ReplayCommand` | adapter/in | CLI (`rased replay --decision <id>`) and admin endpoint |
+| `ReplayService` | application | Loads stored inputs + versions, calls `DecisionEngine` with historical list index and rule file, compares |
+
+**Serialising appends:** to keep a single chain, appends take a PostgreSQL advisory lock (recommendation). At 100 payments/s this is fine; measure it in the load test.
+
+## Module interaction rules (enforced)
+
+| From → To | Allowed |
+|---|---|
+| intake → screening | `ScreeningApi.screen()` |
+| screening → lists | `ListsApi` (read) |
+| screening → monitoring | `MonitoringApi.evaluate()` |
+| cases ← screening | event `PaymentScreened` only |
+| assistant → cases | `CasesApi` queries only |
+| audit ← everyone | events only |
+| anything → another module's `domain`/`adapter` | **forbidden** (build fails) |
