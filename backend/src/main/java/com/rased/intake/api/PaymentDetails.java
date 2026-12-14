@@ -42,8 +42,10 @@ public record PaymentDetails(
      * Debtor or creditor.
      *
      * @param name as written, any script
-     * @param accountMasked first and last four characters only (the full number is not stored
-     *     yet, see KNOWN_LIMITATIONS)
+     * @param accountMasked first and last four characters only, for every screen but the case
+     *     screen
+     * @param account the full number, decrypted; only for the case screen (FR-CAS-07). Empty for
+     *     payments stored before it was kept
      * @param country ISO 3166 alpha-2 country of the account
      * @param birthYear when the channel sent it
      * @param nationality ISO 3166 alpha-2, when the channel sent it
@@ -51,12 +53,14 @@ public record PaymentDetails(
     public record Party(
             String name,
             String accountMasked,
+            Optional<String> account,
             String country,
             Optional<Integer> birthYear,
             Optional<String> nationality) {
 
         public Party {
             Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(account, "account");
             Objects.requireNonNull(birthYear, "birthYear");
             Objects.requireNonNull(nationality, "nationality");
         }

@@ -42,6 +42,8 @@ export interface PartyDetail {
   readonly name: string;
   readonly nameLatin: string;
   readonly accountMasked: string;
+  /** Full number: only the case screen gets it (FR-CAS-07); null for older payments. */
+  readonly account: string | null;
   readonly country: string;
   readonly birthYear: number | null;
   readonly nationality: string | null;

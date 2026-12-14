@@ -16,7 +16,7 @@ Goal: notice a problem **before** a user does, and trace any payment end to end,
 
 - JSON format with fields: `timestamp` (UTC), `level`, `logger`, `message`, `correlationId`, `traceId`, `spanId`, `module`, and IDs (`paymentId`, `decisionId`, `caseId`).
 - **Never log:** names, account numbers, remittance text, prompts or LLM answers. (Prompts and answers go to the **audit** log, which is access-controlled, not to app logs.)
-- **Enforced by a test:** a log-scanning test runs the integration suite, collects logs and fails if an IBAN/account-number pattern or a seeded fake name appears (NFR-PRIV-01, TC-29).
+- **Enforced by a test:** a log-scanning test runs the integration suite, collects logs and fails if an IBAN/account-number pattern or a seeded fake name appears (NFR-PRIV-01, TC-29). Today that is `AccountPrivacyIT`: it sends payments (one valid, one invalid) through the API, reads them back on every screen, and fails if the captured logs contain the numbers or any IBAN-shaped text.
 - Levels: `ERROR` = needs action; `WARN` = degraded (e.g. fail-closed hold); `INFO` = business events (decision made, list version published); `DEBUG` off in demo.
 
 ## Audit log vs application log

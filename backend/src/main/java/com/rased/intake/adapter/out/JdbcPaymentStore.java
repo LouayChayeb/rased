@@ -10,6 +10,8 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -17,21 +19,28 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcPaymentStore implements PaymentStore {
 
-    private final JdbcClient jdbc;
+    private static final String DEBTOR = "debtor_";
+    private static final String CREDITOR = "creditor_";
 
-    JdbcPaymentStore(JdbcClient jdbc) {
+    private static final Logger LOG = LoggerFactory.getLogger(JdbcPaymentStore.class);
+
+    private final JdbcClient jdbc;
+    private final AccountCipher cipher;
+
+    JdbcPaymentStore(JdbcClient jdbc, AccountCipher cipher) {
         this.jdbc = jdbc;
+        this.cipher = cipher;
     }
 
     @Override
     public boolean insert(Payment p) {
         return jdbc.sql("insert into payment (id, idempotency_key, body_hash, end_to_end_id,"
                                 + " debtor_name, debtor_account_masked, debtor_country, debtor_customer_id,"
-                                + " debtor_birth_year, debtor_nationality,"
+                                + " debtor_birth_year, debtor_nationality, debtor_account_enc,"
                                 + " creditor_name, creditor_account_masked, creditor_country, creditor_customer_id,"
-                                + " creditor_birth_year, creditor_nationality,"
+                                + " creditor_birth_year, creditor_nationality, creditor_account_enc,"
                                 + " amount, currency, remittance_info, channel, requested_execution_date, received_at)"
-                                + " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                                + " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                                 + " on conflict (idempotency_key) do nothing")
                         .params(
                                 p.id(),
@@ -44,12 +53,14 @@ class JdbcPaymentStore implements PaymentStore {
                                 p.debtor().customerId().orElse(null),
                                 p.debtor().birthYear().orElse(null),
                                 p.debtor().nationality().orElse(null),
+                                cipher.encrypt(p.debtor().account(), context(p.id(), DEBTOR)),
                                 p.creditor().name(),
                                 AccountMask.mask(p.creditor().account()),
                                 p.creditor().country(),
                                 p.creditor().customerId().orElse(null),
                                 p.creditor().birthYear().orElse(null),
                                 p.creditor().nationality().orElse(null),
+                                cipher.encrypt(p.creditor().account(), context(p.id(), CREDITOR)),
                                 p.instructedAmount().amount(),
                                 p.instructedAmount().currency().getCurrencyCode(),
                                 p.remittanceInformation().orElse(null),
@@ -72,16 +83,17 @@ class JdbcPaymentStore implements PaymentStore {
     public Optional<PaymentDetails> findDetails(UUID paymentId) {
         return jdbc.sql("select * from payment where id = ?")
                 .param(paymentId)
-                .query(JdbcPaymentStore::toDetails)
+                .query(this::toDetails)
                 .optional();
     }
 
-    private static PaymentDetails toDetails(ResultSet rs, int row) throws SQLException {
+    private PaymentDetails toDetails(ResultSet rs, int row) throws SQLException {
+        UUID id = rs.getObject("id", UUID.class);
         return new PaymentDetails(
-                rs.getObject("id", UUID.class),
+                id,
                 rs.getString("end_to_end_id"),
-                detailsParty(rs, "debtor_"),
-                detailsParty(rs, "creditor_"),
+                detailsParty(rs, DEBTOR, id),
+                detailsParty(rs, CREDITOR, id),
                 rs.getBigDecimal("amount"),
                 rs.getString("currency"),
                 Optional.ofNullable(rs.getString("remittance_info")),
@@ -89,13 +101,32 @@ class JdbcPaymentStore implements PaymentStore {
                 rs.getTimestamp("received_at").toInstant());
     }
 
-    private static PaymentDetails.Party detailsParty(ResultSet rs, String prefix) throws SQLException {
+    private PaymentDetails.Party detailsParty(ResultSet rs, String prefix, UUID paymentId) throws SQLException {
         return new PaymentDetails.Party(
                 rs.getString(prefix + "name"),
                 rs.getString(prefix + "account_masked"),
+                fullAccount(rs.getBytes(prefix + "account_enc"), context(paymentId, prefix)),
                 rs.getString(prefix + "country"),
                 Optional.ofNullable(rs.getObject(prefix + "birth_year", Integer.class)),
                 Optional.ofNullable(rs.getString(prefix + "nationality")));
+    }
+
+    /** Payments stored before V10 have no encrypted number; a broken one is reported, not shown. */
+    private Optional<String> fullAccount(byte[] stored, String context) {
+        if (stored == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(cipher.decrypt(stored, context));
+        } catch (IllegalStateException e) {
+            LOG.warn("payment.account.unreadable context={}", context);
+            return Optional.empty();
+        }
+    }
+
+    /** Binds a ciphertext to its payment and party, so it can't be moved to another row. */
+    private static String context(UUID paymentId, String prefix) {
+        return paymentId + ":" + prefix;
     }
 
     private static StoredPayment toStored(ResultSet rs, int row) throws SQLException {

@@ -50,8 +50,8 @@ class PaymentTest {
 
     @Test
     void accountMask_keepsFirstAndLastFour() {
-        assertThat(AccountMask.mask("TN5904018104004942712345")).isEqualTo("TN59****************2345");
-        assertThat(AccountMask.mask("TN59 0401 8104")).isEqualTo("TN59****8104");
-        assertThat(AccountMask.mask("12345")).isEqualTo("***45");
+        assertThat(AccountMask.mask("TN5904018104004942712345")).isEqualTo("TN59 •••• 2345");
+        assertThat(AccountMask.mask("TN59 0401 8104")).isEqualTo("TN59 •••• 8104");
+        assertThat(AccountMask.mask("12345")).isEqualTo("•••• 45");
     }
 }

@@ -78,7 +78,7 @@
                   <span class="muted" i18n="@@case.sameAsWritten">same</span>
                 }
               </td>
-              <td class="num">{{ row.party.accountMasked }}</td>
+              <td class="num account">{{ row.party.account ?? row.party.accountMasked }}</td>
               <td>{{ row.party.country }}</td>
               <td>{{ row.party.birthYear ?? '—' }}</td>
               <td>{{ row.party.nationality ?? '—' }}</td>

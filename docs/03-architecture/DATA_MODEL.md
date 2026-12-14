@@ -229,11 +229,11 @@ A full `docs/data-map.md` is required (NFR-PRIV-03). Summary:
 | Data | Where | Protection |
 |---|---|---|
 | Names (fake) | `payment`, `decision_evidence.matched_tokens` (never in `audit_entry.payload`, which holds ids, outcome, versions and scores only) | Fake only; not in logs |
-| Account numbers (fake) | `payment.*_account_masked` only, for now; the encrypted full number (`*_account_enc`) comes with US-17 | Masked everywhere except case detail; never logged |
+| Account numbers (fake) | `payment.*_account_masked` (`TN59 •••• 2345`) and `payment.*_account_enc` (AES-256-GCM, bound to the payment id and party; key outside the database) | Masked everywhere except case detail; never logged (`AccountPrivacyIT`) |
 | Analyst identities | `case_action`, `approval`, `audit_entry` | Needed for accountability |
 | Assistant prompts | `assistant_interaction` | Only needed fields sent to the LLM; account numbers masked |
 
-Encryption of the full account number at column level is a recommendation (pgcrypto or application-side), since data is fake but the design should be realistic.
+The full account number is encrypted by the application (`AccountCipher`, AES-256-GCM, random IV per value) before it reaches PostgreSQL, so a dump or backup shows only ciphertext. The data is fake, but the design is the realistic one.
 
 
 ## Audit chain: what is hashed

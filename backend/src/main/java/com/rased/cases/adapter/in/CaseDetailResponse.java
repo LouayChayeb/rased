@@ -15,7 +15,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * Body of {@code GET /api/v1/cases/{caseId}}. Scores and amounts are strings so no client turns
+ * Body of {@code GET /api/v1/cases/{caseId}}, the only answer with full account numbers
+ * (FR-CAS-07): the analyst needs them to check the payment. Scores and amounts are strings so no client turns
  * them into floating point. Parts that are missing (a payment removed by retention) are null.
  */
 record CaseDetailResponse(
@@ -36,6 +37,7 @@ record CaseDetailResponse(
             String name,
             String nameLatin,
             String accountMasked,
+            String account,
             String country,
             Integer birthYear,
             String nationality) {
@@ -46,6 +48,7 @@ record CaseDetailResponse(
                     party.name(),
                     p.nameLatin(),
                     party.accountMasked(),
+                    party.account().orElse(null),
                     party.country(),
                     party.birthYear().orElse(null),
                     party.nationality().orElse(null));
