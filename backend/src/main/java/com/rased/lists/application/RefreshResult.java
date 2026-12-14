@@ -8,7 +8,7 @@ public sealed interface RefreshResult {
 
     ListSource source();
 
-    /** The file changed: a new version was stored and is now current. */
+    /** A version was stored (or a stored one finished indexing) and is now current. */
     record Created(ListSource source, ListVersionId versionId, int entryCount) implements RefreshResult {}
 
     /** Same checksum as the latest version: nothing stored (AC-US-01.2). */

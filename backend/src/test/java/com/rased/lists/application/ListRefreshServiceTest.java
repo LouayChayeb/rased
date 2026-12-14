@@ -8,6 +8,7 @@ import com.rased.lists.domain.ListVersion;
 import com.rased.lists.domain.OfacSdnParser;
 import com.rased.lists.domain.Samples;
 import com.rased.lists.port.ListFileFetcher;
+import com.rased.lists.port.ListIndex;
 import com.rased.lists.port.ListVersionStore;
 import com.rased.shared.ListVersionId;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -32,6 +33,7 @@ class ListRefreshServiceTest {
 
     private final FakeFetcher fetcher = new FakeFetcher();
     private final InMemoryStore store = new InMemoryStore();
+    private final FakeIndex index = new FakeIndex();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private ListRefreshService service;
     private byte[] sample;
@@ -40,7 +42,7 @@ class ListRefreshServiceTest {
     void setUp() throws IOException {
         sample = Samples.read("ofac-sdn-sample.xml");
         service = new ListRefreshService(
-                fetcher, store, List.of(new OfacSdnParser()), Clock.fixed(NOW, ZoneOffset.UTC), meters);
+                fetcher, store, index, List.of(new OfacSdnParser()), Clock.fixed(NOW, ZoneOffset.UTC), meters);
     }
 
     @Test
@@ -73,9 +75,7 @@ class ListRefreshServiceTest {
     void changedFile_createsNextSequence() {
         fetcher.next = sample;
         service.refresh(ListSource.OFAC_SDN);
-        fetcher.next = new String(sample, StandardCharsets.UTF_8)
-                .replace("TEST STAR", "TEST MOON")
-                .getBytes(StandardCharsets.UTF_8);
+        fetcher.next = changed(sample);
 
         var result = service.refresh(ListSource.OFAC_SDN);
 
@@ -107,6 +107,58 @@ class ListRefreshServiceTest {
         assertThat(failureCount()).isEqualTo(1.0);
     }
 
+    @Test
+    void newVersion_isIndexed_beforeItBecomesCurrent() { // US-02
+        fetcher.next = sample;
+
+        service.refresh(ListSource.OFAC_SDN);
+
+        assertThat(index.built).containsExactly(id(1));
+        assertThat(index.aliasTarget).isEqualTo(id(1));
+    }
+
+    @Test
+    void indexCountDifferentFromParsedCount_keepsPreviousVersionCurrent() { // AC-US-02.1
+        fetcher.next = sample;
+        service.refresh(ListSource.OFAC_SDN);
+        index.loseOneDocument = true;
+        fetcher.next = changed(sample);
+
+        var result = service.refresh(ListSource.OFAC_SDN);
+
+        assertThat(result).isInstanceOf(RefreshResult.Failed.class);
+        assertThat(store.current(ListSource.OFAC_SDN).orElseThrow().versionId()).isEqualTo(id(1));
+        assertThat(index.aliasTarget).isEqualTo(id(1));
+    }
+
+    @Test
+    void indexingFailure_doesNotSwitch_andNextRefreshResumes() { // AC-US-02.2
+        fetcher.next = sample;
+        service.refresh(ListSource.OFAC_SDN);
+        fetcher.next = changed(sample);
+        index.failNextBuild = true;
+
+        var failed = service.refresh(ListSource.OFAC_SDN);
+
+        assertThat(failed).isInstanceOf(RefreshResult.Failed.class);
+        assertThat(store.latest(ListSource.OFAC_SDN).orElseThrow().versionId()).isEqualTo(id(2));
+        assertThat(store.current(ListSource.OFAC_SDN).orElseThrow().versionId()).isEqualTo(id(1));
+        assertThat(index.aliasTarget).isEqualTo(id(1));
+
+        var resumed = service.refresh(ListSource.OFAC_SDN); // same file again
+
+        assertThat(resumed).isEqualTo(new RefreshResult.Created(ListSource.OFAC_SDN, id(2), 3));
+        assertThat(store.current(ListSource.OFAC_SDN).orElseThrow().versionId()).isEqualTo(id(2));
+        assertThat(index.aliasTarget).isEqualTo(id(2));
+        assertThat(store.all()).hasSize(2);
+    }
+
+    private static byte[] changed(byte[] file) {
+        return new String(file, StandardCharsets.UTF_8)
+                .replace("TEST STAR", "TEST MOON")
+                .getBytes(StandardCharsets.UTF_8);
+    }
+
     private double failureCount() {
         return meters.get("rased.list.refresh.failures")
                 .tag("source", "OFAC_SDN")
@@ -132,8 +184,31 @@ class ListRefreshServiceTest {
         }
     }
 
+    private static final class FakeIndex implements ListIndex {
+        final List<ListVersionId> built = new ArrayList<>();
+        ListVersionId aliasTarget;
+        boolean failNextBuild;
+        boolean loseOneDocument;
+
+        @Override
+        public long build(ListVersion version, List<ListEntry> entries) {
+            if (failNextBuild) {
+                failNextBuild = false;
+                throw new IllegalStateException("Elasticsearch unavailable");
+            }
+            built.add(version.versionId());
+            return loseOneDocument ? entries.size() - 1 : entries.size();
+        }
+
+        @Override
+        public void switchCurrent(ListVersion version) {
+            aliasTarget = version.versionId();
+        }
+    }
+
     private static final class InMemoryStore implements ListVersionStore {
         final Map<ListVersion, List<ListEntry>> entries = new java.util.HashMap<>();
+        final Map<ListVersion, byte[]> files = new java.util.HashMap<>();
         final Map<ListSource, ListVersion> current = new EnumMap<>(ListSource.class);
 
         @Override
@@ -149,8 +224,18 @@ class ListRefreshServiceTest {
         }
 
         @Override
-        public void saveAsCurrent(ListVersion version, byte[] rawFile, List<ListEntry> list) {
+        public void save(ListVersion version, byte[] rawFile, List<ListEntry> list) {
             entries.put(version, list);
+            files.put(version, rawFile);
+        }
+
+        @Override
+        public byte[] rawFile(ListVersion version) {
+            return files.get(version);
+        }
+
+        @Override
+        public void makeCurrent(ListVersion version) {
             current.put(version.source(), version);
         }
 

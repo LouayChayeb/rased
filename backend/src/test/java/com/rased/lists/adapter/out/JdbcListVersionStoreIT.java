@@ -40,7 +40,7 @@ class JdbcListVersionStoreIT {
     void savedVersion_isCurrent_withEntriesAndAliases() {
         ListVersion v1 = version(ListSource.UN_CONSOLIDATED, 1, "a");
 
-        store.saveAsCurrent(v1, new byte[] {1, 2, 3}, List.of(entry("QDi.1"), entry("QDi.2")));
+        saveAsCurrent(v1, new byte[] {1, 2, 3}, List.of(entry("QDi.1"), entry("QDi.2")));
 
         assertThat(store.current(ListSource.UN_CONSOLIDATED)).contains(v1);
         assertThat(store.latest(ListSource.UN_CONSOLIDATED)).contains(v1);
@@ -57,9 +57,9 @@ class JdbcListVersionStoreIT {
     void newerVersion_movesCurrentPointer() {
         ListVersion v1 = version(ListSource.OFAC_SDN, 1, "b");
         ListVersion v2 = version(ListSource.OFAC_SDN, 2, "c");
-        store.saveAsCurrent(v1, new byte[] {1}, List.of(entry("1")));
+        saveAsCurrent(v1, new byte[] {1}, List.of(entry("1")));
 
-        store.saveAsCurrent(v2, new byte[] {2}, List.of(entry("1")));
+        saveAsCurrent(v2, new byte[] {2}, List.of(entry("1")));
 
         assertThat(store.current(ListSource.OFAC_SDN)).contains(v2);
     }
@@ -67,7 +67,7 @@ class JdbcListVersionStoreIT {
     @Test
     void storedVersion_cannotBeUpdatedOrDeleted() { // AC-US-01.4
         ListVersion v = version(ListSource.OFAC_SDN, 10, "d");
-        store.saveAsCurrent(v, new byte[] {1}, List.of(entry("9")));
+        saveAsCurrent(v, new byte[] {1}, List.of(entry("9")));
 
         assertThatThrownBy(() -> jdbc.sql("update list_version set entry_count = 99 where id = ?")
                         .param(v.id())
@@ -88,15 +88,30 @@ class JdbcListVersionStoreIT {
     @Test
     void failedSave_leavesNothingBehind() {
         ListVersion v = version(ListSource.OFAC_SDN, 20, "e");
-        store.saveAsCurrent(v, new byte[] {1}, List.of(entry("1")));
+        saveAsCurrent(v, new byte[] {1}, List.of(entry("1")));
         ListVersion sameSequence = version(ListSource.OFAC_SDN, 20, "f");
 
-        assertThatThrownBy(() -> store.saveAsCurrent(sameSequence, new byte[] {2}, List.of(entry("2"))))
+        assertThatThrownBy(() -> store.save(sameSequence, new byte[] {2}, List.of(entry("2"))))
                 .isInstanceOf(DataAccessException.class);
 
         assertThat(count("select count(*) from list_version_file where list_version_id = ?", sameSequence.id()))
                 .isZero();
         assertThat(store.current(ListSource.OFAC_SDN)).contains(v);
+    }
+
+    private void saveAsCurrent(ListVersion version, byte[] file, List<ListEntry> entries) {
+        store.save(version, file, entries);
+        store.makeCurrent(version);
+    }
+
+    @Test
+    void rawFile_isReturnedAsStored() {
+        ListVersion v = version(ListSource.UN_CONSOLIDATED, 30, "0");
+        store.save(v, new byte[] {7, 8, 9}, List.of(entry("x")));
+
+        assertThat(store.rawFile(v)).containsExactly(7, 8, 9);
+        assertThat(store.current(ListSource.UN_CONSOLIDATED).filter(c -> c.id().equals(v.id())))
+                .isEmpty();
     }
 
     private long count(String sql, UUID id) {
