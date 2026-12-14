@@ -28,19 +28,25 @@ erDiagram
   PAYMENT {
     uuid id PK
     text idempotency_key UK
-    text body_hash
+    char body_hash
+    text end_to_end_id
     text debtor_name
     text debtor_account_masked
-    text debtor_account_enc
+    char debtor_country
+    text debtor_customer_id
+    int debtor_birth_year
+    char debtor_nationality
     text creditor_name
     text creditor_account_masked
-    text creditor_account_enc
-    text creditor_country
+    char creditor_country
+    text creditor_customer_id
+    int creditor_birth_year
+    char creditor_nationality
     numeric amount
     char currency
     text remittance_info
     text channel
-    text customer_id
+    date requested_execution_date
     timestamptz received_at
   }
   LIST_VERSION ||--o{ LIST_ENTRY : contains
@@ -218,7 +224,7 @@ A full `docs/data-map.md` is required (NFR-PRIV-03). Summary:
 | Data | Where | Protection |
 |---|---|---|
 | Names (fake) | `payment`, `decision_evidence.matched_tokens`, `audit_entry.payload` | Fake only; not in logs |
-| Account numbers (fake) | `payment.*_account_enc` encrypted; `*_masked` for display | Masked everywhere except case detail; never logged |
+| Account numbers (fake) | `payment.*_account_masked` only, for now; the encrypted full number (`*_account_enc`) comes with US-17 | Masked everywhere except case detail; never logged |
 | Analyst identities | `case_action`, `approval`, `audit_entry` | Needed for accountability |
 | Assistant prompts | `assistant_interaction` | Only needed fields sent to the LLM; account numbers masked |
 

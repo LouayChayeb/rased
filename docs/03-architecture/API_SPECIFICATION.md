@@ -1,6 +1,6 @@
 # API specification
 
-The source of truth will be `api/openapi.yaml` in the repository. **OpenAPI** is a standard file format that describes an API; clients and contract tests are generated from it. This document is the human-readable design that the OpenAPI file must match.
+The source of truth is [`api/openapi.yaml`](../../api/openapi.yaml) in the repository (payments since week 2); `PaymentApiIT` checks every request and answer of the tests against it. **OpenAPI** is a standard file format that describes an API; clients and contract tests are generated from it. This document is the human-readable design that the OpenAPI file must match.
 
 ## General rules
 
@@ -25,7 +25,8 @@ Headers: `Authorization`, `Idempotency-Key` (required, 8–128 chars).
 ```json
 {
   "endToEndId": "E2E-2026-000123",
-  "debtor":   { "name": "Mohamed Ben Ali", "account": "TN5904018104004942712345", "country": "TN", "customerId": "C-1001" },
+  "debtor":   { "name": "Mohamed Ben Ali", "account": "TN5904018104004942712345", "country": "TN", "customerId": "C-1001",
+                "birthYear": 1971, "nationality": "TN" },
   "creditor": { "name": "Acme Trading SARL", "account": "AE070331234567890123456", "country": "AE" },
   "instructedAmount": { "amount": "4900.000", "currency": "TND" },
   "remittanceInformation": "Invoice 2026-17",
@@ -34,7 +35,9 @@ Headers: `Authorization`, `Idempotency-Key` (required, 8–128 chars).
 }
 ```
 
-Field names follow ISO 20022 concepts (debtor, creditor, instructed amount, remittance information). `channel` ∈ `TRANSFER | WALLET | CARD`.
+Field names follow ISO 20022 concepts (debtor, creditor, instructed amount, remittance information). `channel` ∈ `TRANSFER | WALLET | CARD`. `birthYear` and `nationality` are optional; when sent, they are used as secondary screening checks (FR-SCR-03). Unknown fields are rejected, so a typo can't silently drop data.
+
+`versions.lists` holds every list version searched (one per source). `model` is `none` until the anomaly model joins in week 4.
 
 **200 OK**
 ```json
@@ -43,8 +46,8 @@ Field names follow ISO 20022 concepts (debtor, creditor, instructed amount, remi
   "decisionId": "0193a0c3-...",
   "outcome": "HOLD",
   "holdReasons": ["SANCTIONS_MATCH"],
-  "riskScore": "0.93",
-  "versions": { "list": "UN_CONSOLIDATED#118", "rules": "rules-v4@3f2a9c", "model": "anomaly-1.2.0" },
+  "riskScore": "0.9300",
+  "versions": { "lists": ["OFAC_SDN#3", "UN_CONSOLIDATED#118"], "rules": "thresholds-v2", "model": "none" },
   "decidedAt": "2026-03-03T09:15:00.120Z"
 }
 ```

@@ -71,7 +71,7 @@ class JdbcDecisionStoreIT {
         UUID paymentId = UUID.randomUUID();
         Instant at = Instant.parse("2026-03-03T09:15:00.120Z");
 
-        store.save(decisionId, paymentId, hold(), at);
+        assertThat(store.save(decisionId, paymentId, hold(), at)).isTrue();
 
         ScreeningResult r = store.findByPayment(paymentId).orElseThrow();
         assertThat(r.decisionId()).isEqualTo(decisionId);
@@ -121,7 +121,9 @@ class JdbcDecisionStoreIT {
                         .param(decisionId)
                         .update())
                 .hasMessageContaining("immutable");
-        assertThatThrownBy(() -> store.save(UUID.randomUUID(), paymentId, hold(), Instant.now()))
-                .hasMessageContaining("payment_id");
+        assertThat(store.save(UUID.randomUUID(), paymentId, hold(), Instant.now()))
+                .as("a second decision for the same payment is not stored")
+                .isFalse();
+        assertThat(store.findByPayment(paymentId).orElseThrow().decisionId()).isEqualTo(decisionId);
     }
 }

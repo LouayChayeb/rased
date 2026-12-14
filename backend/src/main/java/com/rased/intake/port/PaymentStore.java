@@ -1,0 +1,25 @@
+package com.rased.intake.port;
+
+import com.rased.intake.domain.Payment;
+import com.rased.intake.domain.PaymentParty;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Persistence of received payments. */
+public interface PaymentStore {
+
+    /**
+     * Stores the payment unless its idempotency key is already taken. Returns false, and stores
+     * nothing, when it is (a retry, or a concurrent request with the same key).
+     */
+    boolean insert(Payment payment);
+
+    /** The payment stored under this key: its id and body hash. */
+    Optional<StoredPayment> findByKey(String idempotencyKey);
+
+    /**
+     * Enough of a stored payment to answer a retry, or to screen it if a crash interrupted that.
+     * The parties' accounts are masked: the full number is not kept yet (see KNOWN_LIMITATIONS).
+     */
+    record StoredPayment(UUID id, String bodyHash, PaymentParty debtor, PaymentParty creditor) {}
+}

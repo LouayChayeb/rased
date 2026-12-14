@@ -21,6 +21,7 @@ import com.rased.shared.name.NormalizedName;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -70,15 +71,29 @@ public class ScreeningService implements ScreeningApi {
         this.meters = meters;
     }
 
+    /**
+     * Idempotent per payment: if the payment already has a decision, that decision is returned and
+     * nothing is screened again (FR-INT-03). The answer is always read back from the database, so
+     * a first answer and a retry are identical to the last digit.
+     */
     @Override
     public ScreeningResult screen(ScreeningRequest request) {
+        Optional<ScreeningResult> existing = store.findByPayment(request.paymentId());
+        if (existing.isPresent()) {
+            return existing.get();
+        }
         Decision decision = decide(request);
-        UUID decisionId = UUID.randomUUID();
-        Instant decidedAt = clock.instant();
-        store.save(decisionId, request.paymentId(), decision, decidedAt);
-        meters.counter("rased.screening.decisions", "outcome", outcome(decision).name())
-                .increment();
-        return toResult(decisionId, request.paymentId(), decision, decidedAt);
+        // PostgreSQL keeps microseconds; truncating here keeps the stored and returned time equal.
+        Instant decidedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        if (store.save(UUID.randomUUID(), request.paymentId(), decision, decidedAt)) {
+            meters.counter(
+                            "rased.screening.decisions",
+                            "outcome",
+                            outcome(decision).name())
+                    .increment();
+        }
+        return store.findByPayment(request.paymentId())
+                .orElseThrow(() -> new IllegalStateException("decision for " + request.paymentId() + " not stored"));
     }
 
     @Override
@@ -126,23 +141,6 @@ public class ScreeningService implements ScreeningApi {
                 used.stream().map(PublishedListVersion::id).toList(),
                 scorer.rules().version(),
                 Versions.NO_MODEL);
-    }
-
-    static ScreeningResult toResult(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
-        List<String> reasons = switch (decision) {
-            case Decision.Pass p -> List.of();
-            case Decision.Hold h -> h.reasons().stream().map(Enum::name).toList();
-        };
-        return new ScreeningResult(
-                decisionId,
-                paymentId,
-                outcome(decision),
-                reasons,
-                decision.riskScore(),
-                decision.versions().lists().stream().map(Object::toString).toList(),
-                decision.versions().rules(),
-                decision.versions().model(),
-                decidedAt);
     }
 
     private static ScreeningResult.Outcome outcome(Decision decision) {
