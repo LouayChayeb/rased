@@ -5,32 +5,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
  * Starts the whole application against a real PostgreSQL (in Docker, via Testcontainers) and
  * checks that the Flyway baseline ran. Needs Docker, so it runs in the {@code verify} phase.
  */
 @SpringBootTest
-@Import(ApplicationStartsIT.Containers.class)
+@ActiveProfiles("test")
+@Import(PostgresTestcontainer.class)
 class ApplicationStartsIT {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class Containers {
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            // Same image as docker-compose.yml, so tests run on what we run locally.
-            return new PostgreSQLContainer(
-                    DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"));
-        }
-    }
 
     @Autowired
     JdbcTemplate jdbc;

@@ -1,7 +1,9 @@
 package com.rased;
 
+import java.time.Clock;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
 
 /**
  * Entry point of the Rased modular monolith.
@@ -14,5 +16,11 @@ public class RasedApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(RasedApplication.class, args);
+    }
+
+    /** One UTC clock for the whole app; tests replace it with a fixed clock. */
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
     }
 }

@@ -44,16 +44,25 @@ erDiagram
     timestamptz received_at
   }
   LIST_VERSION ||--o{ LIST_ENTRY : contains
+  LIST_VERSION ||--|| LIST_VERSION_FILE : "raw file"
+  LIST_CURRENT }o--|| LIST_VERSION : "points to"
   LIST_VERSION {
     uuid id PK
     text source
     bigint sequence
     text checksum_sha256
     text source_url
-    text raw_file_path
     int entry_count
     timestamptz downloaded_at
-    boolean is_current
+  }
+  LIST_VERSION_FILE {
+    uuid list_version_id PK
+    bytea content
+  }
+  LIST_CURRENT {
+    text source PK
+    uuid list_version_id FK
+    timestamptz switched_at
   }
   LIST_ENTRY ||--o{ LIST_ALIAS : has
   LIST_ENTRY {
@@ -62,8 +71,9 @@ erDiagram
     text source_ref
     text entity_type
     text primary_name
-    date dob
-    text nationality
+    date date_of_birth
+    int birth_year
+    text_array nationalities
   }
   LIST_ALIAS {
     uuid id PK
@@ -192,9 +202,9 @@ erDiagram
 | `screening_decision` | `UNIQUE (payment_id, list_version_id)` | One decision per payment per list version (from the guide) | FR-INT-03 |
 | `case` | `UNIQUE (decision_id)` | One case per Hold | FR-CAS-01 |
 | `approval` | `CHECK (maker <> checker)` | Four-eyes backed by the database too (the domain is the primary check) | FR-CAS-04 |
-| `list_version` | Trigger refuses `UPDATE`/`DELETE` except `is_current` flip | Versions immutable | FR-LST-02 |
+| `list_version`, `list_version_file`, `list_entry`, `list_alias` | Trigger refuses `UPDATE`/`DELETE` (and `TRUNCATE`); the changeable "current" pointer lives in `list_current` | Versions immutable | FR-LST-02 |
 | `audit_entry` | App role has `INSERT, SELECT` only; trigger refuses `UPDATE`/`DELETE` | Append-only | FR-AUD-01 |
-| `list_version` | `UNIQUE (source, checksum_sha256)` | Unchanged file doesn't create a version | FR-LST-02 |
+| `list_version` | `UNIQUE (source, sequence)`; the app compares the new checksum with the latest version's | Unchanged file doesn't create a version (a file that changes back to an older content is a new version) | FR-LST-02 |
 
 ## Personal data map (summary)
 

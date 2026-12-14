@@ -1,0 +1,7 @@
+# Profile "test": integration tests never call the real list URLs or run the daily job.
+rased:
+  lists:
+    scheduler-enabled: false
+    urls:
+      OFAC_SDN: http://localhost:1/not-used
+      UN_CONSOLIDATED: http://localhost:1/not-used
