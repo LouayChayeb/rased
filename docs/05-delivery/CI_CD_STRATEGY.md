@@ -23,7 +23,7 @@ flowchart LR
 | lint | `java-format`, `checkstyle` | shared | Any violation |
 | lint | `ui-lint` (ESLint, Prettier) | shared | Any violation |
 | lint | `commitlint` | shared | MR title not conventional |
-| lint | `terraform` (`fmt -check`, `validate`, `tflint` recommendation) | shared | Invalid |
+| lint | `terraform` (`fmt -check`, `validate`; `tflint` recommendation). On GitHub: the `Terraform (format, validate)` job in `ci.yml` | shared | Invalid |
 | test | `unit` (JUnit, jqwik, ArchUnit) | shared | Any failure |
 | test | `integration` (Testcontainers) | **self-hosted** | Any failure (incl. fail-closed, idempotency, audit tamper, log scan) |
 | test | `contract` | shared | Drift from `openapi.yaml` |

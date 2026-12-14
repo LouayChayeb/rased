@@ -41,7 +41,7 @@ Open the UI at `http://localhost:4200`, log in with a seeded test user (see `.en
 | Resource | Notes |
 |---|---|
 | Resource group `rased-demo` | Everything inside, easy to destroy |
-| Azure Container Apps environment | app, ui, kafka (container), elasticsearch (container), redis (container), anomaly-svc; LLM: Gemini free-tier adapter (an Ollama container is too heavy for the cheapest tier, recommendation) |
+| Azure Container Apps environment | app, ui, elasticsearch (container); redis and anomaly-svc are added when they exist. No Kafka: the demo uses the REST API only, because Kafka's TCP traffic needs a paid virtual network; LLM: Gemini free-tier adapter (an Ollama container is too heavy for the cheapest tier, recommendation) |
 | Azure Database for PostgreSQL Flexible Server (smallest burstable tier) | pgvector extension enabled; point-in-time restore available |
 | Azure Key Vault | Secrets; read via managed identity |
 | Microsoft Entra ID app registration | OIDC login instead of Keycloak |
@@ -51,9 +51,9 @@ Open the UI at `http://localhost:4200`, log in with a seeded test user (see `.en
 
 ### Steps
 1. `az login` with the student account; confirm subscription is "Azure for Students".
-2. `cd infra && terraform init && terraform plan -out demo.plan` → review.
+2. `cd infra/terraform && terraform init && terraform plan -out demo.plan` → review.
 3. `terraform apply demo.plan`.
-4. Push images to a free registry (GitLab Container Registry), set Container Apps to pull them.
+4. Push public images to a free registry (GitHub Container Registry), and set `backend_image` and `ui_image` in `terraform.tfvars`. Create the two database users and assign Entra roles (see `infra/terraform/README.md`).
 5. Run the smoke test against the public URL.
 6. Seed fake data; **record the demo** (OBS).
 7. **`terraform destroy`** the same day. Confirm in the portal that the resource group is gone.
