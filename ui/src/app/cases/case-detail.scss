@@ -1,0 +1,81 @@
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.facts dt {
+  color: #57606a;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 0.5rem;
+}
+
+th,
+td {
+  text-align: start;
+  vertical-align: top;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.name bdi[lang='ar'] {
+  font-size: 1.15rem;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: #57606a;
+}
+
+.error {
+  color: #a40e26;
+}
+
+tr.hit {
+  background: #fff8c5;
+}
+
+.hit-label {
+  color: #a40e26;
+  margin-inline-start: 0.4rem;
+}
+
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.versions {
+  color: #57606a;
+  font-size: 0.9rem;
+}
+
+.history .when {
+  color: #57606a;
+  margin-inline-end: 0.5rem;
+}
+
+.history .pending {
+  color: #9a6700;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

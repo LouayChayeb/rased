@@ -1,6 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   authInterceptor,
   provideAuth,
@@ -12,7 +12,7 @@ import { authConfig } from './auth/auth.config';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    provideRouter(routes, withComponentInputBinding()),
     // On start, finish a login that just came back from Keycloak, or restore the session.
     provideAuth(authConfig, withAppInitializerAuthCheck()),
     // Adds the access token to calls to our API (secureRoutes in authConfig).

@@ -1,8 +1,10 @@
 package com.rased.screening.port;
 
+import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ScreeningResult;
 import com.rased.screening.domain.Decision;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,4 +18,7 @@ public interface DecisionStore {
     boolean save(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt);
 
     Optional<ScreeningResult> findByPayment(UUID paymentId);
+
+    /** The evidence of the payment's decision, in stored order (best first). */
+    List<EvidenceDetails> evidenceForPayment(UUID paymentId);
 }

@@ -1,5 +1,7 @@
 package com.rased.intake.application;
 
+import com.rased.intake.api.PaymentDetails;
+import com.rased.intake.api.PaymentLookup;
 import com.rased.intake.domain.FieldError;
 import com.rased.intake.domain.Payment;
 import com.rased.intake.domain.PaymentDraft;
@@ -30,7 +32,7 @@ import org.springframework.stereotype.Service;
  * only one insert win, and screening stores at most one decision per payment.
  */
 @Service
-public class IntakeService {
+public class IntakeService implements PaymentLookup {
 
     private final PaymentValidator validator = new PaymentValidator();
     private final PaymentStore store;
@@ -66,6 +68,11 @@ public class IntakeService {
             return screening.screen(request(stored.id(), stored.debtor(), stored.creditor()));
         }
         return screening.screen(request(payment.id(), payment.debtor(), payment.creditor()));
+    }
+
+    @Override
+    public Optional<PaymentDetails> find(UUID paymentId) {
+        return store.findDetails(paymentId);
     }
 
     /** The stored decision of a payment. */

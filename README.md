@@ -34,7 +34,7 @@ set -a; . ../.env; set +a
 # health check: http://localhost:8080/actuator/health
 
 # 4. Start the UI (in another terminal)
-cd ui && npm install && npm start      # http://localhost:4200
+cd ui && npm install && npm start      # http://localhost:4200 (English; npm run start:fr for French)
 # The UI sends you to the Keycloak login page. Sign in as analyst1, supervisor1 or admin1
 # with the RASED_DEMO_PASSWORD from .env. Calls to /api go through the dev server to :8080.
 ```

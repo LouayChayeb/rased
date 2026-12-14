@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { PendingApproval } from '../alerts/cases-api';
 import { CurrentUser, User } from '../auth/current-user';
 import { Approvals } from './approvals';
@@ -28,6 +29,7 @@ describe('Approvals', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: CurrentUser, useValue: { user } },
       ],
     }).compileComponents();

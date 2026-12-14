@@ -1,5 +1,6 @@
 package com.rased.cases.adapter.in;
 
+import com.rased.cases.application.CaseDetailService;
 import com.rased.cases.application.CaseService;
 import com.rased.cases.domain.CaseAction;
 import com.rased.cases.domain.CaseStatus;
@@ -33,9 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 class CaseController {
 
     private final CaseService cases;
+    private final CaseDetailService details;
 
-    CaseController(CaseService cases) {
+    CaseController(CaseService cases, CaseDetailService details) {
         this.cases = cases;
+        this.details = details;
     }
 
     record CaseSummary(
@@ -72,6 +75,15 @@ class CaseController {
             return new ActionResponse(
                     r.caseId(), r.status().name(), r.approvalId().orElse(null));
         }
+    }
+
+    /**
+     * The case screen (US-16): payment, names as written and in Latin letters, decision versions,
+     * evidence and history.
+     */
+    @GetMapping("/{caseId}")
+    CaseDetailResponse detail(@PathVariable UUID caseId) {
+        return CaseDetailResponse.of(details.detail(caseId));
     }
 
     /** Who acts comes from the token, never from the request body. */

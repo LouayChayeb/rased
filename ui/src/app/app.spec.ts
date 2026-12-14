@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
@@ -36,5 +36,25 @@ describe('App', () => {
     expect(page.querySelector('.roles')?.textContent).toBe('analyst');
     page.querySelector('button')?.click();
     expect(logout).toHaveBeenCalled();
+  });
+
+  it('offers the other language at the same screen (AC-US-16.2)', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a.lang');
+
+    expect(link?.textContent?.trim()).toBe('Français');
+    expect(link?.getAttribute('href')).toBe('/fr/');
+    expect(link?.getAttribute('lang')).toBe('fr');
+  });
+
+  it('offers English when the app runs in French', async () => {
+    TestBed.overrideProvider(LOCALE_ID, { useValue: 'fr' });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a.lang');
+
+    expect(link?.textContent?.trim()).toBe('English');
+    expect(link?.getAttribute('href')).toBe('/en/');
   });
 });

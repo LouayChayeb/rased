@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CaseActionKind, CasesApi, CaseSummary } from './cases-api';
 import { problemMessage } from './problem-message';
 
@@ -13,7 +14,7 @@ import { problemMessage } from './problem-message';
  */
 @Component({
   selector: 'app-alert-queue',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, RouterLink],
   templateUrl: './alert-queue.html',
   styleUrl: './alert-queue.scss',
   host: { '(document:keydown)': 'onKey($event)' },

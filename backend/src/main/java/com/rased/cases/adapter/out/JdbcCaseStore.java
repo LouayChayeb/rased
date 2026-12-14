@@ -128,6 +128,29 @@ class JdbcCaseStore implements CaseStore {
                 .toList();
     }
 
+    @Override
+    public List<CaseAction> actions(UUID caseId) {
+        return jdbc.sql("select * from case_action where case_id = ? order by at, id")
+                .param(caseId)
+                .query((rs, row) -> new CaseAction(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("case_id", UUID.class),
+                        CaseAction.Kind.valueOf(rs.getString("action")),
+                        rs.getString("actor"),
+                        rs.getString("comment"),
+                        rs.getBoolean("risky"),
+                        rs.getTimestamp("at").toInstant()))
+                .list();
+    }
+
+    @Override
+    public List<Approval> approvals(UUID caseId) {
+        return jdbc.sql("select * from approval where case_id = ? order by requested_at, id")
+                .param(caseId)
+                .query(JdbcCaseStore::toApproval)
+                .list();
+    }
+
     private static Timestamp ts(java.time.Instant at) {
         return Timestamp.from(at.truncatedTo(ChronoUnit.MICROS));
     }

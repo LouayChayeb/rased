@@ -3,6 +3,7 @@ package com.rased.intake.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.domain.AccountMask;
 import com.rased.intake.domain.Payment;
 import com.rased.intake.domain.PaymentDraft;
@@ -10,6 +11,7 @@ import com.rased.intake.domain.PaymentDraft.MoneyDraft;
 import com.rased.intake.domain.PaymentParty;
 import com.rased.intake.domain.PaymentValidatorTest;
 import com.rased.intake.port.PaymentStore;
+import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningResult;
@@ -111,6 +113,11 @@ class IntakeServiceTest {
             return Optional.ofNullable(byKey.get(key));
         }
 
+        @Override
+        public Optional<PaymentDetails> findDetails(UUID paymentId) {
+            return Optional.empty();
+        }
+
         private static PaymentParty masked(PaymentParty p) {
             return new PaymentParty(
                     p.name(),
@@ -123,6 +130,12 @@ class IntakeServiceTest {
     }
 
     private static final class FakeScreening implements ScreeningApi {
+
+        @Override
+        public List<EvidenceDetails> evidenceFor(UUID paymentId) {
+            return List.of();
+        }
+
         final Map<UUID, ScreeningResult> decisions = new HashMap<>();
         final List<ScreeningRequest> requests = new ArrayList<>();
 

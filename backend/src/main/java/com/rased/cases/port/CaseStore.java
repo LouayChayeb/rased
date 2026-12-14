@@ -41,6 +41,12 @@ public interface CaseStore {
     /** Approvals still waiting for a checker, oldest first, with what a supervisor needs to see. */
     List<PendingApproval> pendingApprovals();
 
+    /** The case's actions, oldest first. */
+    List<CaseAction> actions(UUID caseId);
+
+    /** The case's approvals, pending or decided, oldest first. */
+    List<Approval> approvals(UUID caseId);
+
     record Page(List<ReviewCase> items, int page, int size, long total) {}
 
     record PendingApproval(Approval approval, ReviewCase reviewCase, String makerComment) {}
