@@ -15,6 +15,10 @@ spring:
     locations: classpath:db/migration
   jackson:
     time-zone: UTC
+  elasticsearch:
+    uris: ${ES_URL:http://localhost:9200}
+    connection-timeout: 2s
+    socket-timeout: 30s
 
 rased:
   lists:

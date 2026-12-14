@@ -6,7 +6,7 @@
 #
 # Profiles group services so only what you need runs (16 GB laptop budget,
 # docs/03-architecture/TECH_STACK.md):
-#   core    : PostgreSQL + pgvector (week 0). Elasticsearch, Kafka, Redis, Keycloak join in weeks 1-3.
+#   core    : PostgreSQL + pgvector, Elasticsearch. Kafka, Redis, Keycloak join in weeks 2-3.
 #   ai      : Ollama (week 5)
 #   obs     : OpenTelemetry Collector, Prometheus, Grafana (week 6)
 #   quality : SonarQube Community Build, started on demand only
@@ -45,6 +45,31 @@ services:
       timeout: 3s
       retries: 20
 
+  elasticsearch:
+    profiles: [core]
+    # Same image the integration tests use (ElasticsearchTestcontainer).
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.6
+    environment:
+      discovery.type: single-node
+      # Security off is acceptable ONLY because the port is bound to 127.0.0.1 below.
+      # The optional Azure demo must enable it (SECURITY_DESIGN.md).
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: ${ES_JAVA_OPTS:--Xms512m -Xmx1g}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    deploy:
+      resources:
+        limits:
+          memory: 1536m # 1 GB heap + off-heap
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
   sonarqube:
     profiles: [quality]
     image: sonarqube:community
@@ -62,5 +87,6 @@ services:
 
 volumes:
   pgdata:
+  esdata:
   sonar-data:
   sonar-extensions:

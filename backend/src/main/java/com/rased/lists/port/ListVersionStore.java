@@ -15,11 +15,14 @@ public interface ListVersionStore {
     /** The version screening uses now for this source. */
     Optional<ListVersion> current(ListSource source);
 
-    /**
-     * Stores version, raw file and entries, and points "current" for the source at the new version,
-     * all in one transaction: either everything is saved or nothing is.
-     */
-    void saveAsCurrent(ListVersion version, byte[] rawFile, List<ListEntry> entries);
+    /** Stores version, raw file and entries in one transaction: either everything is saved or nothing is. */
+    void save(ListVersion version, byte[] rawFile, List<ListEntry> entries);
+
+    /** The file as downloaded for this version. */
+    byte[] rawFile(ListVersion version);
+
+    /** Points "current" for the version's source at this version. */
+    void makeCurrent(ListVersion version);
 
     /** All versions, newest first. */
     List<ListVersion> all();

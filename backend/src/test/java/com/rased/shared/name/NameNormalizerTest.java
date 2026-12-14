@@ -1,4 +1,4 @@
-package com.rased.screening.domain;
+package com.rased.shared.name;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

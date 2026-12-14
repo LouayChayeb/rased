@@ -3,6 +3,7 @@ package com.rased.screening.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import com.rased.shared.name.NameNormalizer;
 import org.junit.jupiter.api.Test;
 
 class NameMatchScorerTest {

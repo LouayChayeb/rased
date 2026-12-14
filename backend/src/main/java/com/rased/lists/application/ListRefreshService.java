@@ -6,6 +6,7 @@ import com.rased.lists.domain.ListParser;
 import com.rased.lists.domain.ListSource;
 import com.rased.lists.domain.ListVersion;
 import com.rased.lists.port.ListFileFetcher;
+import com.rased.lists.port.ListIndex;
 import com.rased.lists.port.ListVersionStore;
 import com.rased.shared.ListVersionId;
 import io.micrometer.core.instrument.Counter;
@@ -14,18 +15,23 @@ import java.time.Clock;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Downloads a list, and stores it as a new immutable version only if its SHA-256 changed
- * (US-01, FR-LST-01, FR-LST-02).
+ * Downloads a list, stores it as a new immutable version only if its SHA-256 changed, indexes it,
+ * and only then makes it current (US-01, US-02, FR-LST-01..03).
  *
- * <p>Failure handling (AC-US-01.3): any download or parsing error is caught, logged as an
- * {@code ERROR} and counted in the metric {@code rased_list_refresh_failures_total}, which the
- * operational alert watches. Nothing is stored, so the previous version stays current.
+ * <p>Order matters: store → build index → check count → switch alias → switch database pointer.
+ * If indexing fails, the version stays stored but not current, and screening keeps using the
+ * previous version (AC-US-02.2). The next refresh sees an identical file whose version is not
+ * current, and retries the indexing from the stored raw file.
+ *
+ * <p>Any failure is caught, logged as {@code ERROR} and counted in {@code
+ * rased_list_refresh_failures_total}, which the operational alert watches (AC-US-01.3).
  */
 @Service
 public class ListRefreshService {
@@ -34,6 +40,7 @@ public class ListRefreshService {
 
     private final ListFileFetcher fetcher;
     private final ListVersionStore store;
+    private final ListIndex index;
     private final Map<ListSource, ListParser> parsers = new EnumMap<>(ListSource.class);
     private final Clock clock;
     private final MeterRegistry meters;
@@ -41,11 +48,13 @@ public class ListRefreshService {
     public ListRefreshService(
             ListFileFetcher fetcher,
             ListVersionStore store,
+            ListIndex index,
             List<ListParser> parsers,
             Clock clock,
             MeterRegistry meters) {
         this.fetcher = fetcher;
         this.store = store;
+        this.index = index;
         this.clock = clock;
         this.meters = meters;
         parsers.forEach(p -> this.parsers.put(p.source(), p));
@@ -56,19 +65,21 @@ public class ListRefreshService {
         return parsers.keySet().stream().map(this::refresh).toList();
     }
 
-    /** Not one big transaction on purpose: the download is slow network I/O. The store's save is atomic. */
+    /** Not one big transaction on purpose: the download is slow network I/O. Each store call is atomic. */
     public RefreshResult refresh(ListSource source) {
         try {
             var file = fetcher.fetch(source);
             var checksum = Checksum.of(file.content());
-            var latest = store.latest(source);
+            Optional<ListVersion> latest = store.latest(source);
 
             if (latest.isPresent() && latest.get().checksum().equals(checksum)) {
-                LOG.info(
-                        "list.refresh.unchanged source={} version={}",
-                        source,
-                        latest.get().versionId());
-                return new RefreshResult.Unchanged(source, latest.get().versionId());
+                ListVersion stored = latest.get();
+                if (isCurrent(stored)) {
+                    LOG.info("list.refresh.unchanged source={} version={}", source, stored.versionId());
+                    return new RefreshResult.Unchanged(source, stored.versionId());
+                }
+                LOG.info("list.refresh.resume source={} version={}", source, stored.versionId());
+                return publish(stored, parserFor(source).parse(store.rawFile(stored)));
             }
 
             List<ListEntry> entries = parserFor(source).parse(file.content());
@@ -80,21 +91,35 @@ public class ListRefreshService {
                     file.sourceUrl(),
                     clock.instant(),
                     entries.size());
-
-            // Week 1: current as soon as stored. US-02 moves the switch after a successful index build.
-            store.saveAsCurrent(version, file.content(), entries);
-
-            LOG.info(
-                    "list.version.published source={} version={} entries={}",
-                    source,
-                    version.versionId(),
-                    entries.size());
-            return new RefreshResult.Created(source, version.versionId(), entries.size());
+            store.save(version, file.content(), entries);
+            return publish(version, entries);
         } catch (RuntimeException e) {
             failures(source).increment();
             LOG.error("list.refresh.failed source={} reason={}", source, e.toString());
             return new RefreshResult.Failed(source, e.getMessage() == null ? e.toString() : e.getMessage());
         }
+    }
+
+    private RefreshResult publish(ListVersion version, List<ListEntry> entries) {
+        long indexed = index.build(version, entries);
+        if (indexed != entries.size()) { // AC-US-02.1
+            throw new IllegalStateException(
+                    "index of " + version.versionId() + " holds " + indexed + " entries, expected " + entries.size());
+        }
+        index.switchCurrent(version);
+        store.makeCurrent(version);
+        LOG.info(
+                "list.version.published source={} version={} entries={}",
+                version.source(),
+                version.versionId(),
+                indexed);
+        return new RefreshResult.Created(version.source(), version.versionId(), entries.size());
+    }
+
+    private boolean isCurrent(ListVersion version) {
+        return store.current(version.source())
+                .map(c -> c.id().equals(version.id()))
+                .orElse(false);
     }
 
     private ListParser parserFor(ListSource source) {
@@ -107,7 +132,7 @@ public class ListRefreshService {
 
     private Counter failures(ListSource source) {
         return Counter.builder("rased.list.refresh.failures")
-                .description("List downloads or parses that failed; the previous version stayed current")
+                .description("List refreshes that failed; the previous version stayed current")
                 .tag("source", source.name())
                 .register(meters);
     }

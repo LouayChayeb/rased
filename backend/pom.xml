@@ -76,6 +76,16 @@
       <scope>runtime</scope>
     </dependency>
 
+    <!-- Elasticsearch: candidate name search, one index per list version (ADR-0007, US-02). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-elasticsearch</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>co.elastic.clients</groupId>
+      <artifactId>elasticsearch-java</artifactId>
+    </dependency>
+
     <!-- Spring Modulith: keeps the seven modules separate inside one app (ADR-0001). -->
     <dependency>
       <groupId>org.springframework.modulith</groupId>
@@ -128,6 +138,11 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-elasticsearch</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

@@ -1,4 +1,4 @@
-package com.rased.screening.domain;
+package com.rased.shared.name;
 
 import com.ibm.icu.text.Transliterator;
 import java.text.Normalizer;

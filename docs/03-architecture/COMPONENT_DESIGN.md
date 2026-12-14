@@ -54,7 +54,7 @@ Money is always `BigDecimal`, never `double` (0.1 + 0.2 ≠ 0.3 in floating poin
 | `ListDownloader` | adapter/out | HTTP download from configured source URLs, with timeouts |
 | `OfacSdnParser`, `UnConsolidatedParser` | domain | XML/CSV → `ListEntry(name, aliases, dob, nationality, type)` |
 | `ListVersionService` | application | Checksum, compare with latest, store new immutable version, diff added/removed |
-| `ListIndexer` | adapter/out | Bulk index into ES index `list-entries-v{n}`, then swap alias `list-entries-current` |
+| `ListIndexer` | adapter/out | Bulk index into ES index `list-entries-<source>-v{n}`, check the count, then move aliases `list-entries-<source>-current` and `list-entries-current` in one request (implemented as `ElasticsearchListIndex`) |
 
 **Public API:** `ListsApi.currentVersion()`, `ListsApi.entriesAdded(versionId)`. Event: `ListVersionPublished(versionId, addedEntryIds)`.
 
@@ -98,7 +98,7 @@ A `sealed` interface lists all allowed variants, so a `switch` over `Decision` m
 
 Raw transliteration of unvowelled Arabic ("mhmd") will not equal "muhammad" letter by letter; the phonetic matcher and a small table of common given-name variants (recommendation: Mohamed/Muhammad/Mohammed/Mhamed, Ali/Aly) close that gap. Exact numbers come from the labelled set, not from guessing.
 
-Implemented (US-08): `NameNormalizer` returns a `NormalizedName` (sorted token set). `SpellingKey` reduces each token to its consonant skeleton ("Mohamed", "Muhammad" and "mhmd" all give `mhmd`); the Arabic ayn becomes "a" and ta marbuta is dropped before transliteration. Known cost: different names can share a key (Mohamed/Mahmoud, Hassan/Hussein), so the scorer must combine it with Jaro-Winkler on the full token.
+Implemented (US-08): `NameNormalizer` (in `com.rased.shared.name`, because both `lists` for indexing and `screening` for matching need the exact same normalisation, and putting it in `screening` would create a module cycle) returns a `NormalizedName` (sorted token set). `SpellingKey` reduces each token to its consonant skeleton ("Mohamed", "Muhammad" and "mhmd" all give `mhmd`); the Arabic ayn becomes "a" and ta marbuta is dropped before transliteration. Known cost: different names can share a key (Mohamed/Mahmoud, Hassan/Hussein), so the scorer must combine it with Jaro-Winkler on the full token.
 
 ## monitoring
 

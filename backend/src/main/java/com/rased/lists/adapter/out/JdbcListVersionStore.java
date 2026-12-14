@@ -65,7 +65,7 @@ class JdbcListVersionStore implements ListVersionStore {
 
     @Override
     @Transactional
-    public void saveAsCurrent(ListVersion version, byte[] rawFile, List<ListEntry> entries) {
+    public void save(ListVersion version, byte[] rawFile, List<ListEntry> entries) {
         jdbc.sql("insert into list_version (id, source, sequence, checksum_sha256, source_url, downloaded_at,"
                         + " entry_count) values (?, ?, ?, ?, ?, ?, ?)")
                 .params(
@@ -81,10 +81,22 @@ class JdbcListVersionStore implements ListVersionStore {
                 .params(version.id(), rawFile)
                 .update();
         insertEntries(version.id(), entries);
-        jdbc.sql("insert into list_current (source, list_version_id, switched_at) values (?, ?, ?)"
+    }
+
+    @Override
+    public byte[] rawFile(ListVersion version) {
+        return jdbc.sql("select content from list_version_file where list_version_id = ?")
+                .param(version.id())
+                .query(byte[].class)
+                .single();
+    }
+
+    @Override
+    public void makeCurrent(ListVersion version) {
+        jdbc.sql("insert into list_current (source, list_version_id, switched_at) values (?, ?, now())"
                         + " on conflict (source) do update set list_version_id = excluded.list_version_id,"
                         + " switched_at = excluded.switched_at")
-                .params(version.versionId().source(), version.id(), Timestamp.from(version.downloadedAt()))
+                .params(version.versionId().source(), version.id())
                 .update();
     }
 
