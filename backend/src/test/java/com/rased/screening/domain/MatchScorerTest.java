@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
+import com.rased.shared.ListVersionId;
 import com.rased.shared.name.NameNormalizer;
 import java.math.BigDecimal;
 import java.util.List;
@@ -35,6 +36,7 @@ class MatchScorerTest {
 
     private Candidate candidate(Integer birthYear, Set<String> nationalities, String... names) {
         return new Candidate(
+                new ListVersionId("OFAC_SDN", 1),
                 "SDN-1",
                 List.of(names).stream().map(normalizer::normalize).toList(),
                 Optional.ofNullable(birthYear),

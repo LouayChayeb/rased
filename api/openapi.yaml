@@ -1,0 +1,256 @@
+openapi: 3.0.3
+info:
+  title: Rased payment screening API
+  version: 1.0.0
+  description: |
+    Payment intake for Rased (FR-INT-01..04). A payment channel posts a payment and gets
+    Pass or Hold back. Field names follow ISO 20022 concepts (debtor, creditor, instructed
+    amount, remittance information).
+
+    Rules that apply to every operation:
+    - JSON, UTF-8, camelCase field names.
+    - Money amounts are strings, so no client turns them into floating point.
+    - Times are ISO 8601 in UTC.
+    - Errors are RFC 9457 problem details. They never contain names or account numbers.
+    - `X-Correlation-Id` is accepted and returned (one is generated if missing).
+    - Authentication (OAuth2 client credentials, scope `payments:write`) is added in week 3
+      (FR-SEC-03); until then the API is open and must only run locally.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/payments:
+    post:
+      operationId: screenPayment
+      summary: Screen a payment
+      description: |
+        Screens the debtor and creditor against the current sanctions lists and answers Pass
+        or Hold. If screening cannot run, the answer is still 200 with outcome HOLD and reason
+        SCREENING_UNAVAILABLE (fail closed): never a pass when unsure, and never a 5xx that a
+        caller might treat as "try later and let it through".
+
+        Sending the same payment again with the same Idempotency-Key returns the original
+        decision (same body) and screens nothing. The same key with a different body is a 409.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '200':
+          description: Decision made (Pass or Hold), or the stored decision for a repeated key.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+        '400':
+          $ref: '#/components/responses/Validation'
+        '409':
+          $ref: '#/components/responses/IdempotencyKeyReused'
+  /api/v1/payments/{paymentId}/decision:
+    get:
+      operationId: getDecision
+      summary: Read the stored decision of a payment
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The stored decision, same shape as the POST answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique per payment; a retry reuses it.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: '^[A-Za-z0-9._:-]+$'
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 64
+  headers:
+    CorrelationId:
+      description: The request's correlation id, also in the logs.
+      schema:
+        type: string
+  responses:
+    Validation:
+      description: The payment is invalid; nothing was screened.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    IdempotencyKeyReused:
+      description: This Idempotency-Key was already used with a different payment.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Unknown id.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    PaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [endToEndId, debtor, creditor, instructedAmount, channel]
+      properties:
+        endToEndId:
+          type: string
+          minLength: 1
+          maxLength: 35
+          description: The channel's own payment reference (ISO 20022 EndToEndId, max 35).
+        debtor:
+          $ref: '#/components/schemas/Party'
+        creditor:
+          $ref: '#/components/schemas/Party'
+        instructedAmount:
+          $ref: '#/components/schemas/Money'
+        remittanceInformation:
+          type: string
+          maxLength: 140
+        channel:
+          type: string
+          enum: [TRANSFER, WALLET, CARD]
+        requestedExecutionDate:
+          type: string
+          format: date
+    Party:
+      type: object
+      additionalProperties: false
+      required: [name, account, country]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 140
+          description: As written, any script (Arabic or Latin).
+        account:
+          type: string
+          minLength: 1
+          maxLength: 34
+          description: IBAN or other account number. Masked in every answer.
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: ISO 3166 alpha-2 country of the account.
+        customerId:
+          type: string
+          maxLength: 64
+        birthYear:
+          type: integer
+          minimum: 1900
+          maximum: 2100
+          description: Optional; used as a secondary check (FR-SCR-03).
+        nationality:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: Optional ISO 3166 alpha-2; used as a secondary check (FR-SCR-03).
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^[0-9]{1,15}(\.[0-9]{1,3})?$'
+          description: Positive decimal as a string, at most 3 decimals (TND uses 3).
+          example: '4900.000'
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: ISO 4217 code.
+    Decision:
+      type: object
+      required: [paymentId, decisionId, outcome, holdReasons, riskScore, versions, decidedAt]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        decisionId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum: [PASS, HOLD]
+        holdReasons:
+          type: array
+          items:
+            type: string
+            enum: [SANCTIONS_MATCH, VELOCITY, STRUCTURING, NEW_HIGH_RISK_COUNTRY, ANOMALY,
+                   LIST_UPDATE_MATCH, SCREENING_UNAVAILABLE]
+        riskScore:
+          type: string
+          pattern: '^[01]\.[0-9]{4}$'
+          description: 0 to 1, four decimals, as a string.
+        versions:
+          type: object
+          required: [lists, rules, model]
+          properties:
+            lists:
+              type: array
+              items:
+                type: string
+              description: List versions searched, e.g. OFAC_SDN#3.
+            rules:
+              type: string
+            model:
+              type: string
+        decidedAt:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        correlationId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string

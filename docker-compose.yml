@@ -6,7 +6,7 @@
 #
 # Profiles group services so only what you need runs (16 GB laptop budget,
 # docs/03-architecture/TECH_STACK.md):
-#   core    : PostgreSQL + pgvector, Elasticsearch. Kafka, Redis, Keycloak join in weeks 2-3.
+#   core    : PostgreSQL + pgvector, Elasticsearch, Kafka. Redis and Keycloak join in week 3.
 #   ai      : Ollama (week 5)
 #   obs     : OpenTelemetry Collector, Prometheus, Grafana (week 6)
 #   quality : SonarQube Community Build, started on demand only
@@ -70,6 +70,32 @@ services:
       timeout: 5s
       retries: 30
 
+  kafka:
+    profiles: [core]
+    # Single node in KRaft mode: Kafka manages its own metadata, no ZooKeeper (ADR-0008).
+    # Same image the integration tests use (KafkaTestcontainer). The image's defaults already
+    # run one combined broker+controller and advertise localhost:9092.
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      TZ: UTC
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
   sonarqube:
     profiles: [quality]
     image: sonarqube:community
@@ -86,6 +112,7 @@ services:
           memory: 2g
 
 volumes:
+  kafkadata:
   pgdata:
   esdata:
   sonar-data:

@@ -29,6 +29,8 @@
     <icu4j.version>79.1</icu4j.version>
     <jqwik.version>1.10.2</jqwik.version>
     <commons-text.version>1.15.0</commons-text.version>
+    <swagger-request-validator.version>3.0.0</swagger-request-validator.version>
+    <resilience4j.version>2.4.0</resilience4j.version>
     <!-- The accuracy evaluation runs in its own CI job: ./mvnw test -Daccuracy -->
     <surefire.groups/>
     <surefire.excludedGroups>accuracy</surefire.excludedGroups>
@@ -78,6 +80,11 @@
 
     <!-- Elasticsearch: candidate name search, one index per list version (ADR-0007, US-02). -->
     <dependency>
+      <!-- Kafka intake (payments.incoming) and decision events (screening.decisions), ADR-0008. -->
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-kafka</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-elasticsearch</artifactId>
     </dependency>
@@ -108,6 +115,19 @@
 
     <!-- Tests -->
     <dependency>
+      <!-- Circuit breaker around calls in the payment path (US-11, ERROR_HANDLING). -->
+      <groupId>io.github.resilience4j</groupId>
+      <artifactId>resilience4j-circuitbreaker</artifactId>
+      <version>${resilience4j.version}</version>
+    </dependency>
+    <dependency>
+      <!-- Publishes circuit breaker state and calls as Micrometer metrics. -->
+      <groupId>io.github.resilience4j</groupId>
+      <artifactId>resilience4j-micrometer</artifactId>
+      <version>${resilience4j.version}</version>
+    </dependency>
+
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
@@ -125,6 +145,13 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <!-- Checks API answers against api/openapi.yaml in tests (AC-US-05.4). -->
+      <groupId>com.atlassian.oai</groupId>
+      <artifactId>swagger-request-validator-core</artifactId>
+      <version>${swagger-request-validator.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>
       <version>${archunit.version}</version>
@@ -138,6 +165,11 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-kafka</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
