@@ -82,13 +82,12 @@ erDiagram
     text normalised_tokens
   }
   SCREENING_DECISION ||--o{ DECISION_EVIDENCE : "explained by"
-  SCREENING_DECISION }o--|| LIST_VERSION : "used"
   SCREENING_DECISION {
     uuid id PK
-    uuid payment_id FK
+    uuid payment_id UK
     text outcome
     text_array hold_reasons
-    uuid list_version_id FK
+    text_array list_versions
     text rule_version
     text model_version
     numeric risk_score
@@ -97,12 +96,17 @@ erDiagram
   DECISION_EVIDENCE {
     uuid id PK
     uuid decision_id FK
-    text kind
-    uuid list_entry_id
+    int position
+    text party
+    text list_version
+    text list_entry_ref
+    text matched_name
     text_array matched_tokens
     jsonb matcher_scores
+    numeric name_score
+    jsonb adjustments
     numeric final_score
-    jsonb details
+    boolean hit
   }
   SCREENING_DECISION ||--o| CASE : "creates if Hold"
   CASE ||--o{ CASE_ACTION : has
@@ -199,7 +203,8 @@ erDiagram
 | Table | Constraint | Purpose | Requirement |
 |---|---|---|---|
 | `payment` | `UNIQUE (idempotency_key)` | No duplicate processing | FR-INT-03 |
-| `screening_decision` | `UNIQUE (payment_id, list_version_id)` | One decision per payment per list version (from the guide) | FR-INT-03 |
+| `screening_decision` | `UNIQUE (payment_id)`; `CHECK` that a Hold has reasons and a Pass has none | One decision per payment. A decision searches every current list at once, so the versions used are stored as `list_versions` (e.g. `{OFAC_SDN#3,UN_CONSOLIDATED#118}`) instead of one foreign key. Re-screening after a list update (US-03) creates alerts, not new decisions | FR-INT-03, FR-SCR-04 |
+| `screening_decision`, `decision_evidence` | Trigger refuses `UPDATE`/`DELETE`/`TRUNCATE` | A decision is a record of what happened. `matched_tokens` holds tokens of the screened name, so the retention job (ADR-0005) will need its own way past this trigger; planned with US-24 | FR-SCR-04, NFR-PRIV |
 | `case` | `UNIQUE (decision_id)` | One case per Hold | FR-CAS-01 |
 | `approval` | `CHECK (maker <> checker)` | Four-eyes backed by the database too (the domain is the primary check) | FR-CAS-04 |
 | `list_version`, `list_version_file`, `list_entry`, `list_alias` | Trigger refuses `UPDATE`/`DELETE` (and `TRUNCATE`); the changeable "current" pointer lives in `list_current` | Versions immutable | FR-LST-02 |
@@ -212,7 +217,7 @@ A full `docs/data-map.md` is required (NFR-PRIV-03). Summary:
 
 | Data | Where | Protection |
 |---|---|---|
-| Names (fake) | `payment`, `audit_entry.payload` | Fake only; not in logs |
+| Names (fake) | `payment`, `decision_evidence.matched_tokens`, `audit_entry.payload` | Fake only; not in logs |
 | Account numbers (fake) | `payment.*_account_enc` encrypted; `*_masked` for display | Masked everywhere except case detail; never logged |
 | Analyst identities | `case_action`, `approval`, `audit_entry` | Needed for accountability |
 | Assistant prompts | `assistant_interaction` | Only needed fields sent to the LLM; account numbers masked |

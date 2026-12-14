@@ -205,6 +205,11 @@ class ListRefreshServiceTest {
         public void switchCurrent(ListVersion version) {
             aliasTarget = version.versionId();
         }
+
+        @Override
+        public String searchIndex(ListVersion version) {
+            return "index-" + version.versionId();
+        }
     }
 
     private static final class InMemoryStore implements ListVersionStore {

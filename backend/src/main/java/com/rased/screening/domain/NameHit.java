@@ -1,5 +1,6 @@
 package com.rased.screening.domain;
 
+import com.rased.shared.ListVersionId;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import java.util.Set;
  * The evidence for one scored candidate (AC-US-09.1): which list name matched best, which tokens
  * matched, every matcher's score, the adjustments, and the final score.
  *
+ * @param listVersion the list version of the entry
  * @param entryRef the list entry
  * @param matchedName the entry's name (primary or alias) that scored best, normalised
  * @param matchedTokens tokens of the screened name that found a partner in {@code matchedName}
@@ -20,6 +22,7 @@ import java.util.Set;
  * @param hit true when {@code finalScore} reaches the match threshold
  */
 public record NameHit(
+        ListVersionId listVersion,
         String entryRef,
         String matchedName,
         Set<String> matchedTokens,
@@ -30,6 +33,7 @@ public record NameHit(
         boolean hit) {
 
     public NameHit {
+        Objects.requireNonNull(listVersion, "listVersion");
         Objects.requireNonNull(entryRef, "entryRef");
         Objects.requireNonNull(matchedName, "matchedName");
         matchedTokens = Set.copyOf(matchedTokens);
