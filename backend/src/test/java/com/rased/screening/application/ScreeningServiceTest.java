@@ -3,6 +3,7 @@ package com.rased.screening.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.rased.lists.api.PublishedListVersion;
+import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
 import com.rased.screening.api.ScreeningResult;
@@ -158,6 +159,12 @@ class ScreeningServiceTest {
     }
 
     private static final class FakeStore implements DecisionStore {
+
+        @Override
+        public List<EvidenceDetails> evidenceForPayment(UUID paymentId) {
+            return List.of();
+        }
+
         final Map<UUID, Decision> saved = new HashMap<>();
         final Map<UUID, ScreeningResult> results = new HashMap<>();
 

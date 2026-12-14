@@ -3,6 +3,7 @@ package com.rased.screening.application;
 import com.rased.lists.api.ListsApi;
 import com.rased.lists.api.PublishedListVersion;
 import com.rased.screening.api.DecisionMade;
+import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
@@ -119,6 +120,11 @@ public class ScreeningService implements ScreeningApi {
     @Override
     public Optional<ScreeningResult> decisionFor(UUID paymentId) {
         return store.findByPayment(paymentId);
+    }
+
+    @Override
+    public List<EvidenceDetails> evidenceFor(UUID paymentId) {
+        return store.evidenceForPayment(paymentId);
     }
 
     private Decision decide(ScreeningRequest request) {

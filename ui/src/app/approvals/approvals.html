@@ -19,13 +19,23 @@
         <span class="risk" [attr.data-level]="+a.riskScore >= 0.9 ? 'high' : 'medium'">{{
           a.riskScore
         }}</span>
-        {{ a.proposed === 'CLEAR' ? 'Clear' : 'Escalate' }} · {{ a.holdReasons.join(', ') }}
+        @if (a.proposed === 'CLEAR') {
+          <ng-container i18n="@@approvals.proposedClear">Clear</ng-container>
+        } @else {
+          <ng-container i18n="@@approvals.proposedEscalate">Escalate</ng-container>
+        }
+        · {{ a.holdReasons.join(', ') }}
       </h2>
       <p>
         <strong>{{ a.maker }}</strong>
         <span class="hint"> · {{ a.requestedAt | date: 'short' : 'UTC' }} UTC</span>
       </p>
-      <blockquote>{{ a.makerComment }}</blockquote>
+      <blockquote>
+        <bdi dir="auto">{{ a.makerComment }}</bdi>
+      </blockquote>
+      <p>
+        <a [routerLink]="['/cases', a.caseId]" i18n="@@approvals.openCase">Open the case</a>
+      </p>
       @if (isOwn(a)) {
         <p class="hint" i18n="@@approvals.own">
           You proposed this; another supervisor must decide it.

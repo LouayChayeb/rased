@@ -1,5 +1,6 @@
 package com.rased.screening.adapter.out;
 
+import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ScreeningResult;
 import com.rased.screening.domain.Adjustment;
 import com.rased.screening.domain.Decision;
@@ -114,6 +115,43 @@ public class JdbcDecisionStore implements DecisionStore {
                 .param(paymentId)
                 .query(JdbcDecisionStore::toResult)
                 .optional();
+    }
+
+    @Override
+    public List<EvidenceDetails> evidenceForPayment(UUID paymentId) {
+        return jdbc.sql("select e.party, e.list_version, e.list_entry_ref, e.matched_name, e.matched_tokens,"
+                        + " e.matcher_scores::text as matcher_scores, e.name_score, e.adjustments::text as adjustments,"
+                        + " e.final_score, e.hit from decision_evidence e"
+                        + " join screening_decision d on d.id = e.decision_id"
+                        + " where d.payment_id = ? order by e.position")
+                .param(paymentId)
+                .query(this::toEvidence)
+                .list();
+    }
+
+    private EvidenceDetails toEvidence(ResultSet rs, int row) throws SQLException {
+        var scores = new TreeMap<String, BigDecimal>();
+        json.readTree(rs.getString("matcher_scores"))
+                .properties()
+                .forEach(e -> scores.put(e.getKey(), e.getValue().decimalValue()));
+        var adjustments = new ArrayList<EvidenceDetails.AdjustmentDetails>();
+        for (var a : json.readTree(rs.getString("adjustments"))) {
+            adjustments.add(new EvidenceDetails.AdjustmentDetails(
+                    a.get("kind").asString(),
+                    a.get("delta").decimalValue(),
+                    a.get("detail").asString()));
+        }
+        return new EvidenceDetails(
+                rs.getString("party"),
+                rs.getString("list_version"),
+                rs.getString("list_entry_ref"),
+                rs.getString("matched_name"),
+                strings(rs.getArray("matched_tokens")),
+                scores,
+                rs.getBigDecimal("name_score"),
+                adjustments,
+                rs.getBigDecimal("final_score"),
+                rs.getBoolean("hit"));
     }
 
     private static ScreeningResult toResult(ResultSet rs, int row) throws SQLException {

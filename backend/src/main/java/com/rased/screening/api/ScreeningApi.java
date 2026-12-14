@@ -1,5 +1,6 @@
 package com.rased.screening.api;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,4 +16,7 @@ public interface ScreeningApi {
 
     /** The stored decision for a payment, if it was screened. */
     Optional<ScreeningResult> decisionFor(UUID paymentId);
+
+    /** The evidence of a payment's stored decision, best first; empty if none was kept. */
+    List<EvidenceDetails> evidenceFor(UUID paymentId);
 }

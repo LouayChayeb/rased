@@ -30,7 +30,8 @@ Being honest about limits is part of quality. This content goes into the README'
 - **Payment channels are allowed by a role (`channel`), not an OAuth2 scope** (`payments:write` was the plan). Same protection, simpler realm file; see SECURITY_DESIGN.
 - **The four-eyes risk threshold is a setting (`CASES_HIGH_RISK_THRESHOLD`), not part of the versioned threshold file.** It decides who must approve an analyst's action, not the screening decision itself, so replay is not affected. Every action and approval is in the audit log with who did it.
 - **Keycloak runs in dev mode locally** (file database, plain HTTP on 127.0.0.1). The Azure demo uses Entra ID instead.
-- **Arabic transliteration is imperfect** for unvowelled names; the phonetic matcher and variant table reduce but don't remove misses.
+- **Arabic transliteration is imperfect** for unvowelled names; the phonetic matcher and variant table reduce but don't remove misses. The case screen's "in Latin letters" column is the same machine transliteration ("محمد بن علي" shows as "Mhmd Bn Aly"), so it helps reading but is not a spelling to copy.
+- **Each language is a separate build** (Angular i18n, served under `/en/` and `/fr/`). In development `npm start` serves English only and `npm run start:fr` French only, so the language link works in the built app, not between the two dev servers.
 
 ## Hosting
 - **The live demo may not be hosted.** If Azure for Students credit isn't available, the project ships a 2-minute video, `docker compose up` instructions, and validated Terraform. Any Azure deployment is temporary and destroyed after recording (ADR-0012).

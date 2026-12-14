@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CurrentUser } from '../auth/current-user';
 import { CasesApi, PendingApproval } from '../alerts/cases-api';
 import { problemMessage } from '../alerts/problem-message';
@@ -12,7 +13,7 @@ import { problemMessage } from '../alerts/problem-message';
  */
 @Component({
   selector: 'app-approvals',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, RouterLink],
   templateUrl: './approvals.html',
   styleUrl: '../alerts/alert-queue.scss',
 })

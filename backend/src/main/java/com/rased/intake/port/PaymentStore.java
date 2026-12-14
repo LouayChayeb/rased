@@ -1,5 +1,6 @@
 package com.rased.intake.port;
 
+import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.domain.Payment;
 import com.rased.intake.domain.PaymentParty;
 import java.util.Optional;
@@ -13,6 +14,9 @@ public interface PaymentStore {
      * nothing, when it is (a retry, or a concurrent request with the same key).
      */
     boolean insert(Payment payment);
+
+    /** The stored payment with this id, accounts masked. */
+    Optional<PaymentDetails> findDetails(UUID paymentId);
 
     /** The payment stored under this key: its id and body hash. */
     Optional<StoredPayment> findByKey(String idempotencyKey);

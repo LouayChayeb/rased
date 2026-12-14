@@ -11,8 +11,9 @@ export const authConfig: PassedInitialConfig = {
   config: {
     authority: 'http://localhost:8180/realms/rased',
     clientId: 'rased-ui',
-    redirectUrl: window.location.origin,
-    postLogoutRedirectUri: window.location.origin,
+    // Back to the language the user was in (/en/ or /fr/ in a localized build, / in dev).
+    redirectUrl: document.baseURI,
+    postLogoutRedirectUri: document.baseURI,
     scope: 'openid profile',
     responseType: 'code',
     // Access tokens last 5 minutes; the library renews them in the background with the refresh token.

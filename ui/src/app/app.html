@@ -1,5 +1,9 @@
 <header class="topbar">
   <span class="brand" i18n="@@app.title">Rased</span>
+  @let other = otherLanguage();
+  <a class="lang" [href]="other.href" [attr.hreflang]="other.code" [attr.lang]="other.code">{{
+    other.name
+  }}</a>
   @if (currentUser.user(); as user) {
     <span class="who">
       <span class="name">{{ user.name }}</span>

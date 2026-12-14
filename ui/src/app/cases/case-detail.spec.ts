@@ -1,0 +1,146 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { CaseDetail } from '../alerts/cases-api';
+import { CaseDetailPage } from './case-detail';
+
+describe('CaseDetailPage', () => {
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [CaseDetailPage],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  const detail: CaseDetail = {
+    caseId: 'c1aa0000-0000-0000-0000-000000000000',
+    paymentId: 'p1',
+    decisionId: 'd1',
+    status: 'OPEN',
+    riskScore: '0.9100',
+    holdReasons: ['SANCTIONS_MATCH'],
+    openedAt: '2026-12-14T10:00:00Z',
+    payment: {
+      endToEndId: 'E2E-1',
+      amount: '1500.5',
+      currency: 'TND',
+      channel: 'TRANSFER',
+      remittanceInfo: null,
+      receivedAt: '2026-12-14T09:59:00Z',
+      debtor: {
+        name: 'محمد بن علي',
+        nameLatin: 'Mhmd Bn Aly',
+        accountMasked: 'TN59 •••• 1234',
+        country: 'TN',
+        birthYear: 1971,
+        nationality: null,
+      },
+      creditor: {
+        name: 'Acme Trading SARL',
+        nameLatin: 'Acme Trading SARL',
+        accountMasked: 'FR76 •••• 5678',
+        country: 'FR',
+        birthYear: null,
+        nationality: null,
+      },
+    },
+    decision: {
+      outcome: 'HOLD',
+      decidedAt: '2026-12-14T10:00:00Z',
+      listVersions: ['OFAC_SDN#1'],
+      ruleVersion: 'thresholds-v2',
+      modelVersion: 'none',
+    },
+    evidence: [
+      {
+        party: 'DEBTOR',
+        listVersion: 'OFAC_SDN#1',
+        entryRef: 'SDN-1001',
+        matchedName: 'BIN aly mhmd',
+        matchedTokens: ['aly', 'mhmd'],
+        matcherScores: { JARO_WINKLER: '0.95', TOKEN_SET: '1' },
+        nameScore: '0.96',
+        adjustments: [{ kind: 'NATIONALITY_DIFFERS', delta: '-0.05', detail: 'TN and SY' }],
+        finalScore: '0.91',
+        hit: true,
+      },
+    ],
+    actions: [
+      {
+        actionId: 'a1',
+        action: 'ESCALATE',
+        actor: 'analyst1',
+        comment: 'Same birth year',
+        risky: true,
+        at: '2026-12-14T10:05:00Z',
+      },
+    ],
+    approvals: [
+      {
+        approvalId: 'ap1',
+        proposed: 'ESCALATE',
+        maker: 'analyst1',
+        requestedAt: '2026-12-14T10:05:00Z',
+        checker: null,
+        result: null,
+        comment: null,
+        decidedAt: null,
+      },
+    ],
+  };
+
+  async function render(answer: CaseDetail | 'error'): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(CaseDetailPage);
+    fixture.componentRef.setInput('caseId', detail.caseId);
+    fixture.detectChanges();
+    const req = http.expectOne(`/api/v1/cases/${detail.caseId}`);
+    if (answer === 'error') {
+      req.flush('nope', { status: 404, statusText: 'Not Found' });
+    } else {
+      req.flush(answer);
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('shows an Arabic name right to left, next to its Latin form (AC-US-16.1)', async () => {
+    const view = await render(detail);
+    const debtor = view.querySelector('tr[data-party="DEBTOR"]');
+    const name = debtor?.querySelector('.name bdi');
+
+    expect(name?.textContent?.trim()).toBe('محمد بن علي');
+    expect(name?.getAttribute('dir')).toBe('auto');
+    expect(name?.getAttribute('lang')).toBe('ar');
+    expect(debtor?.querySelector('.latin')?.textContent?.trim()).toBe('Mhmd Bn Aly');
+  });
+
+  it('does not repeat a Latin name, and marks it as not Arabic', async () => {
+    const view = await render(detail);
+    const creditor = view.querySelector('tr[data-party="CREDITOR"]');
+
+    expect(creditor?.querySelector('.name bdi')?.hasAttribute('lang')).toBe(false);
+    expect(creditor?.querySelector('.latin')?.textContent?.trim()).toBe('same');
+  });
+
+  it('shows masked accounts, the evidence, the versions and the history', async () => {
+    const view = await render(detail);
+    const text = view.textContent ?? '';
+
+    expect(text).toContain('TN59 •••• 1234');
+    expect(view.querySelector('tr.hit')?.textContent).toContain('SDN-1001');
+    expect(view.querySelector('tr.hit')?.textContent).toContain('NATIONALITY_DIFFERS');
+    expect(view.querySelector('.versions')?.textContent).toContain('OFAC_SDN#1');
+    expect(view.querySelector('.history')?.textContent).toContain('analyst1');
+    expect(view.querySelector('.history .pending')).not.toBeNull();
+  });
+
+  it('says so when the case cannot be loaded', async () => {
+    const view = await render('error');
+    expect(view.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+  });
+});

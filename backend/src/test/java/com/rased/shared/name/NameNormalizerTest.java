@@ -99,6 +99,26 @@ class NameNormalizerTest {
         assertThat(normalizer.normalize("Ali Mohamed Ben")).isEqualTo(normalizer.normalize("Ben Ali Mohamed"));
     }
 
+    @ParameterizedTest(name = "FR-CAS-05: Latin form of \"{0}\" is \"{1}\"")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "محمد بن علي | Mhmd Bn Aly",
+                "Mohamed  Ben Ali | Mohamed Ben Ali",
+                "Hélène Dupont | Helene Dupont",
+                "عبدالرحمن | Abdalrhmn",
+                "'' | ''"
+            })
+    void latinForm_keepsOrderAndIsReadable(String raw, String expected) {
+        assertThat(normalizer.latin(raw)).isEqualTo(expected);
+    }
+
+    @Test
+    void latinForm_ofBlank_isEmpty() {
+        assertThat(normalizer.latin("  ")).isEmpty();
+        assertThat(normalizer.latin(null)).isEmpty();
+    }
+
     private static String sorted(String spaceSeparated) {
         return String.join(" ", new java.util.TreeSet<>(java.util.List.of(spaceSeparated.split(" "))));
     }

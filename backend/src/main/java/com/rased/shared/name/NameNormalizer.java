@@ -114,6 +114,37 @@ public final class NameNormalizer {
         return new NormalizedName(tokens);
     }
 
+    /**
+     * The name in Latin letters, for display next to the name as written (FR-CAS-05). Same
+     * transliteration as {@link #normalize}, but word order, titles and connectors are kept and
+     * each word starts with a capital, so an analyst can read it. Unvowelled Arabic gives
+     * unvowelled Latin ("محمد" → "Mhmd"); see KNOWN_LIMITATIONS. Latin input comes back with
+     * accents removed and spaces tidied.
+     */
+    public String latin(String rawName) {
+        if (rawName == null || rawName.isBlank()) {
+            return "";
+        }
+        String text = Normalizer.normalize(rawName, Normalizer.Form.NFKC);
+        text = prepareArabic(text);
+        text = TO_ASCII.transliterate(text)
+                .replace("\u02bf", "a")
+                .replaceAll("['`ʻʼʿʾ‘’]", "")
+                .replaceAll("\\s+", " ")
+                .strip();
+        var out = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) {
+                continue;
+            }
+            if (!out.isEmpty()) {
+                out.append(' ');
+            }
+            out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return out.toString();
+    }
+
     private static String prepareArabic(String text) {
         String t = ARABIC_ARTICLE.matcher(text).replaceAll("ال ");
         return t.replace("ة", "").replace("ـ", "");

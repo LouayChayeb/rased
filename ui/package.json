@@ -10,7 +10,9 @@
     "lint": "ng lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:ci": "ng test --watch=false"
+    "test:ci": "ng test --watch=false",
+    "i18n:extract": "ng extract-i18n",
+    "start:fr": "ng serve --configuration fr"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

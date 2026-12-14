@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AlertQueue } from './alert-queue';
 import { QueuePage } from './cases-api';
 
@@ -10,7 +11,7 @@ describe('AlertQueue', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AlertQueue],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });

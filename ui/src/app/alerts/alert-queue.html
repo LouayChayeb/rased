@@ -24,6 +24,7 @@
         <th scope="col" i18n="@@alerts.reasons">Reasons</th>
         <th scope="col" i18n="@@alerts.opened">Opened</th>
         <th scope="col" i18n="@@alerts.status">Status</th>
+        <th scope="col"><span class="visually-hidden" i18n="@@alerts.details">Details</span></th>
       </tr>
     </thead>
     <tbody>
@@ -41,6 +42,7 @@
           <td>{{ item.holdReasons.join(', ') }}</td>
           <td>{{ item.openedAt | date: 'short' : 'UTC' }} UTC</td>
           <td>{{ item.status }}</td>
+          <td><a [routerLink]="['/cases', item.caseId]" i18n="@@alerts.open">Open</a></td>
         </tr>
       }
     </tbody>

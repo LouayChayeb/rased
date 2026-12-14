@@ -1,5 +1,6 @@
 package com.rased.intake.adapter.out;
 
+import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.domain.AccountMask;
 import com.rased.intake.domain.Payment;
 import com.rased.intake.domain.PaymentParty;
@@ -65,6 +66,36 @@ class JdbcPaymentStore implements PaymentStore {
                 .param(idempotencyKey)
                 .query(JdbcPaymentStore::toStored)
                 .optional();
+    }
+
+    @Override
+    public Optional<PaymentDetails> findDetails(UUID paymentId) {
+        return jdbc.sql("select * from payment where id = ?")
+                .param(paymentId)
+                .query(JdbcPaymentStore::toDetails)
+                .optional();
+    }
+
+    private static PaymentDetails toDetails(ResultSet rs, int row) throws SQLException {
+        return new PaymentDetails(
+                rs.getObject("id", UUID.class),
+                rs.getString("end_to_end_id"),
+                detailsParty(rs, "debtor_"),
+                detailsParty(rs, "creditor_"),
+                rs.getBigDecimal("amount"),
+                rs.getString("currency"),
+                Optional.ofNullable(rs.getString("remittance_info")),
+                rs.getString("channel"),
+                rs.getTimestamp("received_at").toInstant());
+    }
+
+    private static PaymentDetails.Party detailsParty(ResultSet rs, String prefix) throws SQLException {
+        return new PaymentDetails.Party(
+                rs.getString(prefix + "name"),
+                rs.getString(prefix + "account_masked"),
+                rs.getString(prefix + "country"),
+                Optional.ofNullable(rs.getObject(prefix + "birth_year", Integer.class)),
+                Optional.ofNullable(rs.getString(prefix + "nationality")));
     }
 
     private static StoredPayment toStored(ResultSet rs, int row) throws SQLException {

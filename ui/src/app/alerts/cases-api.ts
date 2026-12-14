@@ -38,6 +38,72 @@ export interface PendingApproval {
   readonly requestedAt: string;
 }
 
+export interface PartyDetail {
+  readonly name: string;
+  readonly nameLatin: string;
+  readonly accountMasked: string;
+  readonly country: string;
+  readonly birthYear: number | null;
+  readonly nationality: string | null;
+}
+
+export interface CaseDetail {
+  readonly caseId: string;
+  readonly paymentId: string;
+  readonly decisionId: string;
+  readonly status: string;
+  readonly riskScore: string;
+  readonly holdReasons: readonly string[];
+  readonly openedAt: string;
+  readonly payment: {
+    readonly endToEndId: string;
+    readonly amount: string;
+    readonly currency: string;
+    readonly channel: string;
+    readonly remittanceInfo: string | null;
+    readonly receivedAt: string;
+    readonly debtor: PartyDetail;
+    readonly creditor: PartyDetail;
+  } | null;
+  readonly decision: {
+    readonly outcome: string;
+    readonly decidedAt: string;
+    readonly listVersions: readonly string[];
+    readonly ruleVersion: string;
+    readonly modelVersion: string;
+  } | null;
+  readonly evidence: readonly {
+    readonly party: 'DEBTOR' | 'CREDITOR';
+    readonly listVersion: string;
+    readonly entryRef: string;
+    readonly matchedName: string;
+    readonly matchedTokens: readonly string[];
+    readonly matcherScores: Readonly<Record<string, string>>;
+    readonly nameScore: string;
+    readonly adjustments: readonly { kind: string; delta: string; detail: string }[];
+    readonly finalScore: string;
+    readonly hit: boolean;
+  }[];
+  readonly actions: readonly {
+    readonly actionId: string;
+    readonly action: CaseActionKind;
+    readonly actor: string;
+    readonly comment: string;
+    readonly risky: boolean;
+    readonly at: string;
+  }[];
+  readonly approvals: readonly {
+    readonly approvalId: string;
+    readonly proposed: CaseActionKind;
+    readonly maker: string;
+    readonly requestedAt: string;
+    readonly checker: string | null;
+    readonly result: 'APPROVE' | 'REJECT' | null;
+    readonly comment: string | null;
+    readonly decidedAt: string | null;
+  }[];
+}
+
 /** Calls the cases API (`GET /api/v1/cases`); the auth interceptor adds the token. */
 @Injectable({ providedIn: 'root' })
 export class CasesApi {
@@ -46,6 +112,10 @@ export class CasesApi {
   queue(page = 0, size = 50): Observable<QueuePage> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<QueuePage>('/api/v1/cases', { params });
+  }
+
+  detail(caseId: string): Observable<CaseDetail> {
+    return this.http.get<CaseDetail>(`/api/v1/cases/${caseId}`);
   }
 
   act(caseId: string, action: CaseActionKind, comment: string): Observable<ActionResult> {

@@ -112,6 +112,11 @@ jobs:
         run: npm run test:ci
       - name: Production build
         run: npm run build
+      - name: Every label has a French translation (AC-US-16.2)
+        run: |
+          npm run i18n:extract
+          git diff --exit-code -- src/locale/messages.xlf || {
+            echo "messages.xlf is out of date: run 'npm run i18n:extract' and add the French text to messages.fr.xlf"; exit 1; }
 
   secrets:
     name: Secret scan (gitleaks)

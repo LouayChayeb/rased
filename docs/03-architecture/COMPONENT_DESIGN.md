@@ -129,6 +129,7 @@ Implemented (US-10): `ScreeningService` (the `ScreeningApi` other modules call) 
 |---|---|---|
 | `CaseService` | application | Create case on `Hold` (from the `DecisionMade` event, via `HoldListener`); alert queue; `act` (clear/escalate) and `decide` (approve/reject), each in one transaction that also publishes `CaseActionTaken` / `ApprovalDecided` for the audit log |
 | `ReviewCase`, `CaseStatus` | domain | The case record, its statuses and its status machine (`act`, `afterApproval`; refuses invalid transitions). `case` is reserved in Java and SQL. An action is risky if it escalates, or clears a case with risk at or above `rased.cases.high-risk-threshold` |
+| `CaseDetailService` | application | The case screen (US-16): the case and its history, the payment from `intake::api` (`PaymentLookup`), the decision and evidence from `screening::api`, and each name in Latin letters (`NameNormalizer.latin`) |
 | `CaseAction` | domain | Clear/escalate kinds; a comment is required (at most 2000 characters) |
 | `Approval` | domain | Four-eyes: `decide(checker, ...)` throws `FourEyesViolationException` if checker == maker, and refuses a second decision |
 | `CaseController`, `ApprovalController` | adapter/in | REST for the Angular app |

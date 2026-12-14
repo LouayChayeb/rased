@@ -1,0 +1,663 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="fr" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="alerts.title" datatype="html">
+        <source>Alert queue</source>
+        <target state="translated">File des alertes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">1,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.loading" datatype="html">
+        <source>Loading alerts…</source>
+        <target state="translated">Chargement des alertes…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">8,9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.error" datatype="html">
+        <source> The alerts could not be loaded. Try again in a moment. </source>
+        <target state="translated">Impossible de charger les alertes. Réessayez dans un instant.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">11,13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.empty" datatype="html">
+        <source>No open alerts. Every held payment has been reviewed.</source>
+        <target state="translated">Aucune alerte ouverte. Tous les paiements bloqués ont été examinés.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">14,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.count" datatype="html">
+        <source> <x id="INTERPOLATION" equiv-text="{{ page.value()?.total }}"/> open alerts, highest risk first. Keys: j / k to move, c to clear, e to escalate, Ctrl+Enter to send. </source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ page.value()?.total }}"/> alertes ouvertes, risque le plus élevé en premier. Touches : j / k pour se déplacer, c pour lever, e pour escalader, Ctrl+Entrée pour envoyer.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">17,20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.risk" datatype="html">
+        <source>Risk</source>
+        <target state="translated">Risque</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">23,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.reasons" datatype="html">
+        <source>Reasons</source>
+        <target state="translated">Motifs</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">24,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.opened" datatype="html">
+        <source>Opened</source>
+        <target state="translated">Ouverte le</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">25,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.status" datatype="html">
+        <source>Status</source>
+        <target state="translated">Statut</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">26,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.details" datatype="html">
+        <source>Details</source>
+        <target state="translated">Détails</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">27,29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.open" datatype="html">
+        <source>Open</source>
+        <target state="translated">Ouvrir</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">45,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.decideTitle" datatype="html">
+        <source>Decide on the selected alert</source>
+        <target state="translated">Décider sur l&apos;alerte sélectionnée</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">53,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.commentLabel" datatype="html">
+        <source>Why (required)</source>
+        <target state="translated">Pourquoi (obligatoire)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">54,56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.clear" datatype="html">
+        <source> Clear </source>
+        <target state="translated">Lever</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">71,72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.escalate" datatype="html">
+        <source> Escalate </source>
+        <target state="translated">Escalader</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">80,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.riskyHint" datatype="html">
+        <source> Escalations, and clearing a high-risk alert, wait for a supervisor&apos;s approval. </source>
+        <target state="translated">Les escalades, et la levée d&apos;une alerte à risque élevé, attendent l&apos;approbation d&apos;un superviseur.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
+          <context context-type="linenumber">84,86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.commentRequired" datatype="html">
+        <source>Write why before you clear or escalate.</source>
+        <target state="translated">Indiquez pourquoi avant de lever ou d&apos;escalader.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.pending" datatype="html">
+        <source>Sent for approval: a supervisor must confirm this decision.</source>
+        <target state="translated">Envoyé pour approbation : un superviseur doit confirmer cette décision.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="alerts.cleared" datatype="html">
+        <source>Cleared. The payment can go ahead.</source>
+        <target state="translated">Alerte levée. Le paiement peut être exécuté.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/alert-queue.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.offline" datatype="html">
+        <source>The server can&apos;t be reached. Check your connection.</source>
+        <target state="translated">Le serveur est injoignable. Vérifiez votre connexion.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/problem-message.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.generic" datatype="html">
+        <source>Something went wrong. Try again.</source>
+        <target state="translated">Une erreur s&apos;est produite. Réessayez.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/alerts/problem-message.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.title" datatype="html">
+        <source>Rased</source>
+        <target state="translated">Rased</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.html</context>
+          <context context-type="linenumber">2,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.logout" datatype="html">
+        <source>Log out</source>
+        <target state="translated">Se déconnecter</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.html</context>
+          <context context-type="linenumber">12,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.title" datatype="html">
+        <source>Approvals</source>
+        <target state="translated">Approbations</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">1,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.loading" datatype="html">
+        <source>Loading approvals…</source>
+        <target state="translated">Chargement des approbations…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">8,9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.error" datatype="html">
+        <source> The approvals could not be loaded. Try again in a moment. </source>
+        <target state="translated">Impossible de charger les approbations. Réessayez dans un instant.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">11,13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.empty" datatype="html">
+        <source>Nothing waits for your approval.</source>
+        <target state="translated">Rien n&apos;attend votre approbation.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">14,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.proposedClear" datatype="html">
+        <source>Clear</source>
+        <target state="translated">Lever</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">23,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.proposedEscalate" datatype="html">
+        <source>Escalate</source>
+        <target state="translated">Escalader</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">25,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.openCase" datatype="html">
+        <source>Open the case</source>
+        <target state="translated">Ouvrir le dossier</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">37,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.own" datatype="html">
+        <source> You proposed this; another supervisor must decide it. </source>
+        <target state="translated">Vous avez proposé cette décision ; un autre superviseur doit la valider.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">41,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.commentLabel" datatype="html">
+        <source>Why (required)</source>
+        <target state="translated">Pourquoi (obligatoire)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">44,46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.approve" datatype="html">
+        <source> Approve </source>
+        <target state="translated">Approuver</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">54,56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.reject" datatype="html">
+        <source> Reject </source>
+        <target state="translated">Rejeter</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.html</context>
+          <context context-type="linenumber">57,58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.commentRequired" datatype="html">
+        <source>Write why before you approve or reject.</source>
+        <target state="translated">Indiquez pourquoi avant d&apos;approuver ou de rejeter.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="approvals.done" datatype="html">
+        <source>Done. The case is now <x id="status" equiv-text="r.status"/>.</source>
+        <target state="translated">C&apos;est fait. Le dossier est maintenant <x id="status" equiv-text="r.status"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/approvals/approvals.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.back" datatype="html">
+        <source>← Back to the alert queue</source>
+        <target state="translated">← Retour à la file des alertes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">1,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.loading" datatype="html">
+        <source>Loading the case…</source>
+        <target state="translated">Chargement du dossier…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">4,5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.error" datatype="html">
+        <source> This case could not be loaded. It may not exist, or the server is unavailable. </source>
+        <target state="translated">Impossible de charger ce dossier. Il n&apos;existe peut-être pas, ou le serveur est indisponible.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">7,9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.title" datatype="html">
+        <source>Case <x id="INTERPOLATION" equiv-text="{{ c.caseId.slice(0, 8) }}"/></source>
+        <target state="translated">Dossier <x id="INTERPOLATION" equiv-text="{{ c.caseId.slice(0, 8) }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">10,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.status" datatype="html">
+        <source>Status</source>
+        <target state="translated">Statut</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">13,14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.risk" datatype="html">
+        <source>Risk</source>
+        <target state="translated">Risque</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">15,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.reasons" datatype="html">
+        <source>Held because</source>
+        <target state="translated">Bloqué pour</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">17,18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.opened" datatype="html">
+        <source>Opened</source>
+        <target state="translated">Ouvert le</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">19,20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.payment" datatype="html">
+        <source>Payment</source>
+        <target state="translated">Paiement</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">24,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.amount" datatype="html">
+        <source>Amount</source>
+        <target state="translated">Montant</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">27,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.channel" datatype="html">
+        <source>Channel</source>
+        <target state="translated">Canal</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">29,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.reference" datatype="html">
+        <source>Reference</source>
+        <target state="translated">Référence</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">31,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.received" datatype="html">
+        <source>Received</source>
+        <target state="translated">Reçu le</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">33,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.message" datatype="html">
+        <source>Message</source>
+        <target state="translated">Message</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">36,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.role" datatype="html">
+        <source>Role</source>
+        <target state="translated">Rôle</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">46,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.name" datatype="html">
+        <source>Name as written</source>
+        <target state="translated">Nom tel qu&apos;écrit</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">47,48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.latin" datatype="html">
+        <source>In Latin letters</source>
+        <target state="translated">En lettres latines</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">48,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.account" datatype="html">
+        <source>Account</source>
+        <target state="translated">Compte</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">49,50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.country" datatype="html">
+        <source>Country</source>
+        <target state="translated">Pays</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">50,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.birthYear" datatype="html">
+        <source>Birth year</source>
+        <target state="translated">Année de naissance</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">51,52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.nationality" datatype="html">
+        <source>Nationality</source>
+        <target state="translated">Nationalité</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">52,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.debtor" datatype="html">
+        <source>Payer</source>
+        <target state="translated">Payeur</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">66,67</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">117,118</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.creditor" datatype="html">
+        <source>Payee</source>
+        <target state="translated">Bénéficiaire</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">68,69</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">119,120</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.sameAsWritten" datatype="html">
+        <source>same</source>
+        <target state="translated">identique</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">78,80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.noPayment" datatype="html">
+        <source>The payment is no longer stored (retention).</source>
+        <target state="translated">Le paiement n&apos;est plus conservé (durée de conservation).</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">90,94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.evidence" datatype="html">
+        <source>Evidence</source>
+        <target state="translated">Éléments de preuve</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">95,96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.noEvidence" datatype="html">
+        <source> No list entry scored. The payment was held for another reason. </source>
+        <target state="translated">Aucune entrée de liste n&apos;a obtenu de score. Le paiement a été bloqué pour une autre raison.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">98,100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.party" datatype="html">
+        <source>Party</source>
+        <target state="translated">Partie</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">104,105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.listEntry" datatype="html">
+        <source>List entry</source>
+        <target state="translated">Entrée de liste</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">105,106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.matchedName" datatype="html">
+        <source>Matched name</source>
+        <target state="translated">Nom correspondant</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">106,107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.matchers" datatype="html">
+        <source>Matcher scores</source>
+        <target state="translated">Scores des comparateurs</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">107,108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.adjustments" datatype="html">
+        <source>Adjustments</source>
+        <target state="translated">Ajustements</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">108,109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.final" datatype="html">
+        <source>Final</source>
+        <target state="translated">Final</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">109,111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.hit" datatype="html">
+        <source>match</source>
+        <target state="translated">correspondance</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">148,149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.versions" datatype="html">
+        <source>Decided with</source>
+        <target state="translated">Décidé avec</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">158,159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.history" datatype="html">
+        <source>History</source>
+        <target state="translated">Historique</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">166,167</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.noHistory" datatype="html">
+        <source>Nobody has acted on this case yet.</source>
+        <target state="translated">Personne n&apos;a encore agi sur ce dossier.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">168,170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.by" datatype="html">
+        <source>by</source>
+        <target state="translated">par</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">185</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.awaiting" datatype="html">
+        <source>Waiting for a supervisor to approve</source>
+        <target state="translated">En attente de l&apos;approbation d&apos;un superviseur :</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">193,194</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.welcome" datatype="html">
+        <source>Welcome, <x id="INTERPOLATION" equiv-text="{{ user.name }}"/></source>
+        <target state="translated">Bienvenue, <x id="INTERPOLATION" equiv-text="{{ user.name }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/home/home.html</context>
+          <context context-type="linenumber">2,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.alerts" datatype="html">
+        <source>Alert queue: held payments to review.</source>
+        <target state="translated">File des alertes : paiements bloqués à examiner.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/home/home.html</context>
+          <context context-type="linenumber">6,9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.approvals" datatype="html">
+        <source>Approvals: risky decisions waiting for a second person.</source>
+        <target state="translated">Approbations : décisions à risque en attente d&apos;une deuxième personne.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/home/home.html</context>
+          <context context-type="linenumber">12,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.admin" datatype="html">
+        <source>Administration: sanctions list versions and the audit check.</source>
+        <target state="translated">Administration : versions des listes de sanctions et contrôle du journal d&apos;audit.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/home/home.html</context>
+          <context context-type="linenumber">17,20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.noRole" datatype="html">
+        <source>Your account has no Rased role yet. Ask an administrator.</source>
+        <target state="translated">Votre compte n&apos;a pas encore de rôle Rased. Demandez à un administrateur.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/home/home.html</context>
+          <context context-type="linenumber">21,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.signingIn" datatype="html">
+        <source>Signing in…</source>
+        <target state="translated">Connexion…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/home/home.html</context>
+          <context context-type="linenumber">24,26</context>
+        </context-group>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

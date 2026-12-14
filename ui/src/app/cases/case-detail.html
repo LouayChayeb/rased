@@ -1,0 +1,202 @@
+<p><a routerLink="/alerts" i18n="@@case.back">← Back to the alert queue</a></p>
+
+@if (detail.isLoading() && !detail.hasValue()) {
+  <p i18n="@@case.loading">Loading the case…</p>
+} @else if (detail.error()) {
+  <p role="alert" class="error" i18n="@@case.error">
+    This case could not be loaded. It may not exist, or the server is unavailable.
+  </p>
+} @else if (detail.value(); as c) {
+  <h1 i18n="@@case.title">Case {{ c.caseId.slice(0, 8) }}</h1>
+
+  <dl class="facts">
+    <dt i18n="@@case.status">Status</dt>
+    <dd>{{ c.status }}</dd>
+    <dt i18n="@@case.risk">Risk</dt>
+    <dd class="num">{{ c.riskScore }}</dd>
+    <dt i18n="@@case.reasons">Held because</dt>
+    <dd>{{ c.holdReasons.join(', ') }}</dd>
+    <dt i18n="@@case.opened">Opened</dt>
+    <dd>{{ c.openedAt | date: 'medium' : 'UTC' }} UTC</dd>
+  </dl>
+
+  <section aria-labelledby="payment-title">
+    <h2 id="payment-title" i18n="@@case.payment">Payment</h2>
+    @if (c.payment; as p) {
+      <dl class="facts">
+        <dt i18n="@@case.amount">Amount</dt>
+        <dd class="num">{{ p.amount }} {{ p.currency }}</dd>
+        <dt i18n="@@case.channel">Channel</dt>
+        <dd>{{ p.channel }}</dd>
+        <dt i18n="@@case.reference">Reference</dt>
+        <dd>{{ p.endToEndId }}</dd>
+        <dt i18n="@@case.received">Received</dt>
+        <dd>{{ p.receivedAt | date: 'medium' : 'UTC' }} UTC</dd>
+        @if (p.remittanceInfo) {
+          <dt i18n="@@case.message">Message</dt>
+          <dd>
+            <bdi dir="auto">{{ p.remittanceInfo }}</bdi>
+          </dd>
+        }
+      </dl>
+
+      <table class="parties">
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden" i18n="@@case.role">Role</span></th>
+            <th scope="col" i18n="@@case.name">Name as written</th>
+            <th scope="col" i18n="@@case.latin">In Latin letters</th>
+            <th scope="col" i18n="@@case.account">Account</th>
+            <th scope="col" i18n="@@case.country">Country</th>
+            <th scope="col" i18n="@@case.birthYear">Birth year</th>
+            <th scope="col" i18n="@@case.nationality">Nationality</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (
+            row of [
+              { role: 'DEBTOR', party: p.debtor },
+              { role: 'CREDITOR', party: p.creditor },
+            ];
+            track row.role
+          ) {
+            <tr [attr.data-party]="row.role">
+              <th scope="row">
+                @if (row.role === 'DEBTOR') {
+                  <ng-container i18n="@@case.debtor">Payer</ng-container>
+                } @else {
+                  <ng-container i18n="@@case.creditor">Payee</ng-container>
+                }
+              </th>
+              <td class="name">
+                <bdi dir="auto" [attr.lang]="lang(row.party.name)">{{ row.party.name }}</bdi>
+              </td>
+              <td class="latin">
+                @if (showLatin(row.party)) {
+                  <bdi dir="ltr" lang="en">{{ row.party.nameLatin }}</bdi>
+                } @else {
+                  <span class="muted" i18n="@@case.sameAsWritten">same</span>
+                }
+              </td>
+              <td class="num">{{ row.party.accountMasked }}</td>
+              <td>{{ row.party.country }}</td>
+              <td>{{ row.party.birthYear ?? '—' }}</td>
+              <td>{{ row.party.nationality ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="muted" i18n="@@case.noPayment">The payment is no longer stored (retention).</p>
+    }
+  </section>
+
+  <section aria-labelledby="evidence-title">
+    <h2 id="evidence-title" i18n="@@case.evidence">Evidence</h2>
+    @if (c.evidence.length === 0) {
+      <p class="muted" i18n="@@case.noEvidence">
+        No list entry scored. The payment was held for another reason.
+      </p>
+    } @else {
+      <table class="evidence">
+        <thead>
+          <tr>
+            <th scope="col" i18n="@@case.party">Party</th>
+            <th scope="col" i18n="@@case.listEntry">List entry</th>
+            <th scope="col" i18n="@@case.matchedName">Matched name</th>
+            <th scope="col" i18n="@@case.matchers">Matcher scores</th>
+            <th scope="col" i18n="@@case.adjustments">Adjustments</th>
+            <th scope="col" i18n="@@case.final">Final</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of c.evidence; track $index) {
+            <tr [class.hit]="e.hit">
+              <td>
+                @if (e.party === 'DEBTOR') {
+                  <ng-container i18n="@@case.debtor">Payer</ng-container>
+                } @else {
+                  <ng-container i18n="@@case.creditor">Payee</ng-container>
+                }
+              </td>
+              <td>{{ e.listVersion }} · {{ e.entryRef }}</td>
+              <td>
+                {{ e.matchedName }}
+                <span class="muted">({{ e.matchedTokens.join(', ') }})</span>
+              </td>
+              <td>
+                <ul class="plain">
+                  @for (s of scores(e.matcherScores); track s.name) {
+                    <li>
+                      {{ s.name }}: <span class="num">{{ s.score }}</span>
+                    </li>
+                  }
+                </ul>
+              </td>
+              <td>
+                @for (a of e.adjustments; track $index) {
+                  <div>
+                    {{ a.kind }} <span class="num">{{ a.delta }}</span> ({{ a.detail }})
+                  </div>
+                } @empty {
+                  —
+                }
+              </td>
+              <td class="num">
+                {{ e.finalScore }}
+                @if (e.hit) {
+                  <strong class="hit-label" i18n="@@case.hit">match</strong>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    @if (c.decision; as d) {
+      <p class="versions">
+        <ng-container i18n="@@case.versions">Decided with</ng-container>
+        {{ d.listVersions.join(', ') }} · {{ d.ruleVersion }} · {{ d.modelVersion }} ·
+        {{ d.decidedAt | date: 'medium' : 'UTC' }} UTC
+      </p>
+    }
+  </section>
+
+  <section aria-labelledby="history-title">
+    <h2 id="history-title" i18n="@@case.history">History</h2>
+    @if (c.actions.length === 0) {
+      <p class="muted" i18n="@@case.noHistory">Nobody has acted on this case yet.</p>
+    } @else {
+      <ol class="history">
+        @for (a of c.actions; track a.actionId) {
+          <li>
+            <span class="when">{{ a.at | date: 'short' : 'UTC' }} UTC</span>
+            <strong>{{ a.actor }}</strong> · {{ a.action }}
+            <q
+              ><bdi dir="auto">{{ a.comment }}</bdi></q
+            >
+          </li>
+        }
+        @for (ap of c.approvals; track ap.approvalId) {
+          @if (ap.checker) {
+            <li>
+              <span class="when">{{ ap.decidedAt | date: 'short' : 'UTC' }} UTC</span>
+              <strong>{{ ap.checker }}</strong> · {{ ap.result }} ({{ ap.proposed }}
+              <ng-container i18n="@@case.by">by</ng-container> {{ ap.maker }})
+              <q
+                ><bdi dir="auto">{{ ap.comment }}</bdi></q
+              >
+            </li>
+          } @else {
+            <li class="pending">
+              <ng-container i18n="@@case.awaiting"
+                >Waiting for a supervisor to approve</ng-container
+              >
+              {{ ap.proposed }} ({{ ap.maker }})
+            </li>
+          }
+        }
+      </ol>
+    }
+  </section>
+}

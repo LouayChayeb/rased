@@ -98,6 +98,19 @@ class CaseServiceTest {
         }
 
         @Override
+        public List<CaseAction> actions(UUID caseId) {
+            return actions.stream().filter(a -> a.caseId().equals(caseId)).toList();
+        }
+
+        @Override
+        public List<Approval> approvals(UUID caseId) {
+            return approvals.values().stream()
+                    .filter(a -> a.caseId().equals(caseId))
+                    .sorted(java.util.Comparator.comparing(Approval::requestedAt))
+                    .toList();
+        }
+
+        @Override
         public List<PendingApproval> pendingApprovals() {
             return approvals.values().stream()
                     .filter(Approval::isPending)
