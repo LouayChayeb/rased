@@ -21,6 +21,7 @@ import com.rased.shared.name.NormalizedName;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -74,7 +75,8 @@ public class ScreeningService implements ScreeningApi {
     public ScreeningResult screen(ScreeningRequest request) {
         Decision decision = decide(request);
         UUID decisionId = UUID.randomUUID();
-        Instant decidedAt = clock.instant();
+        // PostgreSQL keeps microseconds; truncating here keeps the stored and returned time equal.
+        Instant decidedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
         store.save(decisionId, request.paymentId(), decision, decidedAt);
         meters.counter("rased.screening.decisions", "outcome", outcome(decision).name())
                 .increment();
