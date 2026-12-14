@@ -5,6 +5,7 @@ import com.rased.lists.domain.ListEntry;
 import com.rased.lists.domain.ListSource;
 import com.rased.lists.domain.ListVersion;
 import com.rased.lists.port.ListVersionStore;
+import com.rased.lists.port.ListVersionSummary;
 import com.rased.shared.ListVersionId;
 import java.sql.Array;
 import java.sql.Date;
@@ -60,6 +61,42 @@ class JdbcListVersionStore implements ListVersionStore {
     public List<ListVersion> all() {
         return jdbc.sql("select " + VERSION_COLUMNS + " from list_version v order by v.downloaded_at desc, v.source")
                 .query(JdbcListVersionStore::toVersion)
+                .list();
+    }
+
+    @Override
+    public List<ListVersionSummary> summaries() {
+        return jdbc.sql("""
+                        select v.source, v.sequence, v.downloaded_at, v.checksum_sha256, v.source_url, v.entry_count,
+                               c.list_version_id is not null as is_current,
+                               case when p.id is null then v.entry_count else (
+                                   select count(*) from list_entry e
+                                   where e.list_version_id = v.id
+                                     and not exists (select 1 from list_entry pe
+                                                     where pe.list_version_id = p.id and pe.source_ref = e.source_ref))
+                               end as added,
+                               case when p.id is null then 0 else (
+                                   select count(*) from list_entry pe
+                                   where pe.list_version_id = p.id
+                                     and not exists (select 1 from list_entry e
+                                                     where e.list_version_id = v.id and e.source_ref = pe.source_ref))
+                               end as removed
+                        from list_version v
+                        left join list_current c on c.list_version_id = v.id
+                        left join list_version p on p.source = v.source and p.sequence = v.sequence - 1
+                        order by v.downloaded_at desc, v.source
+                        """)
+                .query((rs, row) -> new ListVersionSummary(
+                        new ListVersionId(rs.getString("source"), rs.getLong("sequence")).toString(),
+                        rs.getString("source"),
+                        rs.getLong("sequence"),
+                        rs.getTimestamp("downloaded_at").toInstant(),
+                        rs.getString("checksum_sha256"),
+                        rs.getString("source_url"),
+                        rs.getInt("entry_count"),
+                        rs.getInt("added"),
+                        rs.getInt("removed"),
+                        rs.getBoolean("is_current")))
                 .list();
     }
 

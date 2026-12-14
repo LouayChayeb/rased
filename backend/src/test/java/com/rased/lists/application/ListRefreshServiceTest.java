@@ -10,6 +10,7 @@ import com.rased.lists.domain.Samples;
 import com.rased.lists.port.ListFileFetcher;
 import com.rased.lists.port.ListIndex;
 import com.rased.lists.port.ListVersionStore;
+import com.rased.lists.port.ListVersionSummary;
 import com.rased.shared.ListVersionId;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
@@ -242,6 +243,11 @@ class ListRefreshServiceTest {
         @Override
         public List<ListVersion> all() {
             return new ArrayList<>(entries.keySet());
+        }
+
+        @Override
+        public List<ListVersionSummary> summaries() {
+            return List.of();
         }
     }
 }

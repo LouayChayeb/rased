@@ -26,4 +26,7 @@ public interface ListVersionStore {
 
     /** All versions, newest first. */
     List<ListVersion> all();
+
+    /** All versions with their changes against the previous version of the same source, newest first. */
+    List<ListVersionSummary> summaries();
 }
