@@ -2,7 +2,8 @@ package com.rased.screening.accuracy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.rased.screening.domain.NameMatchScorer;
+import com.rased.screening.adapter.out.YamlScoringRules;
+import com.rased.screening.domain.MatchScorer;
 import com.rased.shared.name.NameNormalizer;
 import java.io.IOException;
 import java.io.InputStream;
@@ -40,7 +41,7 @@ class AccuracyEvaluationTest {
     private static final Path OUT = Path.of("target/accuracy");
 
     private final NameNormalizer normalizer = new NameNormalizer();
-    private final NameMatchScorer scorer = new NameMatchScorer();
+    private final MatchScorer scorer = new MatchScorer(YamlScoringRules.fromClasspath());
 
     record Point(double threshold, int tp, int fp, int fn, int tn) {
         double precision() {
@@ -57,12 +58,13 @@ class AccuracyEvaluationTest {
     @Test
     void recallAndPrecision_atConfiguredThreshold_meetTheGate() throws IOException {
         Map<String, Object> config = thresholds();
-        double threshold = ((Number) config.get("match-threshold")).doubleValue();
+        double threshold = scorer.rules().matchThreshold();
         double minRecall = ((Number) config.get("min-recall")).doubleValue();
         double minPrecision = ((Number) config.get("min-precision")).doubleValue();
 
         List<Scored> scored = LabelledSet.load().stream()
-                .map(r -> new Scored(r, scorer.score(normalizer.normalize(r.nameA()), normalizer.normalize(r.nameB()))))
+                .map(r -> new Scored(
+                        r, scorer.nameScore(normalizer.normalize(r.nameA()), normalizer.normalize(r.nameB()))))
                 .toList();
         List<Point> curve = new ArrayList<>();
         for (int t = 50; t <= 100; t++) {

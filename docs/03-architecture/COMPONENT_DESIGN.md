@@ -100,6 +100,8 @@ Raw transliteration of unvowelled Arabic ("mhmd") will not equal "muhammad" lett
 
 Implemented (US-08): `NameNormalizer` (in `com.rased.shared.name`, because both `lists` for indexing and `screening` for matching need the exact same normalisation, and putting it in `screening` would create a module cycle) returns a `NormalizedName` (sorted token set). `SpellingKey` reduces each token to its consonant skeleton ("Mohamed", "Muhammad" and "mhmd" all give `mhmd`); the Arabic ayn becomes "a" and ta marbuta is dropped before transliteration. Known cost: different names can share a key (Mohamed/Mahmoud, Hassan/Hussein), so the scorer must combine it with Jaro-Winkler on the full token.
 
+Implemented (US-09): `MatchScorer.score(Party, Candidate)` returns a `NameHit`. It compares the party with every name of the candidate (primary and aliases) and keeps the best. Per name: `EXACT_ALIAS` (same tokens, any order) gives 1; otherwise the score is the weighted sum of `TOKEN_SET`, `JARO_WINKLER` and `PHONETIC`, with weights, threshold and penalties in `ScoringRules`, loaded from `screening/thresholds.yaml` (its `version` is the rule version stored with a decision). Secondary checks only lower the score, and only when both sides give a value: birth years more than `birth-year-tolerance` apart subtract `birth-year-penalty`; nationalities with nothing in common subtract `nationality-penalty`. Each one is kept as an `Adjustment` in the hit. Scores are `BigDecimal` with four decimals, and the hit test compares the rounded score, so a replay gives the same answer on any machine.
+
 ## monitoring
 
 | Class | Kind | Job |

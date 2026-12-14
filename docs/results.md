@@ -4,32 +4,36 @@ Measured numbers, updated whenever they change (Definition of Done). Each sectio
 
 ## Name matching accuracy (US-12, TC-14)
 
-**Status: first measurement, week 1.** Scorer: `NameMatchScorer` v1 (spelling keys + Jaro-Winkler, equal weights). Config: `thresholds-v1`.
+**Status: week 2.** Scorer: `MatchScorer` (exact alias, token set, Jaro-Winkler, phonetic; US-09). Config: `thresholds-v2` (weights token-set 0.00, Jaro-Winkler 0.60, phonetic 0.40).
 
-**Data:** 1,200 synthetic name pairs in `backend/src/test/resources/screening/labelled-pairs.csv` (600 true matches, 600 true non-matches), generated with a fixed seed from a table of common Tunisian, Maghreb and Gulf names (`LabelledSetGenerator`, `NameBank`). These numbers describe this test set, not real payment traffic.
+**Data:** 1,200 synthetic name pairs in `backend/src/test/resources/screening/labelled-pairs.csv` (600 true matches, 600 true non-matches), generated with a fixed seed from a table of common Tunisian, Maghreb and Gulf names (`LabelledSetGenerator`, `NameBank`). These numbers describe this test set, not real payment traffic. The pairs have names only, so the birth-year and nationality checks are not part of these numbers; they are covered by unit and property tests (TC-11).
 
 **Reproduce:** `cd backend && ./mvnw test -Daccuracy` → `target/accuracy/summary.md` and `curve.csv`. CI runs it on every pull request and shows the table on the run page.
 
-### Chosen threshold: 0.63
+### How the weights were picked
 
-The highest threshold whose recall stays at or above 98% is 0.64 (recall 98.0%). 0.63 was chosen to keep a small margin above the gate (recall 98.2%, precision 83.8%).
+Every combination of token-set weight 0 to 0.30 (steps of 0.05) and Jaro-Winkler/phonetic split 30/70 to 70/30 was tried, each at its best threshold with recall ≥ 98%. Precision only moved between 83.6% and 85.2%, so the choice matters little on this set. Token set at 0 was best: once phonetic and Jaro-Winkler are in, counting identical tokens adds nothing. It is still computed and stored as evidence for analysts.
 
-**What it means in plain words:** out of 600 pairs that really are the same person, 589 are flagged and 11 are missed. Out of 703 flags, 114 are false alarms an analyst would clear.
+### Chosen threshold: 0.66
 
-**At 0.63: recall 98.2%, precision 83.8%** (TP 589, FP 114, FN 11, TN 486)
+0.68 is the highest threshold that meets the 98% recall gate, but only just (98.0%), so one more missed pair would fail the build. 0.66 keeps a margin.
+
+**What it means in plain words:** out of 600 pairs that really are the same person, 592 are flagged and 8 are missed. Out of 707 flags, 115 are false alarms an analyst would clear.
+
+**At 0.66: recall 98.7%, precision 83.7%** (TP 592, FP 115, FN 8, TN 485)
 
 | Threshold | Precision | Recall |
 |---|---|---|
-| 0.50 | 64.8% | 100.0% |
-| 0.55 | 76.1% | 99.5% |
-| 0.60 | 83.0% | 99.2% |
-| 0.65 | 85.3% | 97.5% |
-| 0.70 | 85.7% | 95.8% |
-| 0.75 | 85.5% | 90.5% |
-| 0.80 | 84.9% | 85.0% |
-| 0.85 | 83.9% | 74.0% |
-| 0.90 | 82.4% | 63.0% |
-| 0.95 | 86.0% | 50.3% |
+| 0.50 | 62.2% | 100.0% |
+| 0.55 | 67.7% | 100.0% |
+| 0.60 | 78.6% | 99.5% |
+| 0.65 | 83.6% | 99.2% |
+| 0.70 | 85.7% | 97.2% |
+| 0.75 | 85.9% | 94.5% |
+| 0.80 | 85.0% | 87.2% |
+| 0.85 | 84.7% | 77.3% |
+| 0.90 | 81.5% | 58.2% |
+| 0.95 | 88.9% | 46.7% |
 | 1.00 | 93.8% | 10.2% |
 
 ### Errors at the chosen threshold, by kind of pair
@@ -38,23 +42,30 @@ The highest threshold whose recall stays at or above 98% is 0.64 (recall 98.0%).
 |---|---|---|
 | arabic_vs_latin | 100 | 2 |
 | different_person | 200 | 0 |
-| father_and_son | 40 | 39 |
-| father_dropped | 100 | 6 |
+| father_and_son | 40 | 40 |
+| father_dropped | 100 | 4 |
 | same_family_name | 150 | 8 |
 | same_given_name | 150 | 7 |
 | similar_given_name | 60 | 60 |
-| spelling_variant | 100 | 2 |
+| spelling_variant | 100 | 1 |
 | swapped_order | 100 | 0 |
 | title_added | 100 | 1 |
 | typo | 100 | 0 |
 
 ### What the errors show
 
-99 of the 114 false alarms come from two deliberately hard kinds of pair:
+100 of the 115 false alarms come from two deliberately hard kinds of pair:
 
-- **Father and son** (`Ali ben Mohamed X` vs `Mohamed ben Ali X`): almost always flagged, because the name is compared as an order-free set of tokens. Date of birth (week 2, US-09) is the planned way to separate them.
-- **Similar given names** (Mohamed/Mahmoud, Hassan/Hussein, same family): all 60 flagged. Their spelling keys collide by design; Jaro-Winkler pulls the score down but not below 0.63.
-- **Missed matches** are mostly glued or split forms: "Benammar" vs "Ben Ammar", "Noureddine" vs "Nour Eddine", "Bouzid" vs "Abu Zaid", or a dropped father's name. Candidates for the week 2 matchers (exact alias, phonetic).
+- **Father and son** (`Ali ben Mohamed X` vs `Mohamed ben Ali X`): always flagged, because the name is compared as an order-free set of tokens, so the two names are an exact alias (score 1). On a real payment the birth-year check (US-09) lowers that to 0.85 when the years differ, which is still a hit. That is on purpose: a perfect name match stays an alert even with a different birth year, because list birth dates are often wrong or missing. The lower score does rank the alert below a match whose birth year agrees. Telling father and son apart from word order is a later improvement, if real alerts show it is needed.
+- **Similar given names** (Mohamed/Mahmoud, Hassan/Hussein, same family): all 60 flagged. Their spelling keys collide by design; Jaro-Winkler pulls the score down but not below the threshold.
+- **Missed matches** (8, down from 11) are mostly glued or split forms: "Benammar" vs "Ben Ammar", "Noureddine" vs "Nour Eddine", or a dropped father's name.
+
+### History
+
+| Config | Scorer | Threshold | Recall | Precision |
+|---|---|---|---|---|
+| thresholds-v1 (week 1) | spelling keys + Jaro-Winkler, equal weights | 0.63 | 98.2% | 83.8% |
+| thresholds-v2 (week 2) | four matchers, exact alias = 1, weights 0 / 0.60 / 0.40 | 0.66 | 98.7% | 83.7% |
 
 Not yet done: exporting analyst decisions as new labelled examples (AC-US-12.4) needs the case screens (week 3).
 
