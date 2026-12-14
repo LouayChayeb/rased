@@ -36,6 +36,7 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `KEYCLOAK_ADMIN_PASSWORD` | *** | **yes** | Keycloak admin console (`admin`), http://localhost:8180 |
 | `RASED_DEMO_PASSWORD` | *** | **yes** | Password of all local test users (`analyst1`, `supervisor1`, `admin1`...) |
 | `RASED_CHANNEL_SECRET` | *** | **yes** | Client secret of `rased-channel` (payment channel) |
+| `ACCOUNT_ENCRYPTION_KEY` | *** | **yes** | 32 random bytes, Base64 (`openssl rand -base64 32`). Encrypts full account numbers; no default, the backend refuses to start without it. Keep it with the database backups: without it the full numbers can't be read |
 | `OIDC_CLIENT_SECRET` | *** | **yes** | Confidential clients only |
 | `ANOMALY_URL` | `http://anomaly-svc:8000` | no | |
 | `ANOMALY_TIMEOUT_MS` | `50` | no | |

@@ -61,6 +61,9 @@ rased:
     read-timeout: 120s
     max-file-bytes: 104857600 # 100 MB
 
+  intake:
+    # Key for full account numbers (AccountCipher): 32 random bytes, Base64. No default on purpose.
+    account-key: ${ACCOUNT_ENCRYPTION_KEY:}
   audit:
     # Nightly check of the whole hash chain (FR-AUD-02), 02:30 UTC.
     verify-cron: ${AUDIT_VERIFY_CRON:0 30 2 * * *}

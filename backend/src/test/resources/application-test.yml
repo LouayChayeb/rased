@@ -12,6 +12,9 @@ rased:
     urls:
       OFAC_SDN: http://localhost:1/not-used
       UN_CONSOLIDATED: http://localhost:1/not-used
+  intake:
+    # Tests only: 32 bytes of the letter "a", Base64. Never used outside tests.
+    account-key: YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
   audit:
     verify-enabled: false
   outbox:

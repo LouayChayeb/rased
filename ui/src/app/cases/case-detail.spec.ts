@@ -35,6 +35,7 @@ describe('CaseDetailPage', () => {
         name: 'محمد بن علي',
         nameLatin: 'Mhmd Bn Aly',
         accountMasked: 'TN59 •••• 1234',
+        account: 'TN5910005355001234561234',
         country: 'TN',
         birthYear: 1971,
         nationality: null,
@@ -43,6 +44,7 @@ describe('CaseDetailPage', () => {
         name: 'Acme Trading SARL',
         nameLatin: 'Acme Trading SARL',
         accountMasked: 'FR76 •••• 5678',
+        account: null,
         country: 'FR',
         birthYear: null,
         nationality: null,
@@ -127,11 +129,20 @@ describe('CaseDetailPage', () => {
     expect(creditor?.querySelector('.latin')?.textContent?.trim()).toBe('same');
   });
 
-  it('shows masked accounts, the evidence, the versions and the history', async () => {
+  it('shows the full account here, or the masked one for older payments (FR-CAS-07)', async () => {
     const view = await render(detail);
-    const text = view.textContent ?? '';
 
-    expect(text).toContain('TN59 •••• 1234');
+    expect(view.querySelector('tr[data-party="DEBTOR"] .account')?.textContent?.trim()).toBe(
+      'TN5910005355001234561234',
+    );
+    expect(view.querySelector('tr[data-party="CREDITOR"] .account')?.textContent?.trim()).toBe(
+      'FR76 •••• 5678',
+    );
+  });
+
+  it('shows the evidence, the versions and the history', async () => {
+    const view = await render(detail);
+
     expect(view.querySelector('tr.hit')?.textContent).toContain('SDN-1001');
     expect(view.querySelector('tr.hit')?.textContent).toContain('NATIONALITY_DIFFERS');
     expect(view.querySelector('.versions')?.textContent).toContain('OFAC_SDN#1');
