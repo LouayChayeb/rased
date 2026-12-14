@@ -15,6 +15,9 @@ spring:
     locations: classpath:db/migration
   jackson:
     time-zone: UTC
+    deserialization:
+      # A misspelt field ("creditorr") is an error, not silently ignored (FR-INT-04).
+      fail-on-unknown-properties: true
   elasticsearch:
     uris: ${ES_URL:http://localhost:9200}
     connection-timeout: 2s

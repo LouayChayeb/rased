@@ -80,6 +80,21 @@ class ScreeningServiceTest {
     }
 
     @Test
+    void samePaymentTwice_isScreenedOnce_andAnsweredIdentically() { // FR-INT-03
+        search.entries.add(candidate("900001", "Mohamed Ben Ali Testman"));
+        ScreeningRequest request = request("Karim Mansour", "Muhammad bin Aly TESTMAN");
+
+        ScreeningResult first = service.screen(request);
+        ScreeningResult second = service.screen(request);
+
+        assertThat(second).isEqualTo(first);
+        assertThat(search.calls).isEqualTo(2); // two parties, searched once
+        assertThat(meters.counter("rased.screening.decisions", "outcome", "HOLD")
+                        .count())
+                .isEqualTo(1);
+    }
+
+    @Test
     void unlistedNames_pass() {
         search.entries.add(candidate("900001", "Mohamed Ben Ali Testman"));
 
@@ -139,15 +154,39 @@ class ScreeningServiceTest {
 
     private static final class FakeStore implements DecisionStore {
         final Map<UUID, Decision> saved = new HashMap<>();
+        final Map<UUID, ScreeningResult> results = new HashMap<>();
 
         @Override
-        public void save(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
+        public boolean save(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
+            if (saved.containsKey(paymentId)) {
+                return false;
+            }
             saved.put(paymentId, decision);
+            List<String> reasons = decision instanceof Decision.Hold h
+                    ? h.reasons().stream().map(Enum::name).toList()
+                    : List.of();
+            results.put(
+                    paymentId,
+                    new ScreeningResult(
+                            decisionId,
+                            paymentId,
+                            decision instanceof Decision.Hold
+                                    ? ScreeningResult.Outcome.HOLD
+                                    : ScreeningResult.Outcome.PASS,
+                            reasons,
+                            decision.riskScore(),
+                            decision.versions().lists().stream()
+                                    .map(Object::toString)
+                                    .toList(),
+                            decision.versions().rules(),
+                            decision.versions().model(),
+                            decidedAt));
+            return true;
         }
 
         @Override
         public Optional<ScreeningResult> findByPayment(UUID paymentId) {
-            return Optional.empty();
+            return Optional.ofNullable(results.get(paymentId));
         }
     }
 }

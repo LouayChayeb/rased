@@ -40,15 +40,16 @@ class JdbcDecisionStore implements DecisionStore {
 
     @Override
     @Transactional
-    public void save(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
+    public boolean save(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
         List<String> reasons = switch (decision) {
             case Decision.Pass p -> List.of();
             case Decision.Hold h -> h.reasons().stream().map(Enum::name).toList();
         };
         String outcome = decision instanceof Decision.Hold ? "HOLD" : "PASS";
-        jdbc.sql("insert into screening_decision (id, payment_id, outcome, hold_reasons, list_versions,"
+        int inserted = jdbc.sql("insert into screening_decision (id, payment_id, outcome, hold_reasons, list_versions,"
                         + " rule_version, model_version, risk_score, decided_at)"
-                        + " values (?, ?, ?, ?::text[], ?::text[], ?, ?, ?, ?)")
+                        + " values (?, ?, ?, ?::text[], ?::text[], ?, ?, ?, ?)"
+                        + " on conflict (payment_id) do nothing")
                 .params(
                         decisionId,
                         paymentId,
@@ -62,6 +63,9 @@ class JdbcDecisionStore implements DecisionStore {
                         decision.riskScore(),
                         Timestamp.from(decidedAt))
                 .update();
+        if (inserted == 0) {
+            return false;
+        }
 
         List<Evidence.PartyHit> hits = decision.evidence().nameHits();
         for (int i = 0; i < hits.size(); i++) {
@@ -86,6 +90,7 @@ class JdbcDecisionStore implements DecisionStore {
                             hit.hit())
                     .update();
         }
+        return true;
     }
 
     @Override

@@ -29,6 +29,7 @@
     <icu4j.version>79.1</icu4j.version>
     <jqwik.version>1.10.2</jqwik.version>
     <commons-text.version>1.15.0</commons-text.version>
+    <swagger-request-validator.version>3.0.0</swagger-request-validator.version>
     <!-- The accuracy evaluation runs in its own CI job: ./mvnw test -Daccuracy -->
     <surefire.groups/>
     <surefire.excludedGroups>accuracy</surefire.excludedGroups>
@@ -122,6 +123,13 @@
       <groupId>net.jqwik</groupId>
       <artifactId>jqwik</artifactId>
       <version>${jqwik.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- Checks API answers against api/openapi.yaml in tests (AC-US-05.4). -->
+      <groupId>com.atlassian.oai</groupId>
+      <artifactId>swagger-request-validator-core</artifactId>
+      <version>${swagger-request-validator.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
