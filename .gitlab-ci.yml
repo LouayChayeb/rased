@@ -12,6 +12,7 @@
 stages:
   - lint
   - test
+  - evaluate
   - security
   - build
 
@@ -120,6 +121,17 @@ sonar:
       ./mvnw $MAVEN_CLI verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
       -Dsonar.projectKey=rased -Dsonar.qualitygate.wait=true
       -Dspotless.check.skip=true -Dcheckstyle.skip=true
+
+# ---------- evaluate ----------
+accuracy:
+  extends: .java
+  stage: evaluate
+  # TC-14: precision/recall on the labelled set; fails below the gate in thresholds.yaml.
+  script: ./mvnw $MAVEN_CLI test -Daccuracy -Dspotless.check.skip=true -Dcheckstyle.skip=true
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [backend/target/accuracy/]
 
 # ---------- security ----------
 gitleaks:

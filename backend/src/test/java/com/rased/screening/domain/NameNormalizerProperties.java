@@ -39,6 +39,28 @@ class NameNormalizerProperties {
     }
 
     @Property(tries = 1000)
+    void wordOrder_neverChangesTheScore( // AC-US-08.4, on the score itself
+            @ForAll("wordLists") List<String> words,
+            @ForAll("names") String other,
+            @ForAll @LongRange(min = 0, max = 1000) long seed) {
+        var shuffled = new ArrayList<>(words);
+        Collections.shuffle(shuffled, new Random(seed));
+        var scorer = new NameMatchScorer();
+        var otherName = normalizer.normalize(other);
+
+        assertThat(scorer.score(normalizer.normalize(String.join(" ", shuffled)), otherName))
+                .isEqualTo(scorer.score(normalizer.normalize(String.join(" ", words)), otherName));
+    }
+
+    @Property(tries = 1000)
+    void score_isSymmetric_andBetweenZeroAndOne(@ForAll("names") String a, @ForAll("names") String b) {
+        var scorer = new NameMatchScorer();
+        double ab = scorer.score(normalizer.normalize(a), normalizer.normalize(b));
+
+        assertThat(ab).isBetween(0.0, 1.0).isEqualTo(scorer.score(normalizer.normalize(b), normalizer.normalize(a)));
+    }
+
+    @Property(tries = 1000)
     void tokens_areLowercaseAsciiOrMarkers(@ForAll("names") String name) {
         for (String token : normalizer.normalize(name).tokens()) {
             assertThat(NormalizedName.isMarker(token) || token.matches("[a-z0-9]+"))

@@ -1,0 +1,12 @@
+# Screening thresholds (FR-SCR-06). Versioned in Git; the version is stored with each decision,
+# so a past decision can be replayed with the exact settings it used.
+# Change only with a new measured curve from the accuracy job (docs/results.md).
+version: thresholds-v1
+
+# A name score at or above this is a hit. Chosen from the precision/recall curve on the
+# labelled set: the highest threshold that keeps recall >= min-recall.
+match-threshold: 0.63
+
+# Quality gate for the accuracy job (AC-US-12.3, DEFINITION_OF_DONE).
+min-recall: 0.98
+min-precision: 0.50

@@ -54,6 +54,7 @@ class NameNormalizerTest {
                 "Ibn Khaldoun | BIN khaldoun",
                 "Ould Abdallah | ABD BIN lah",
                 "Fatma Bint Ahmed | BINT ahmed fatma",
+                "فاطمة بنت أحمد | BINT ahmd fatm",
                 "Abdulrahman Al-Hashimi | ABD AL hashimi rahman",
                 "Abd el Kader | ABD AL kader",
                 "Abdelkader | ABD kader",
