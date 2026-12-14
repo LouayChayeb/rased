@@ -1,0 +1,79 @@
+<?xml version="1.0" standalone="yes"?>
+<!--
+  Structure of OFAC's SDN.XML (SDN List XML format, Sanctions List Service).
+  The entries are FICTIONAL test data written for Rased, not real listed parties.
+  Replace with a real excerpt of SDN.XML when one is downloaded (ADR-0006).
+-->
+<sdnList xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/XML">
+  <publshInformation>
+    <Publish_Date>12/12/2026</Publish_Date>
+    <Record_Count>3</Record_Count>
+  </publshInformation>
+  <sdnEntry>
+    <uid>900001</uid>
+    <firstName>Mohamed Ben Ali</firstName>
+    <lastName>TESTMAN</lastName>
+    <sdnType>Individual</sdnType>
+    <programList>
+      <program>SDGT</program>
+    </programList>
+    <akaList>
+      <aka>
+        <uid>900101</uid>
+        <type>a.k.a.</type>
+        <category>strong</category>
+        <lastName>TESTMAN</lastName>
+        <firstName>Muhammad bin Aly</firstName>
+      </aka>
+      <aka>
+        <uid>900102</uid>
+        <type>a.k.a.</type>
+        <category>weak</category>
+        <lastName>ABU TEST</lastName>
+      </aka>
+    </akaList>
+    <dateOfBirthList>
+      <dateOfBirthItem>
+        <uid>900201</uid>
+        <dateOfBirth>1965</dateOfBirth>
+        <mainEntry>false</mainEntry>
+      </dateOfBirthItem>
+      <dateOfBirthItem>
+        <uid>900202</uid>
+        <dateOfBirth>10 Mar 1964</dateOfBirth>
+        <mainEntry>true</mainEntry>
+      </dateOfBirthItem>
+    </dateOfBirthList>
+    <nationalityList>
+      <nationality>
+        <uid>900301</uid>
+        <country>Testland</country>
+        <mainEntry>true</mainEntry>
+      </nationality>
+    </nationalityList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>900002</uid>
+    <lastName>ACME TEST TRADING SARL</lastName>
+    <sdnType>Entity</sdnType>
+    <programList>
+      <program>IRAN</program>
+    </programList>
+    <akaList>
+      <aka>
+        <uid>900103</uid>
+        <type>f.k.a.</type>
+        <category>strong</category>
+        <lastName>ACME TEST GENERAL TRADING</lastName>
+      </aka>
+    </akaList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>900003</uid>
+    <lastName>TEST STAR</lastName>
+    <sdnType>Vessel</sdnType>
+    <programList>
+      <program>DPRK</program>
+    </programList>
+  </sdnEntry>
+</sdnList>

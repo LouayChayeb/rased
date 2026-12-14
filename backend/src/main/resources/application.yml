@@ -16,6 +16,19 @@ spring:
   jackson:
     time-zone: UTC
 
+rased:
+  lists:
+    # Daily refresh at 03:00 UTC (FR-LST-01). Spring cron: second minute hour day month weekday.
+    refresh-cron: ${LIST_REFRESH_CRON:0 0 3 * * *}
+    scheduler-enabled: ${LIST_SCHEDULER_ENABLED:true}
+    # Official sources (ADR-0006). Check the URL and terms of use on each site before relying on them.
+    urls:
+      OFAC_SDN: ${LIST_OFAC_URL:https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML}
+      UN_CONSOLIDATED: ${LIST_UN_URL:https://scsanctions.un.org/resources/xml/en/consolidated.xml}
+    connect-timeout: 10s
+    read-timeout: 120s
+    max-file-bytes: 104857600 # 100 MB
+
 server:
   shutdown: graceful
 
