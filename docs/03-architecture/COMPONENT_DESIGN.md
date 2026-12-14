@@ -60,7 +60,7 @@ Implemented (US-06): `PaymentKafkaListener` reads `payments.incoming` (key = ide
 | `ListVersionService` | application | Checksum, compare with latest, store new immutable version, diff added/removed |
 | `ListIndexer` | adapter/out | Bulk index into ES index `list-entries-<source>-v{n}`, check the count, then move aliases `list-entries-<source>-current` and `list-entries-current` in one request (implemented as `ElasticsearchListIndex`) |
 
-**Public API:** `ListsApi.currentVersion()`, `ListsApi.entriesAdded(versionId)`. Event: `ListVersionPublished(versionId, addedEntryIds)`.
+**Public API:** `ListsApi.currentVersion()`, `ListsApi.entriesAdded(versionId)`. Event: `ListVersionPublished(versionId, previous, added)`, published in the transaction that makes the version current; `added` holds only names the previous version didn't have (`ListDiff`), and is empty for a list's first version.
 
 ## screening
 
@@ -130,6 +130,7 @@ Implemented (US-10): `ScreeningService` (the `ScreeningApi` other modules call) 
 | `CaseService` | application | Create case on `Hold` (from the `DecisionMade` event, via `HoldListener`); alert queue; `act` (clear/escalate) and `decide` (approve/reject), each in one transaction that also publishes `CaseActionTaken` / `ApprovalDecided` for the audit log |
 | `ReviewCase`, `CaseStatus` | domain | The case record, its statuses and its status machine (`act`, `afterApproval`; refuses invalid transitions). `case` is reserved in Java and SQL. An action is risky if it escalates, or clears a case with risk at or above `rased.cases.high-risk-threshold` |
 | `CaseDetailService` | application | The case screen (US-16): the case and its history, the payment from `intake::api` (`PaymentLookup`), the decision and evidence from `screening::api`, and each name in Latin letters (`NameNormalizer.latin`) |
+| `ListUpdateRescreen` | application | US-03: on `ListVersionPublished` with new names, scores every counterparty seen in `RESCREEN_WINDOW` (from `PaymentLookup.partiesSeenSince`) against only those names (`ScreeningApi.matchNewNames`) and opens a `LIST_UPDATE_MATCH` case on its latest payment |
 | `CaseAction` | domain | Clear/escalate kinds; a comment is required (at most 2000 characters) |
 | `Approval` | domain | Four-eyes: `decide(checker, ...)` throws `FourEyesViolationException` if checker == maker, and refuses a second decision |
 | `CaseController`, `ApprovalController` | adapter/in | REST for the Angular app |

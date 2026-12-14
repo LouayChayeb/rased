@@ -8,11 +8,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * An alert: one held payment that an analyst must review (FR-CAS-01). Called {@code ReviewCase}
- * because {@code case} is a reserved word in Java and SQL.
+ * An alert: one held payment that an analyst must review (FR-CAS-01), or a past counterparty that
+ * matches a name a new list version added (FR-LST-04). Called {@code ReviewCase} because {@code
+ * case} is a reserved word in Java and SQL.
  *
  * @param id the case
- * @param decisionId the Hold decision that created it; one case per decision
+ * @param decisionId the Hold decision that created it; one case per decision. Empty for a
+ *     list-update case
+ * @param listMatch for a list-update case, the list entry the counterparty now matches; exactly
+ *     one of {@code decisionId} and {@code listMatch} is present
  * @param paymentId the held payment
  * @param status where it is in its life
  * @param riskScore from the decision, 0 to 1; the queue is sorted by it (FR-CAS-02)
@@ -22,7 +26,8 @@ import java.util.UUID;
  */
 public record ReviewCase(
         UUID id,
-        UUID decisionId,
+        Optional<UUID> decisionId,
+        Optional<ListMatch> listMatch,
         UUID paymentId,
         CaseStatus status,
         BigDecimal riskScore,
@@ -33,6 +38,10 @@ public record ReviewCase(
     public ReviewCase {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(decisionId, "decisionId");
+        Objects.requireNonNull(listMatch, "listMatch");
+        if (decisionId.isPresent() == listMatch.isPresent()) {
+            throw new IllegalArgumentException("a case comes from a decision or from a list update, never both");
+        }
         Objects.requireNonNull(paymentId, "paymentId");
         Objects.requireNonNull(status, "status");
         Objects.requireNonNull(riskScore, "riskScore");
@@ -49,7 +58,52 @@ public record ReviewCase(
     /** A new case for a held payment. */
     public static ReviewCase open(
             UUID id, UUID decisionId, UUID paymentId, BigDecimal riskScore, List<String> holdReasons, Instant at) {
-        return new ReviewCase(id, decisionId, paymentId, CaseStatus.OPEN, riskScore, holdReasons, at, 0);
+        return new ReviewCase(
+                id,
+                Optional.of(decisionId),
+                Optional.empty(),
+                paymentId,
+                CaseStatus.OPEN,
+                riskScore,
+                holdReasons,
+                at,
+                0);
+    }
+
+    /** Reason of every list-update case (AC-US-03.1). */
+    public static final String LIST_UPDATE_MATCH = "LIST_UPDATE_MATCH";
+
+    /**
+     * A new case for a counterparty seen in a past payment that matches a newly listed name
+     * (US-03). Its risk is the match score.
+     */
+    public static ReviewCase openForListUpdate(UUID id, ListMatch match, UUID paymentId, BigDecimal score, Instant at) {
+        return new ReviewCase(
+                id,
+                Optional.empty(),
+                Optional.of(match),
+                paymentId,
+                CaseStatus.OPEN,
+                score,
+                List.of(LIST_UPDATE_MATCH),
+                at,
+                0);
+    }
+
+    /**
+     * The list entry a list-update case is about.
+     *
+     * @param listVersion the version that added the name, e.g. {@code UN_CONSOLIDATED#119}
+     * @param entryRef the entry's reference in that list
+     * @param party {@code DEBTOR} or {@code CREDITOR} in the payment
+     */
+    public record ListMatch(String listVersion, String entryRef, String party) {
+
+        public ListMatch {
+            Objects.requireNonNull(listVersion, "listVersion");
+            Objects.requireNonNull(entryRef, "entryRef");
+            Objects.requireNonNull(party, "party");
+        }
     }
 
     /** The case after an action, plus the approval it needs when it is risky. */
@@ -98,6 +152,6 @@ public record ReviewCase(
     }
 
     private ReviewCase withStatus(CaseStatus next) {
-        return new ReviewCase(id, decisionId, paymentId, next, riskScore, holdReasons, openedAt, version);
+        return new ReviewCase(id, decisionId, listMatch, paymentId, next, riskScore, holdReasons, openedAt, version);
     }
 }

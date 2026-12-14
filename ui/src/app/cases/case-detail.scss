@@ -79,3 +79,13 @@ tr.hit {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.list-match {
+  border-inline-start: 4px solid #9a6700;
+  background: #fff8c5;
+  padding: 0.5rem 1rem;
+}
+
+.list-match h2 {
+  margin-top: 0;
+}

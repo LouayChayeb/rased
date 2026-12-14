@@ -1,6 +1,9 @@
 package com.rased.lists.application;
 
+import com.rased.lists.api.ListVersionPublished;
+import com.rased.lists.api.ListVersionPublished.AddedEntry;
 import com.rased.lists.domain.Checksum;
+import com.rased.lists.domain.ListDiff;
 import com.rased.lists.domain.ListEntry;
 import com.rased.lists.domain.ListParser;
 import com.rased.lists.domain.ListSource;
@@ -19,7 +22,9 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Downloads a list, stores it as a new immutable version only if its SHA-256 changed, indexes it,
@@ -44,6 +49,8 @@ public class ListRefreshService {
     private final Map<ListSource, ListParser> parsers = new EnumMap<>(ListSource.class);
     private final Clock clock;
     private final MeterRegistry meters;
+    private final ApplicationEventPublisher events;
+    private final TransactionOperations tx;
 
     public ListRefreshService(
             ListFileFetcher fetcher,
@@ -51,12 +58,16 @@ public class ListRefreshService {
             ListIndex index,
             List<ListParser> parsers,
             Clock clock,
-            MeterRegistry meters) {
+            MeterRegistry meters,
+            ApplicationEventPublisher events,
+            TransactionOperations tx) {
         this.fetcher = fetcher;
         this.store = store;
         this.index = index;
         this.clock = clock;
         this.meters = meters;
+        this.events = events;
+        this.tx = tx;
         parsers.forEach(p -> this.parsers.put(p.source(), p));
     }
 
@@ -106,13 +117,25 @@ public class ListRefreshService {
             throw new IllegalStateException(
                     "index of " + version.versionId() + " holds " + indexed + " entries, expected " + entries.size());
         }
+        Optional<ListVersion> previous = store.current(version.source()).filter(c -> !c.id().equals(version.id()));
+        List<AddedEntry> added = previous.map(
+                        p -> ListDiff.added(parserFor(version.source()).parse(store.rawFile(p)), entries))
+                .orElse(List.of());
         index.switchCurrent(version);
-        store.makeCurrent(version);
+        // The pointer and the event in one transaction: re-screening (US-03) happens exactly when,
+        // and only if, the version really became current. Spring Modulith keeps the event until
+        // its listener has finished, even across a restart.
+        tx.executeWithoutResult(s -> {
+            store.makeCurrent(version);
+            events.publishEvent(
+                    new ListVersionPublished(version.versionId(), previous.map(ListVersion::versionId), added));
+        });
         LOG.info(
-                "list.version.published source={} version={} entries={}",
+                "list.version.published source={} version={} entries={} addedOrRenamed={}",
                 version.source(),
                 version.versionId(),
-                indexed);
+                indexed,
+                added.size());
         return new RefreshResult.Created(version.source(), version.versionId(), entries.size());
     }
 

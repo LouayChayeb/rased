@@ -20,6 +20,7 @@ describe('CaseDetailPage', () => {
     caseId: 'c1aa0000-0000-0000-0000-000000000000',
     paymentId: 'p1',
     decisionId: 'd1',
+    listMatch: null,
     status: 'OPEN',
     riskScore: '0.9100',
     holdReasons: ['SANCTIONS_MATCH'],
@@ -148,6 +149,25 @@ describe('CaseDetailPage', () => {
     expect(view.querySelector('.versions')?.textContent).toContain('OFAC_SDN#1');
     expect(view.querySelector('.history')?.textContent).toContain('analyst1');
     expect(view.querySelector('.history .pending')).not.toBeNull();
+  });
+
+  it('explains a case found by a list update (US-03)', async () => {
+    const view = await render({
+      ...detail,
+      decisionId: null,
+      holdReasons: ['LIST_UPDATE_MATCH'],
+      listMatch: { listVersion: 'UN_CONSOLIDATED#119', entryRef: 'QDe.999', party: 'CREDITOR' },
+    });
+    const text = view.querySelector('.list-match')?.textContent ?? '';
+
+    expect(text).toContain('payee');
+    expect(text).toContain('UN_CONSOLIDATED#119');
+    expect(text).toContain('QDe.999');
+  });
+
+  it('shows no list-update note for a normal held payment', async () => {
+    const view = await render(detail);
+    expect(view.querySelector('.list-match')).toBeNull();
   });
 
   it('says so when the case cannot be loaded', async () => {

@@ -2,6 +2,8 @@ package com.rased.screening.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rased.lists.api.ListVersionPublished;
+import com.rased.lists.api.ListVersionPublished.AddedEntry;
 import com.rased.lists.api.PublishedListVersion;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ScreeningRequest;
@@ -62,6 +64,35 @@ class ScreeningServiceTest {
 
     private static ScreeningRequest request(String debtor, String creditor) {
         return new ScreeningRequest(UUID.randomUUID(), PartyToScreen.named(debtor), PartyToScreen.named(creditor));
+    }
+
+    @Test
+    void matchNewNames_findsAPartyInTheAddedNames_only() { // FR-LST-04
+        var published = new ListVersionPublished(
+                new ListVersionId("UN_CONSOLIDATED", 119),
+                Optional.of(new ListVersionId("UN_CONSOLIDATED", 118)),
+                List.of(
+                        new AddedEntry("QDe.999", List.of("ACME TRADING"), Optional.empty(), List.of()),
+                        new AddedEntry("QDi.500", List.of("Zhang Wei"), Optional.empty(), List.of())));
+
+        var hits = service.matchNewNames(PartyToScreen.named("Acme Trading"), published);
+
+        assertThat(hits).singleElement().satisfies(h -> {
+            assertThat(h.listVersion()).isEqualTo("UN_CONSOLIDATED#119");
+            assertThat(h.entryRef()).isEqualTo("QDe.999");
+        });
+        assertThat(service.matchNewNames(PartyToScreen.named("Karim Mansour"), published))
+                .isEmpty();
+        assertThat(store.saved).isEmpty();
+    }
+
+    @Test
+    void matchNewNames_withNothingAdded_findsNothing() { // AC-US-03.2
+        var published =
+                new ListVersionPublished(new ListVersionId("UN_CONSOLIDATED", 119), Optional.empty(), List.of());
+
+        assertThat(service.matchNewNames(PartyToScreen.named("Acme Trading"), published))
+                .isEmpty();
     }
 
     @Test

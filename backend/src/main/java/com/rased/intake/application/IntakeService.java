@@ -1,5 +1,6 @@
 package com.rased.intake.application;
 
+import com.rased.intake.api.KnownParty;
 import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.api.PaymentLookup;
 import com.rased.intake.domain.FieldError;
@@ -14,6 +15,7 @@ import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
 import com.rased.screening.api.ScreeningResult;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
@@ -73,6 +75,11 @@ public class IntakeService implements PaymentLookup {
     @Override
     public Optional<PaymentDetails> find(UUID paymentId) {
         return store.findDetails(paymentId);
+    }
+
+    @Override
+    public List<KnownParty> partiesSeenSince(Instant since) {
+        return store.partiesSeenSince(since);
     }
 
     /** The stored decision of a payment. */

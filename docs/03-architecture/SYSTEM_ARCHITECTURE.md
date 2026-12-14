@@ -25,7 +25,7 @@ Why a modular monolith rather than microservices: one person, one team. Modules 
 |---|---|---|---|---|
 | `intake` | REST + Kafka entry, validation, idempotency | `payment`, `idempotency_key` | `PaymentReceived` | – |
 | `lists` | Download, version, parse, index sanctions lists | `list_version`, `list_entry`, `list_alias` | `ListVersionPublished` | – |
-| `screening` | Normalise, match, decide (Pass/Hold), fail closed | `screening_decision`, `decision_evidence` | `PaymentScreened` | `PaymentReceived`, `ListVersionPublished` |
+| `screening` | Normalise, match, decide (Pass/Hold), fail closed | `screening_decision`, `decision_evidence` | `PaymentScreened` | `PaymentReceived` (re-screening runs in `cases`, which calls `ScreeningApi.matchNewNames`) |
 | `monitoring` | Behaviour rules (Redis counters), anomaly score | `rule_version`, `model_version` | – (called synchronously by screening through its API) | – |
 | `cases` | Alerts, actions, four-eyes approvals | `case`, `case_action`, `approval`, `report_draft` | `CaseClosed` | `PaymentScreened` (Hold), `ListVersionPublished` (re-screen) |
 | `assistant` | RAG explain + draft report | `rag_document`, `rag_chunk`, `assistant_interaction` | – | read-only queries to cases |

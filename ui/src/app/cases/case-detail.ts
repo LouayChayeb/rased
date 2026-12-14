@@ -29,6 +29,9 @@ export class CaseDetailPage {
     stream: ({ params }) => this.api.detail(params),
   });
 
+  protected readonly payerLabel = $localize`:@@case.payerLower:payer`;
+  protected readonly payeeLabel = $localize`:@@case.payeeLower:payee`;
+
   protected lang(name: string): string | null {
     return ARABIC.test(name) ? 'ar' : null;
   }

@@ -1,5 +1,6 @@
 package com.rased.screening.api;
 
+import com.rased.lists.api.ListVersionPublished;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,4 +20,11 @@ public interface ScreeningApi {
 
     /** The evidence of a payment's stored decision, best first; empty if none was kept. */
     List<EvidenceDetails> evidenceFor(UUID paymentId);
+
+    /**
+     * Scores one party against only the names a list version added (US-03), with the same
+     * normaliser, matchers and threshold as a payment. Returns the hits, best first; nothing is
+     * stored. No search index is needed: the added names are few and come with the event.
+     */
+    List<ListUpdateHit> matchNewNames(ScreeningRequest.PartyToScreen party, ListVersionPublished published);
 }

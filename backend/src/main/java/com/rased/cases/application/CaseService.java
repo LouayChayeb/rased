@@ -74,7 +74,7 @@ public class CaseService {
                 decision.decidedAt());
         if (store.saveIfNew(c)) {
             meters.counter("rased.cases.opened").increment();
-            LOG.info("case.opened case={} decision={} reasons={}", c.id(), c.decisionId(), c.holdReasons());
+            LOG.info("case.opened case={} decision={} reasons={}", c.id(), decision.decisionId(), c.holdReasons());
         }
     }
 

@@ -23,6 +23,7 @@ record CaseDetailResponse(
         UUID caseId,
         UUID paymentId,
         UUID decisionId,
+        ListMatch listMatch,
         String status,
         String riskScore,
         List<String> holdReasons,
@@ -32,6 +33,9 @@ record CaseDetailResponse(
         List<Evidence> evidence,
         List<Action> actions,
         List<ApprovalView> approvals) {
+
+    /** For a list-update case (US-03): which new list entry the counterparty matches. */
+    record ListMatch(String listVersion, String entryRef, String party) {}
 
     record Party(
             String name,
@@ -153,7 +157,10 @@ record CaseDetailResponse(
         return new CaseDetailResponse(
                 c.id(),
                 c.paymentId(),
-                c.decisionId(),
+                c.decisionId().orElse(null),
+                c.listMatch()
+                        .map(m -> new ListMatch(m.listVersion(), m.entryRef(), m.party()))
+                        .orElse(null),
                 c.status().name(),
                 c.riskScore().toPlainString(),
                 c.holdReasons(),

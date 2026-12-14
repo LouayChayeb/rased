@@ -3,6 +3,7 @@ package com.rased.intake.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.rased.intake.api.KnownParty;
 import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.domain.AccountMask;
 import com.rased.intake.domain.Payment;
@@ -11,7 +12,9 @@ import com.rased.intake.domain.PaymentDraft.MoneyDraft;
 import com.rased.intake.domain.PaymentParty;
 import com.rased.intake.domain.PaymentValidatorTest;
 import com.rased.intake.port.PaymentStore;
+import com.rased.lists.api.ListVersionPublished;
 import com.rased.screening.api.EvidenceDetails;
+import com.rased.screening.api.ListUpdateHit;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningResult;
@@ -95,6 +98,12 @@ class IntakeServiceTest {
     }
 
     private static final class FakeStore implements PaymentStore {
+
+        @Override
+        public List<KnownParty> partiesSeenSince(Instant since) {
+            return List.of();
+        }
+
         final Map<String, StoredPayment> byKey = new HashMap<>();
 
         @Override
@@ -130,6 +139,11 @@ class IntakeServiceTest {
     }
 
     private static final class FakeScreening implements ScreeningApi {
+
+        @Override
+        public List<ListUpdateHit> matchNewNames(ScreeningRequest.PartyToScreen party, ListVersionPublished published) {
+            return List.of();
+        }
 
         @Override
         public List<EvidenceDetails> evidenceFor(UUID paymentId) {
