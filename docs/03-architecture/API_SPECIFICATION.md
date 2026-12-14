@@ -9,7 +9,7 @@ The source of truth is [`api/openapi.yaml`](../../api/openapi.yaml) in the repos
 | Base path | `/api/v1` (version in the path; breaking changes go to `/v2`) |
 | Format | JSON, UTF-8. Field names in camelCase |
 | Auth (users) | OpenID Connect bearer token (JWT) from Keycloak / Entra ID |
-| Auth (payment channels) | OAuth2 client-credentials token with scope `payments:write` (recommendation) |
+| Auth (payment channels) | OAuth2 client-credentials token of client `rased-channel`, which has the realm role `channel` |
 | Money | `{ "amount": "4900.000", "currency": "TND" }`: amount as a **string** so no client turns it into a float |
 | Time | ISO 8601 in UTC, e.g. `2026-03-03T09:15:00Z` |
 | Errors | RFC 9457 *problem details* (`application/problem+json`) (recommendation) |
@@ -56,7 +56,7 @@ Field names follow ISO 20022 concepts (debtor, creditor, instructed amount, remi
 |---|---|
 | 200 | Decision made (Pass or Hold). Same body returned for a repeated idempotency key |
 | 400 | Validation failed (`type: /problems/validation`) |
-| 401 / 403 | Missing token / missing scope |
+| 401 / 403 | Missing, expired or foreign token / token without the needed role |
 | 409 | Same idempotency key, different body (`/problems/idempotency-key-reused`) |
 | 429 | Rate limited |
 

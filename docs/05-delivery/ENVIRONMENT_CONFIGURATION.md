@@ -31,7 +31,11 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `KAFKA_LISTENER_ENABLED` | `true` | no | `false` to run without Kafka (REST only) |
 | `OUTBOX_RELAY_ENABLED` | `true` | no | `false` keeps decision events in the outbox table |
 | `REDIS_URL` | `redis://redis:6379` | no | |
-| `OIDC_ISSUER_URI` | `http://keycloak:8080/realms/rased` | no | Entra ID URL in demo |
+| `OIDC_ISSUER_URI` | `http://localhost:8180/realms/rased` | no | Entra ID URL in demo. Tokens from another issuer get 401 |
+| `OIDC_AUDIENCE` | `rased-api` | no | Tokens must name this API as audience |
+| `KEYCLOAK_ADMIN_PASSWORD` | *** | **yes** | Keycloak admin console (`admin`), http://localhost:8180 |
+| `RASED_DEMO_PASSWORD` | *** | **yes** | Password of all local test users (`analyst1`, `supervisor1`, `admin1`...) |
+| `RASED_CHANNEL_SECRET` | *** | **yes** | Client secret of `rased-channel` (payment channel) |
 | `OIDC_CLIENT_SECRET` | *** | **yes** | Confidential clients only |
 | `ANOMALY_URL` | `http://anomaly-svc:8000` | no | |
 | `ANOMALY_TIMEOUT_MS` | `50` | no | |
