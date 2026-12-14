@@ -2,7 +2,7 @@
 # Covers the review flow, four-eyes, Arabic right-to-left, French labels and the admin screen,
 # and fails on any serious accessibility issue found by axe (TC-18, TC-27, TC-04).
 #
-# What runs: PostgreSQL and Keycloak from docker-compose.yml, the backend jar, and the Angular
+# What runs: PostgreSQL, Redis and Keycloak from docker-compose.yml, the backend jar, and the Angular
 # dev server twice (English on :4200, French on :4201). Elasticsearch and Kafka are left out:
 # without a search index every payment is held (fail closed), which is exactly what the alert
 # flows need. Every secret is generated for this run and thrown away with the runner.
@@ -53,8 +53,8 @@ jobs:
           echo "::add-mask::$key"
           echo "ACCOUNT_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
 
-      - name: Start PostgreSQL and Keycloak
-        run: docker compose --profile core up -d --wait postgres keycloak
+      - name: Start PostgreSQL, Redis and Keycloak
+        run: docker compose --profile core up -d --wait postgres redis keycloak
 
       - name: Build and start the backend
         working-directory: backend

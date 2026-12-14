@@ -179,7 +179,9 @@ class CaseActionsIT {
                 List.of("OFAC_SDN#1"),
                 "thresholds-v2",
                 "none",
+                "rules-v1",
                 Instant.now(),
+                List.of(),
                 List.of());
         tx.executeWithoutResult(s -> events.publishEvent(d));
         return await().atMost(Duration.ofSeconds(10))

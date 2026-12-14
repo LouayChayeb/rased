@@ -12,9 +12,9 @@ Everything goes in one resource group, so one `terraform destroy` removes it all
 | `entra_app` | Microsoft Entra ID app registration with the roles analyst, supervisor, admin and channel (replaces Keycloak) |
 | `postgres` | PostgreSQL Flexible Server 17, smallest burstable size (B1ms), database `rased`, pgvector allowed, TLS required |
 | `key_vault` | Key Vault with the database passwords and the account encryption key, read through Azure roles |
-| `container_apps` | Container Apps environment with the backend, the UI and Elasticsearch; logs in Log Analytics |
+| `container_apps` | Container Apps environment with the backend (and Redis next to it), the UI and Elasticsearch; logs in Log Analytics |
 
-Not created, on purpose: Kafka (the demo uses the REST API only), Redis, AKS, a virtual network, a custom domain.
+Not created, on purpose: Kafka (the demo uses the REST API only), a managed Redis (Redis runs beside the backend), AKS, a virtual network, a custom domain.
 
 ## Check it locally
 

@@ -31,8 +31,12 @@ record CaseDetailResponse(
         Payment payment,
         Decision decision,
         List<Evidence> evidence,
+        List<RuleHit> ruleHits,
         List<Action> actions,
         List<ApprovalView> approvals) {
+
+    /** A behaviour rule that fired (US-18), e.g. STRUCTURING with what was seen. */
+    record RuleHit(String rule, String detail) {}
 
     /** For a list-update case (US-03): which new list entry the counterparty matches. */
     record ListMatch(String listVersion, String entryRef, String party) {}
@@ -70,10 +74,21 @@ record CaseDetailResponse(
             Party creditor) {}
 
     record Decision(
-            String outcome, Instant decidedAt, List<String> listVersions, String ruleVersion, String modelVersion) {
+            String outcome,
+            Instant decidedAt,
+            List<String> listVersions,
+            String ruleVersion,
+            String modelVersion,
+            String monitoringVersion) {
 
         static Decision of(ScreeningResult r) {
-            return new Decision(r.outcome().name(), r.decidedAt(), r.listVersions(), r.ruleVersion(), r.modelVersion());
+            return new Decision(
+                    r.outcome().name(),
+                    r.decidedAt(),
+                    r.listVersions(),
+                    r.ruleVersion(),
+                    r.modelVersion(),
+                    r.monitoringVersion());
         }
     }
 
@@ -168,6 +183,9 @@ record CaseDetailResponse(
                 payment,
                 d.decision().map(Decision::of).orElse(null),
                 d.evidence().stream().map(Evidence::of).toList(),
+                d.ruleHits().stream()
+                        .map(r -> new RuleHit(r.rule(), r.detail()))
+                        .toList(),
                 d.actions().stream().map(Action::of).toList(),
                 d.approvals().stream().map(ApprovalView::of).toList());
     }

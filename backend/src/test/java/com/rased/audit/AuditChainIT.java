@@ -150,8 +150,10 @@ class AuditChainIT {
                 List.of("OFAC_SDN#1", "UN_CONSOLIDATED#1"),
                 "thresholds-v2",
                 "none",
+                "rules-v1",
                 Instant.now(),
-                List.of(new DecisionMade.EvidenceItem("CREDITOR", "OFAC_SDN#1", "900001", "0.9100", true)));
+                List.of(new DecisionMade.EvidenceItem("CREDITOR", "OFAC_SDN#1", "900001", "0.9100", true)),
+                List.of());
         tx.executeWithoutResult(s -> events.publishEvent(event));
     }
 

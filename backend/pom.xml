@@ -98,6 +98,11 @@
       <groupId>co.elastic.clients</groupId>
       <artifactId>elasticsearch-java</artifactId>
     </dependency>
+    <dependency>
+      <!-- Live counters for the behaviour rules (US-18, monitoring module). -->
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
 
     <!-- Spring Modulith: keeps the seven modules separate inside one app (ADR-0001). -->
     <dependency>

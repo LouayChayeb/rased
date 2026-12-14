@@ -3,6 +3,7 @@ package com.rased;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -10,6 +11,8 @@ import org.testcontainers.utility.DockerImageName;
  * Real PostgreSQL + pgvector in Docker for integration tests. Import it with
  * {@code @Import(PostgresTestcontainer.class)}; Spring Boot points the datasource at it.
  */
+// Every test that starts the app screens payments, and screening needs Redis (US-18).
+@Import(RedisTestcontainer.class)
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresTestcontainer {
 

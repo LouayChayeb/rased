@@ -116,7 +116,9 @@ class CasesIT {
                 List.of("OFAC_SDN#1"),
                 "thresholds-v2",
                 "none",
+                "rules-v1",
                 Instant.now(),
+                List.of(),
                 List.of());
     }
 

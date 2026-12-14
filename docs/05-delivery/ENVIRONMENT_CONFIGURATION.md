@@ -26,6 +26,9 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `DB_USER_APP` / `DB_PASSWORD_APP` | `rased_app` / *** | **yes** | DML only, no UPDATE/DELETE on audit |
 | `DB_USER_MIGRATE` / `DB_PASSWORD_MIGRATE` | `rased_migrate` / *** | **yes** | Flyway only |
 | `ES_URL` | `http://elasticsearch:9200` | no | |
+| `REDIS_URL` | `redis://localhost:6379` | no | Live counters for the behaviour rules (US-18). Without Redis every payment is held with `SCREENING_UNAVAILABLE` |
+| `REDIS_TIMEOUT` | `100ms` | no | A slower answer holds the payment (fail closed) |
+| `MONITORING_RULES` | `rules-v1` | no | Which `monitoring/rules-vN.yaml` the behaviour rules use; stored with each decision |
 | `ES_JAVA_OPTS` | `-Xms512m -Xmx1g` | no | Memory cap |
 | `KAFKA_BOOTSTRAP` | `localhost:9092` | no | KRaft single node; `kafka:9092` inside Compose |
 | `KAFKA_LISTENER_ENABLED` | `true` | no | `false` to run without Kafka (REST only) |

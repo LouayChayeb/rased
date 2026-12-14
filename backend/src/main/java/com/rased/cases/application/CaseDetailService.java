@@ -7,6 +7,7 @@ import com.rased.cases.port.CaseStore;
 import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.api.PaymentLookup;
 import com.rased.screening.api.EvidenceDetails;
+import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningResult;
 import com.rased.shared.name.NameNormalizer;
@@ -46,6 +47,7 @@ public class CaseDetailService {
                 payment,
                 screening.decisionFor(c.paymentId()),
                 screening.evidenceFor(c.paymentId()),
+                screening.ruleHitsFor(c.paymentId()),
                 store.actions(caseId),
                 store.approvals(caseId));
     }
@@ -73,6 +75,7 @@ public class CaseDetailService {
             Optional<PaymentDetails> payment,
             Optional<ScreeningResult> decision,
             List<EvidenceDetails> evidence,
+            List<RuleHitDetails> ruleHits,
             List<CaseAction> actions,
             List<Approval> approvals) {}
 }

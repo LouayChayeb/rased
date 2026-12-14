@@ -102,6 +102,19 @@
     }
   </section>
 
+  @if (c.ruleHits.length > 0) {
+    <section aria-labelledby="rules-title">
+      <h2 id="rules-title" i18n="@@case.rulesTitle">Behaviour rules</h2>
+      <ul class="rule-hits">
+        @for (r of c.ruleHits; track $index) {
+          <li>
+            <strong>{{ ruleLabel(r.rule) }}</strong>: <span lang="en">{{ r.detail }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <section aria-labelledby="evidence-title">
     <h2 id="evidence-title" i18n="@@case.evidence">Evidence</h2>
     @if (c.evidence.length === 0) {
@@ -167,8 +180,8 @@
     @if (c.decision; as d) {
       <p class="versions">
         <ng-container i18n="@@case.versions">Decided with</ng-container>
-        {{ d.listVersions.join(', ') }} · {{ d.ruleVersion }} · {{ d.modelVersion }} ·
-        {{ d.decidedAt | date: 'medium' : 'UTC' }} UTC
+        {{ d.listVersions.join(', ') }} · {{ d.ruleVersion }} · {{ d.monitoringVersion }} ·
+        {{ d.modelVersion }} · {{ d.decidedAt | date: 'medium' : 'UTC' }} UTC
       </p>
     }
   </section>

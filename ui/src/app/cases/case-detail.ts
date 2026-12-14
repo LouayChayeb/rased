@@ -32,6 +32,16 @@ export class CaseDetailPage {
   protected readonly payerLabel = $localize`:@@case.payerLower:payer`;
   protected readonly payeeLabel = $localize`:@@case.payeeLower:payee`;
 
+  private readonly ruleLabels: Record<string, string> = {
+    VELOCITY: $localize`:@@case.rule.velocity:Too many payments or too much money in a short time`,
+    STRUCTURING: $localize`:@@case.rule.structuring:Payments split just under a reporting limit`,
+    NEW_HIGH_RISK_COUNTRY: $localize`:@@case.rule.country:First payment to a high-risk country`,
+  };
+
+  protected ruleLabel(rule: string): string {
+    return this.ruleLabels[rule] ?? rule;
+  }
+
   protected lang(name: string): string | null {
     return ARABIC.test(name) ? 'ar' : null;
   }

@@ -84,7 +84,10 @@ class FailClosedIT {
 
     private ScreeningResult screen(String creditor) {
         return screening.screen(new ScreeningRequest(
-                UUID.randomUUID(), PartyToScreen.named("Karim Mansour"), PartyToScreen.named(creditor)));
+                UUID.randomUUID(),
+                PartyToScreen.named("Karim Mansour"),
+                PartyToScreen.named(creditor),
+                TestActivity.quiet()));
     }
 
     private static byte[] read(String name) throws IOException {

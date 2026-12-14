@@ -211,6 +211,7 @@ erDiagram
 |---|---|---|---|
 | `payment` | `UNIQUE (idempotency_key)` | No duplicate processing | FR-INT-03 |
 | `screening_decision` | `UNIQUE (payment_id)`; `CHECK` that a Hold has reasons and a Pass has none | One decision per payment. A decision searches every current list at once, so the versions used are stored as `list_versions` (e.g. `{OFAC_SDN#3,UN_CONSOLIDATED#118}`) instead of one foreign key. Re-screening after a list update (US-03) creates alerts, not new decisions | FR-INT-03, FR-SCR-04 |
+| `decision_rule_hit` | Primary key `(decision_id, position)`; `CHECK` on the rule name; same immutability trigger | The behaviour rules that fired for a decision (US-18), with an analyst-facing `detail` that never holds a name or account. `screening_decision.monitoring_version` stores the rule file used (`rules-v1`; `none` before V12 or when the rules could not run) | FR-MON-01..03 |
 | `screening_decision`, `decision_evidence` | Trigger refuses `UPDATE`/`DELETE`/`TRUNCATE` | A decision is a record of what happened. `matched_tokens` holds tokens of the screened name, so the retention job (ADR-0005) will need its own way past this trigger; planned with US-24 | FR-SCR-04, NFR-PRIV |
 | `case` | `UNIQUE (decision_id)` | One case per Hold | FR-CAS-01 |
 | `approval` | `CHECK (checker is null or checker <> maker)`; checker, result, comment and time set together or not at all; trigger lets a pending approval be decided once, then refuses any change or delete | Four-eyes backed by the database too (the domain is the primary check) | FR-CAS-04 |

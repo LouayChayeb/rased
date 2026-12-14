@@ -18,6 +18,8 @@ import java.util.UUID;
  * @param listVersions list versions searched, e.g. {@code OFAC_SDN#3}
  * @param ruleVersion scoring rules version, e.g. {@code thresholds-v2}
  * @param modelVersion anomaly model version, {@code none} until week 4
+ * @param monitoringVersion behaviour rules version, e.g. {@code rules-v1}; {@code none} when they
+ *     did not run
  * @param decidedAt when, in UTC
  */
 public record ScreeningResult(
@@ -29,6 +31,7 @@ public record ScreeningResult(
         List<String> listVersions,
         String ruleVersion,
         String modelVersion,
+        String monitoringVersion,
         Instant decidedAt) {
 
     public enum Outcome {
@@ -45,6 +48,7 @@ public record ScreeningResult(
         listVersions = List.copyOf(listVersions);
         Objects.requireNonNull(ruleVersion, "ruleVersion");
         Objects.requireNonNull(modelVersion, "modelVersion");
+        Objects.requireNonNull(monitoringVersion, "monitoringVersion");
         Objects.requireNonNull(decidedAt, "decidedAt");
     }
 }

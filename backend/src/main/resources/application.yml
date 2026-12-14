@@ -52,6 +52,13 @@ spring:
     uris: ${ES_URL:http://localhost:9200}
     connection-timeout: 2s
     socket-timeout: 30s
+  data:
+    redis:
+      # Live counters for the behaviour rules (US-18). A slow answer holds the payment with
+      # SCREENING_UNAVAILABLE instead of stalling it (fail closed, ADR-0003).
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: ${REDIS_TIMEOUT:100ms}
+      connect-timeout: 1s
 
 rased:
   lists:
@@ -86,6 +93,9 @@ rased:
     breaker-failure-rate: 50
     breaker-open-for: 10s
 
+  monitoring:
+    # Which monitoring/rules-vN.yaml the behaviour rules use; stored with every decision.
+    rules: ${MONITORING_RULES:rules-v1}
   cases:
     # Clearing a case at or above this risk needs a second person's approval (four-eyes,
     # FR-CAS-04); escalations always do.

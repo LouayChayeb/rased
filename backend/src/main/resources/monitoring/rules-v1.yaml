@@ -1,0 +1,28 @@
+# Behaviour rules, version 1 (US-18, FR-MON-01..03).
+# A decision stores this version, so a past decision can be replayed with the rules it used
+# (ADR-0009). Never edit a released file: copy it to rules-v2.yaml, change the copy, and set
+# MONITORING_RULES=rules-v2. Durations are ISO 8601 (PT60M = 60 minutes, PT24H = 24 hours).
+version: rules-v1
+
+velocity:
+  # More than 10 payments from one customer within 60 minutes.
+  count-window: PT60M
+  max-count: 10
+  # Or more than 50,000 TND in total within 24 hours (only TND payments are added up).
+  amount-window: PT24H
+  max-amount: 50000
+  currency: TND
+
+structuring:
+  # 3 or more payments between 4,500 and 5,000 TND within 60 minutes.
+  # 5,000 TND is an example reporting limit for this demo, not a statement of Tunisian law.
+  reporting-limit: 5000
+  band-from: 4500
+  currency: TND
+  window: PT60M
+  min-count: 3
+
+new-high-risk-country:
+  # FATF "high-risk jurisdictions subject to a call for action": North Korea, Iran, Myanmar.
+  # The list changes; check https://www.fatf-gafi.org before releasing a new rules version.
+  countries: [KP, IR, MM]

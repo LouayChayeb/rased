@@ -57,6 +57,7 @@ describe('CaseDetailPage', () => {
       listVersions: ['OFAC_SDN#1'],
       ruleVersion: 'thresholds-v2',
       modelVersion: 'none',
+      monitoringVersion: 'rules-v1',
     },
     evidence: [
       {
@@ -72,6 +73,7 @@ describe('CaseDetailPage', () => {
         hit: true,
       },
     ],
+    ruleHits: [],
     actions: [
       {
         actionId: 'a1',
@@ -120,6 +122,31 @@ describe('CaseDetailPage', () => {
     expect(name?.getAttribute('dir')).toBe('auto');
     expect(name?.getAttribute('lang')).toBe('ar');
     expect(debtor?.querySelector('.latin')?.textContent?.trim()).toBe('Mhmd Bn Aly');
+  });
+
+  it('explains which behaviour rule held the payment (US-18)', async () => {
+    const view = await render({
+      ...detail,
+      holdReasons: ['STRUCTURING'],
+      ruleHits: [
+        {
+          rule: 'STRUCTURING',
+          detail: '5 payments between 4,500 and 5,000 TND within 60 minutes',
+        },
+      ],
+    });
+    const item = view.querySelector('.rule-hits li');
+
+    expect(item?.querySelector('strong')?.textContent).toBe(
+      'Payments split just under a reporting limit',
+    );
+    expect(item?.querySelector('span[lang="en"]')?.textContent).toContain('5 payments');
+  });
+
+  it('shows no rules section when no rule fired', async () => {
+    const view = await render(detail);
+
+    expect(view.querySelector('.rule-hits')).toBeNull();
   });
 
   it('does not repeat a Latin name, and marks it as not Arabic', async () => {

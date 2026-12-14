@@ -10,6 +10,7 @@ import com.rased.lists.api.ListVersionPublished;
 import com.rased.lists.api.ListVersionPublished.AddedEntry;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ListUpdateHit;
+import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
@@ -116,6 +117,11 @@ class ListUpdateRescreenTest {
 
         @Override
         public List<EvidenceDetails> evidenceFor(UUID paymentId) {
+            return List.of();
+        }
+
+        @Override
+        public List<RuleHitDetails> ruleHitsFor(UUID paymentId) {
             return List.of();
         }
     }
