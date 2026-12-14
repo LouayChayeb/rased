@@ -76,6 +76,7 @@ public final class MatchScorer {
         var scores = new EnumMap<Matcher, BigDecimal>(Matcher.class);
         bestScores.forEach((m, v) -> scores.put(m, round(v)));
         return new NameHit(
+                candidate.listVersion(),
                 candidate.entryRef(),
                 best.asText(),
                 matchedTokens(party.name().nameTokens(), best.nameTokens()),

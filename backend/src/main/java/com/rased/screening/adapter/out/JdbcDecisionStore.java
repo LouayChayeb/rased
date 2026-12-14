@@ -1,0 +1,151 @@
+package com.rased.screening.adapter.out;
+
+import com.rased.screening.api.ScreeningResult;
+import com.rased.screening.domain.Adjustment;
+import com.rased.screening.domain.Decision;
+import com.rased.screening.domain.Evidence;
+import com.rased.screening.domain.Matcher;
+import com.rased.screening.domain.NameHit;
+import com.rased.screening.port.DecisionStore;
+import java.math.BigDecimal;
+import java.sql.Array;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+
+/** PostgreSQL storage for decisions (tables from V4__screening_decisions.sql). */
+@Repository
+class JdbcDecisionStore implements DecisionStore {
+
+    private final JdbcClient jdbc;
+    private final JsonMapper json;
+
+    JdbcDecisionStore(JdbcClient jdbc, JsonMapper json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    @Override
+    @Transactional
+    public void save(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
+        List<String> reasons = switch (decision) {
+            case Decision.Pass p -> List.of();
+            case Decision.Hold h -> h.reasons().stream().map(Enum::name).toList();
+        };
+        String outcome = decision instanceof Decision.Hold ? "HOLD" : "PASS";
+        jdbc.sql("insert into screening_decision (id, payment_id, outcome, hold_reasons, list_versions,"
+                        + " rule_version, model_version, risk_score, decided_at)"
+                        + " values (?, ?, ?, ?::text[], ?::text[], ?, ?, ?, ?)")
+                .params(
+                        decisionId,
+                        paymentId,
+                        outcome,
+                        textArray(reasons),
+                        textArray(decision.versions().lists().stream()
+                                .map(Object::toString)
+                                .toList()),
+                        decision.versions().rules(),
+                        decision.versions().model(),
+                        decision.riskScore(),
+                        Timestamp.from(decidedAt))
+                .update();
+
+        List<Evidence.PartyHit> hits = decision.evidence().nameHits();
+        for (int i = 0; i < hits.size(); i++) {
+            NameHit hit = hits.get(i).hit();
+            jdbc.sql("insert into decision_evidence (id, decision_id, position, party, list_version,"
+                            + " list_entry_ref, matched_name, matched_tokens, matcher_scores, name_score,"
+                            + " adjustments, final_score, hit)"
+                            + " values (?, ?, ?, ?, ?, ?, ?, ?::text[], ?::jsonb, ?, ?::jsonb, ?, ?)")
+                    .params(
+                            UUID.randomUUID(),
+                            decisionId,
+                            i,
+                            hits.get(i).party().name(),
+                            hit.listVersion().toString(),
+                            hit.entryRef(),
+                            hit.matchedName(),
+                            textArray(List.copyOf(new TreeSet<>(hit.matchedTokens()))),
+                            json.writeValueAsString(scores(hit.matcherScores())),
+                            hit.nameScore(),
+                            json.writeValueAsString(adjustments(hit.adjustments())),
+                            hit.finalScore(),
+                            hit.hit())
+                    .update();
+        }
+    }
+
+    @Override
+    public Optional<ScreeningResult> findByPayment(UUID paymentId) {
+        return jdbc.sql("select id, payment_id, outcome, hold_reasons, risk_score, list_versions, rule_version,"
+                        + " model_version, decided_at from screening_decision where payment_id = ?")
+                .param(paymentId)
+                .query(JdbcDecisionStore::toResult)
+                .optional();
+    }
+
+    private static ScreeningResult toResult(ResultSet rs, int row) throws SQLException {
+        return new ScreeningResult(
+                rs.getObject("id", UUID.class),
+                rs.getObject("payment_id", UUID.class),
+                ScreeningResult.Outcome.valueOf(rs.getString("outcome")),
+                strings(rs.getArray("hold_reasons")),
+                rs.getBigDecimal("risk_score"),
+                strings(rs.getArray("list_versions")),
+                rs.getString("rule_version"),
+                rs.getString("model_version"),
+                rs.getTimestamp("decided_at").toInstant());
+    }
+
+    private static Map<String, Object> scores(Map<Matcher, BigDecimal> scores) {
+        var ordered = new TreeMap<String, Object>();
+        scores.forEach((m, v) -> ordered.put(m.name(), v));
+        return ordered;
+    }
+
+    private static List<Map<String, Object>> adjustments(List<Adjustment> adjustments) {
+        var list = new ArrayList<Map<String, Object>>();
+        for (Adjustment a : adjustments) {
+            var m = new LinkedHashMap<String, Object>();
+            m.put("kind", a.kind().name());
+            m.put("delta", a.delta());
+            m.put("detail", a.detail());
+            list.add(m);
+        }
+        return list;
+    }
+
+    /** PostgreSQL array literal, e.g. {@code {"OFAC_SDN#3","UN_CONSOLIDATED#5"}}. */
+    static String textArray(List<String> values) {
+        var sb = new StringBuilder("{");
+        for (int i = 0; i < values.size(); i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append('"')
+                    .append(values.get(i).replace("\\", "\\\\").replace("\"", "\\\""))
+                    .append('"');
+        }
+        return sb.append('}').toString();
+    }
+
+    private static List<String> strings(Array array) throws SQLException {
+        if (array == null) {
+            return List.of();
+        }
+        return List.of((String[]) array.getArray());
+    }
+}

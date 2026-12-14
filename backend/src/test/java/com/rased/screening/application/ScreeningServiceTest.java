@@ -1,0 +1,153 @@
+package com.rased.screening.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.rased.lists.api.PublishedListVersion;
+import com.rased.screening.api.ScreeningRequest;
+import com.rased.screening.api.ScreeningRequest.PartyToScreen;
+import com.rased.screening.api.ScreeningResult;
+import com.rased.screening.domain.Candidate;
+import com.rased.screening.domain.Decision;
+import com.rased.screening.domain.HoldReason;
+import com.rased.screening.domain.MatchScorer;
+import com.rased.screening.domain.Matcher;
+import com.rased.screening.domain.ScoringRules;
+import com.rased.screening.port.CandidateSearch;
+import com.rased.screening.port.DecisionStore;
+import com.rased.shared.ListVersionId;
+import com.rased.shared.name.NameNormalizer;
+import com.rased.shared.name.NormalizedName;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class ScreeningServiceTest {
+
+    private static final ListVersionId OFAC = new ListVersionId("OFAC_SDN", 3);
+    private static final PublishedListVersion PUBLISHED = new PublishedListVersion(OFAC, "list-entries-ofac_sdn-v3");
+    private static final Instant NOW = Instant.parse("2026-03-03T09:15:00Z");
+
+    private final NameNormalizer normalizer = new NameNormalizer();
+    private final List<PublishedListVersion> published = new ArrayList<>(List.of(PUBLISHED));
+    private final FakeSearch search = new FakeSearch();
+    private final FakeStore store = new FakeStore();
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    private final ScreeningService service = new ScreeningService(
+            () -> List.copyOf(published),
+            search,
+            new MatchScorer(new ScoringRules(
+                    "thresholds-test",
+                    Map.of(Matcher.TOKEN_SET, 0.0, Matcher.JARO_WINKLER, 0.6, Matcher.PHONETIC, 0.4),
+                    0.66,
+                    1,
+                    0.15,
+                    0.05)),
+            store,
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            meters);
+
+    private static ScreeningRequest request(String debtor, String creditor) {
+        return new ScreeningRequest(UUID.randomUUID(), PartyToScreen.named(debtor), PartyToScreen.named(creditor));
+    }
+
+    @Test
+    void listedCreditor_isHeld_andTheDecisionIsStoredWithVersions() {
+        search.entries.add(candidate("900001", "Mohamed Ben Ali Testman"));
+
+        ScreeningResult result = service.screen(request("Karim Mansour", "Muhammad bin Aly TESTMAN"));
+
+        assertThat(result.outcome()).isEqualTo(ScreeningResult.Outcome.HOLD);
+        assertThat(result.holdReasons()).containsExactly("SANCTIONS_MATCH");
+        assertThat(result.listVersions()).containsExactly("OFAC_SDN#3");
+        assertThat(result.ruleVersion()).isEqualTo("thresholds-test");
+        assertThat(result.modelVersion()).isEqualTo("none");
+        assertThat(result.decidedAt()).isEqualTo(NOW);
+        assertThat(store.saved).containsKey(result.paymentId());
+        assertThat(store.saved.get(result.paymentId()).evidence().nameHits())
+                .anySatisfy(h -> assertThat(h.hit().entryRef()).isEqualTo("900001"));
+        assertThat(meters.counter("rased.screening.decisions", "outcome", "HOLD")
+                        .count())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void unlistedNames_pass() {
+        search.entries.add(candidate("900001", "Mohamed Ben Ali Testman"));
+
+        ScreeningResult result = service.screen(request("Karim Mansour", "Youssef Gharbi"));
+
+        assertThat(result.outcome()).isEqualTo(ScreeningResult.Outcome.PASS);
+        assertThat(result.holdReasons()).isEmpty();
+    }
+
+    @Test
+    void searchFailure_isHeld_neverPassed() { // fail closed (AC-US-11.1 basis; timeouts come in US-11)
+        search.fail = true;
+
+        ScreeningResult result = service.screen(request("Karim Mansour", "Youssef Gharbi"));
+
+        assertThat(result.outcome()).isEqualTo(ScreeningResult.Outcome.HOLD);
+        assertThat(result.holdReasons()).containsExactly(HoldReason.SCREENING_UNAVAILABLE.name());
+        assertThat(result.listVersions()).containsExactly("OFAC_SDN#3");
+        assertThat(store.saved).hasSize(1);
+    }
+
+    @Test
+    void noPublishedList_isHeld() {
+        published.clear();
+
+        ScreeningResult result = service.screen(request("Karim Mansour", "Youssef Gharbi"));
+
+        assertThat(result.holdReasons()).containsExactly("SCREENING_UNAVAILABLE");
+        assertThat(search.calls).isZero();
+    }
+
+    @Test
+    void nameWithNoRealTokens_isNotSearched() {
+        service.screen(request("Dr.", "Youssef Gharbi"));
+
+        assertThat(search.calls).isEqualTo(1);
+    }
+
+    private Candidate candidate(String ref, String name) {
+        return new Candidate(OFAC, ref, List.of(normalizer.normalize(name)), Optional.empty(), Set.of());
+    }
+
+    private static final class FakeSearch implements CandidateSearch {
+        final List<Candidate> entries = new ArrayList<>();
+        boolean fail;
+        int calls;
+
+        @Override
+        public List<Candidate> search(NormalizedName name, List<PublishedListVersion> versions, int limit) {
+            calls++;
+            if (fail) {
+                throw new IllegalStateException("Elasticsearch unavailable");
+            }
+            return entries;
+        }
+    }
+
+    private static final class FakeStore implements DecisionStore {
+        final Map<UUID, Decision> saved = new HashMap<>();
+
+        @Override
+        public void save(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
+            saved.put(paymentId, decision);
+        }
+
+        @Override
+        public Optional<ScreeningResult> findByPayment(UUID paymentId) {
+            return Optional.empty();
+        }
+    }
+}

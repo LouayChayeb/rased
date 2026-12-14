@@ -2,6 +2,7 @@ package com.rased.screening.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rased.shared.ListVersionId;
 import com.rased.shared.name.NameNormalizer;
 import com.rased.shared.name.NameNormalizerProperties;
 import java.util.ArrayList;
@@ -52,7 +53,12 @@ class MatchScorerProperties {
             @ForAll("names") String b,
             @ForAll @IntRange(min = 1900, max = 2020) int yearA,
             @ForAll @IntRange(min = 1900, max = 2020) int yearB) {
-        var candidate = new Candidate("X", List.of(normalizer.normalize(b)), Optional.of(yearB), Set.of("TN"));
+        var candidate = new Candidate(
+                new ListVersionId("OFAC_SDN", 1),
+                "X",
+                List.of(normalizer.normalize(b)),
+                Optional.of(yearB),
+                Set.of("TN"));
         var withoutChecks = SCORER.score(Party.named(normalizer.normalize(a)), candidate);
         var withChecks =
                 SCORER.score(new Party(normalizer.normalize(a), Optional.of(yearA), Optional.of("FR")), candidate);

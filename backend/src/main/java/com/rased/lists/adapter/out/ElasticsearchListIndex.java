@@ -73,6 +73,11 @@ class ElasticsearchListIndex implements ListIndex {
     }
 
     @Override
+    public String searchIndex(ListVersion version) {
+        return indexName(version);
+    }
+
+    @Override
     public void switchCurrent(ListVersion version) {
         String index = indexName(version);
         String sourceAlias = currentAlias(version.source());
