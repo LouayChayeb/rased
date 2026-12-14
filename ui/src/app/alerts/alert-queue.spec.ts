@@ -98,4 +98,70 @@ describe('AlertQueue', () => {
 
     expect(view.querySelector('[role=alert]')?.textContent).toContain('could not be loaded');
   });
+
+  it('needs a comment, then clears the selected alert and reloads the queue', async () => {
+    const fixture = TestBed.createComponent(AlertQueue);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/v1/cases').flush(page);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    const clear = view.querySelector<HTMLButtonElement>('button.clear')!;
+
+    clear.click();
+    fixture.detectChanges();
+    expect(view.querySelector('[role=alert]')?.textContent).toContain('Write why');
+    http.expectNone((r) => r.method === 'POST');
+
+    const box = view.querySelector('textarea')!;
+    box.value = 'Different birth year.';
+    box.dispatchEvent(new Event('input'));
+    clear.click();
+    const post = http.expectOne('/api/v1/cases/c1/actions');
+    expect(post.request.body).toEqual({ action: 'CLEAR', comment: 'Different birth year.' });
+    post.flush({ caseId: 'c1', status: 'CLEARED', approvalId: null });
+    TestBed.tick(); // the queue reloads
+    http
+      .expectOne((r) => r.url === '/api/v1/cases')
+      .flush({ ...page, items: [page.items[1]], total: 1 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(view.querySelector('[role=status]')?.textContent).toContain('Cleared');
+    expect(view.querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('says when an escalation waits for a supervisor, and shows server problems', async () => {
+    const fixture = TestBed.createComponent(AlertQueue);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/v1/cases').flush(page);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    const box = view.querySelector('textarea')!;
+    box.value = 'Same birth year.';
+    box.dispatchEvent(new Event('input'));
+
+    view.querySelector<HTMLButtonElement>('button.escalate')!.click();
+    http
+      .expectOne('/api/v1/cases/c1/actions')
+      .flush({ caseId: 'c1', status: 'PENDING_APPROVAL', approvalId: 'a1' });
+    TestBed.tick();
+    http.expectOne((r) => r.url === '/api/v1/cases').flush(page);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(view.querySelector('[role=status]')?.textContent).toContain('supervisor');
+
+    box.value = 'Again.';
+    box.dispatchEvent(new Event('input'));
+    view.querySelector<HTMLButtonElement>('button.clear')!.click();
+    http
+      .expectOne('/api/v1/cases/c1/actions')
+      .flush(
+        { detail: 'The case is not in a state that allows this.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    fixture.detectChanges();
+    expect(view.querySelector('[role=alert]')?.textContent).toContain('not in a state');
+  });
 });

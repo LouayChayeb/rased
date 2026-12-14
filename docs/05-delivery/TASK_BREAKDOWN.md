@@ -51,7 +51,7 @@ Tasks are small enough for one merge request each (½–1 day). IDs: `T-<week>.<
 | T-3.3 | Alert queue API + Angular screen (sorted, paged, shortcuts) | US-13 | 1 |
 | T-3.4 | Case detail screen: evidence table, original script + Latin, `dir="auto"` | US-16 | 0.5 |
 | T-3.5 | Clear/escalate with comment; audit | US-14 | 0.5 |
-| T-3.6 | `FourEyesPolicy`, approvals API + screen, DB check constraint | US-15 | 0.5 |
+| T-3.6 | Four-eyes in `Approval`, approvals API + screen, DB check constraint | US-15 | 0.5 |
 | T-3.7 | Angular i18n FR/EN | US-16 | 0.5 |
 | T-3.8 | Masking serializer + log-scanning test | US-17 | 0.25 |
 | T-3.9 | Re-screen on `ListVersionPublished` | US-03 | 0.5 |

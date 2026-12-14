@@ -1,27 +1,37 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { CasesApi, CaseSummary } from './cases-api';
+import { FormsModule } from '@angular/forms';
+import { CaseActionKind, CasesApi, CaseSummary } from './cases-api';
+import { problemMessage } from './problem-message';
 
 /**
- * The alert queue (US-13): held payments that still need review, highest risk first, as the
- * server sorts them. Keyboard: j / k or the arrow keys move the selection (FR-CAS-02).
+ * The alert queue (US-13, US-14): held payments that still need review, highest risk first, as
+ * the server sorts them. Select a row, write why, then clear or escalate: three clicks
+ * (AC-US-13.3). Keyboard: j / k or the arrows move, c / e choose clear or escalate and jump to
+ * the comment, Ctrl+Enter sends.
  */
 @Component({
   selector: 'app-alert-queue',
-  imports: [DatePipe],
+  imports: [DatePipe, FormsModule],
   templateUrl: './alert-queue.html',
   styleUrl: './alert-queue.scss',
   host: { '(document:keydown)': 'onKey($event)' },
 })
 export class AlertQueue {
   private readonly api = inject(CasesApi);
+  private readonly commentBox = viewChild<ElementRef<HTMLTextAreaElement>>('commentBox');
 
   protected readonly page = rxResource({ stream: () => this.api.queue(0, 50) });
   protected readonly items = computed<readonly CaseSummary[]>(() =>
     this.page.hasValue() ? this.page.value().items : [],
   );
   protected readonly selected = signal(0);
+  protected readonly current = computed(() => this.items()[this.selected()]);
+  protected readonly action = signal<CaseActionKind>('CLEAR');
+  protected readonly comment = signal('');
+  protected readonly sending = signal(false);
+  protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   protected riskLevel(score: string): 'high' | 'medium' | 'low' {
     const s = Number(score);
@@ -32,10 +42,56 @@ export class AlertQueue {
     this.selected.set(index);
   }
 
+  protected choose(action: CaseActionKind): void {
+    this.action.set(action);
+    this.commentBox()?.nativeElement.focus();
+  }
+
+  protected send(action: CaseActionKind): void {
+    const item = this.current();
+    const comment = this.comment().trim();
+    if (!item || this.sending()) {
+      return;
+    }
+    this.action.set(action);
+    if (comment.length === 0) {
+      this.message.set({
+        kind: 'error',
+        text: $localize`:@@alerts.commentRequired:Write why before you clear or escalate.`,
+      });
+      this.commentBox()?.nativeElement.focus();
+      return;
+    }
+    this.sending.set(true);
+    this.api.act(item.caseId, action, comment).subscribe({
+      next: (result) => {
+        this.sending.set(false);
+        this.comment.set('');
+        this.message.set({
+          kind: 'ok',
+          text:
+            result.status === 'PENDING_APPROVAL'
+              ? $localize`:@@alerts.pending:Sent for approval: a supervisor must confirm this decision.`
+              : $localize`:@@alerts.cleared:Cleared. The payment can go ahead.`,
+        });
+        this.page.reload();
+      },
+      error: (e: unknown) => {
+        this.sending.set(false);
+        this.message.set({ kind: 'error', text: problemMessage(e) });
+      },
+    });
+  }
+
   protected onKey(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null;
-    if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
-      return; // typing in a field, not a shortcut
+    const typing = !!target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+    if (typing) {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        this.send(this.action());
+        event.preventDefault();
+      }
+      return; // other keys are just typing
     }
     const last = this.items().length - 1;
     if (last < 0) {
@@ -46,6 +102,12 @@ export class AlertQueue {
       event.preventDefault();
     } else if (event.key === 'k' || event.key === 'ArrowUp') {
       this.selected.update((i) => Math.max(i - 1, 0));
+      event.preventDefault();
+    } else if (event.key === 'c') {
+      this.choose('CLEAR');
+      event.preventDefault();
+    } else if (event.key === 'e') {
+      this.choose('ESCALATE');
       event.preventDefault();
     }
   }

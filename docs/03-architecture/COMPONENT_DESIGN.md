@@ -127,10 +127,10 @@ Implemented (US-10): `ScreeningService` (the `ScreeningApi` other modules call) 
 
 | Class | Kind | Job |
 |---|---|---|
-| `CaseService` | application | Create case on `Hold` (from the `DecisionMade` event, via `HoldListener`); alert queue; clear/escalate and approvals come with US-14/15 |
-| `ReviewCase`, `CaseStatus` | domain | The case record and its statuses (`case` is reserved in Java and SQL) |
-| `Case` | domain aggregate | Status machine (see ARCHITECTURE_DIAGRAMS); refuses invalid transitions |
-| `FourEyesPolicy` | domain | `isRisky(case, action)`; `approve(approver)` throws `FourEyesViolation` if approver == maker |
+| `CaseService` | application | Create case on `Hold` (from the `DecisionMade` event, via `HoldListener`); alert queue; `act` (clear/escalate) and `decide` (approve/reject), each in one transaction that also publishes `CaseActionTaken` / `ApprovalDecided` for the audit log |
+| `ReviewCase`, `CaseStatus` | domain | The case record, its statuses and its status machine (`act`, `afterApproval`; refuses invalid transitions). `case` is reserved in Java and SQL. An action is risky if it escalates, or clears a case with risk at or above `rased.cases.high-risk-threshold` |
+| `CaseAction` | domain | Clear/escalate kinds; a comment is required (at most 2000 characters) |
+| `Approval` | domain | Four-eyes: `decide(checker, ...)` throws `FourEyesViolationException` if checker == maker, and refuses a second decision |
 | `CaseController`, `ApprovalController` | adapter/in | REST for the Angular app |
 | `MaskingSerializer` | adapter/in | Masks account numbers except in case-detail view |
 | `LabelExporter` | application | Exports analyst decisions as labelled pairs |

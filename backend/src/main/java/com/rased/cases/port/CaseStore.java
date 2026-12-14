@@ -1,11 +1,15 @@
 package com.rased.cases.port;
 
+import com.rased.cases.domain.Approval;
+import com.rased.cases.domain.CaseAction;
 import com.rased.cases.domain.CaseStatus;
 import com.rased.cases.domain.ReviewCase;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
-/** Storage of cases. */
+/** Storage of cases, their actions and approvals. */
 public interface CaseStore {
 
     /**
@@ -17,5 +21,27 @@ public interface CaseStore {
     /** One page of cases in these statuses, highest risk first, then oldest first (AC-US-13.2). */
     Page queue(Set<CaseStatus> statuses, int page, int size);
 
+    Optional<ReviewCase> find(UUID caseId);
+
+    /**
+     * Saves the case's new status if nobody changed it since it was read ({@code c.version()});
+     * returns false when someone did (optimistic locking).
+     */
+    boolean updateStatus(ReviewCase c);
+
+    void saveAction(CaseAction action);
+
+    void saveApproval(Approval approval);
+
+    Optional<Approval> findApproval(UUID approvalId);
+
+    /** Records the checker's decision on a pending approval; false when it was already decided. */
+    boolean saveDecision(Approval decided);
+
+    /** Approvals still waiting for a checker, oldest first, with what a supervisor needs to see. */
+    List<PendingApproval> pendingApprovals();
+
     record Page(List<ReviewCase> items, int page, int size, long total) {}
+
+    record PendingApproval(Approval approval, ReviewCase reviewCase, String makerComment) {}
 }

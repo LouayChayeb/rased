@@ -25,8 +25,8 @@
 | Kafka publish fails | Outbox relay | Row stays unpublished; relay retries with backoff; queue-lag alert | NFR-REL-01 |
 | List download fails | `ListDownloader` | Keep previous version; alert; retry next run | FR-LST-01 |
 | List parse fails | Parser | No new version; raw file kept for investigation; alert | FR-LST-02 |
-| Four-eyes violation | `FourEyesPolicy` | `403 four-eyes-violation` | FR-CAS-04 |
-| Invalid case transition | `Case` aggregate | `409 invalid-case-transition` | FR-CAS-03 |
+| Four-eyes violation | `Approval.decide` | `403 four-eyes-violation` | FR-CAS-04 |
+| Invalid case transition | `Case` aggregate | `409 invalid-transition` | FR-CAS-03 |
 | LLM down / slow | Timeout (recommendation 30 s) | `503 assistant-unavailable`; case work continues without it | FR-AST-* |
 | Assistant rate limit | Redis token bucket | `429` with `Retry-After` | FR-AST-06 |
 | Answer without citations | `CitationGuard` | Replace with "I don't know" | FR-AST-03 |
@@ -57,12 +57,14 @@ The total budget must keep p95 < 200 ms. No retries inside the payment path: a r
 | Type | Status | Meaning |
 |---|---|---|
 | `/problems/validation` | 400 | Field errors listed in `errors[]` |
+| `/problems/comment-required` | 400 | Case action without a comment (FR-CAS-04) |
 | `/problems/unauthenticated` | 401 | Missing/invalid token |
 | `/problems/forbidden` | 403 | Role not allowed |
 | `/problems/four-eyes-violation` | 403 | Approver equals maker |
 | `/problems/not-found` | 404 | Unknown ID |
 | `/problems/idempotency-key-reused` | 409 | Same key, different body |
-| `/problems/invalid-case-transition` | 409 | Action not allowed in current status |
+| `/problems/invalid-transition` | 409 | Action not allowed in current status, or approval already decided |
+| `/problems/concurrent-change` | 409 | Someone else changed the case first (optimistic lock); reload and retry |
 | `/problems/rate-limited` | 429 | Too many requests |
 | `/problems/assistant-unavailable` | 503 | LLM unavailable |
 | `/problems/service-unavailable` | 503 | Database unavailable |

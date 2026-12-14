@@ -1,6 +1,10 @@
 <h1 i18n="@@alerts.title">Alert queue</h1>
 
-@if (page.isLoading()) {
+@if (message(); as m) {
+  <p [attr.role]="m.kind === 'error' ? 'alert' : 'status'" [class]="m.kind">{{ m.text }}</p>
+}
+
+@if (page.isLoading() && !page.hasValue()) {
   <p i18n="@@alerts.loading">Loading alerts…</p>
 } @else if (page.error()) {
   <p role="alert" class="error" i18n="@@alerts.error">
@@ -10,7 +14,8 @@
   <p i18n="@@alerts.empty">No open alerts. Every held payment has been reviewed.</p>
 } @else {
   <p class="count" i18n="@@alerts.count">
-    {{ page.value()?.total }} open alerts, highest risk first. Keys: j / k to move.
+    {{ page.value()?.total }} open alerts, highest risk first. Keys: j / k to move, c to clear, e to
+    escalate, Ctrl+Enter to send.
   </p>
   <table>
     <thead>
@@ -40,4 +45,42 @@
       }
     </tbody>
   </table>
+
+  @if (current(); as item) {
+    <section class="decide" aria-labelledby="decide-title">
+      <h2 id="decide-title" i18n="@@alerts.decideTitle">Decide on the selected alert</h2>
+      <label for="comment" i18n="@@alerts.commentLabel">Why (required)</label>
+      <textarea
+        id="comment"
+        #commentBox
+        rows="3"
+        maxlength="2000"
+        [ngModel]="comment()"
+        (ngModelChange)="comment.set($event)"
+      ></textarea>
+      <div class="buttons">
+        <button
+          type="button"
+          class="clear"
+          [disabled]="sending()"
+          (click)="send('CLEAR')"
+          i18n="@@alerts.clear"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          class="escalate"
+          [disabled]="sending()"
+          (click)="send('ESCALATE')"
+          i18n="@@alerts.escalate"
+        >
+          Escalate
+        </button>
+      </div>
+      <p class="hint" i18n="@@alerts.riskyHint">
+        Escalations, and clearing a high-risk alert, wait for a supervisor's approval.
+      </p>
+    </section>
+  }
 }

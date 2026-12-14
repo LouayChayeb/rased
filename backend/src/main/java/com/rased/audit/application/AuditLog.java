@@ -3,6 +3,8 @@ package com.rased.audit.application;
 import com.rased.audit.domain.AuditEntry;
 import com.rased.audit.domain.NewAuditEntry;
 import com.rased.audit.port.AuditStore;
+import com.rased.cases.api.ApprovalDecided;
+import com.rased.cases.api.CaseActionTaken;
 import com.rased.screening.api.DecisionMade;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -14,6 +16,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class AuditLog {
 
     static final String SYSTEM = "system";
+    /** Versions column for events that involve no list, rule or model version. */
+    static final String NONE = "-";
 
     private final AuditStore store;
     private final JsonMapper json;
@@ -44,6 +48,36 @@ public class AuditLog {
                 e.ruleVersion(),
                 e.modelVersion(),
                 json.writeValueAsString(payload)));
+    }
+
+    /** Records a clear or escalate by a person (AC-US-14.2). */
+    public AuditEntry caseAction(CaseActionTaken e) {
+        var payload = new LinkedHashMap<String, Object>();
+        payload.put("caseId", e.caseId().toString());
+        payload.put("paymentId", e.paymentId().toString());
+        payload.put("actionId", e.actionId().toString());
+        payload.put("action", e.action());
+        payload.put("risky", e.risky());
+        payload.put("newStatus", e.newStatus());
+        payload.put("commentSha256", e.commentSha256());
+        return store.append(new NewAuditEntry(
+                "CASE_" + e.action(), e.actor(), e.at(), NONE, NONE, NONE, json.writeValueAsString(payload)));
+    }
+
+    /** Records a four-eyes decision, naming both the maker and the checker (AC-US-15.3). */
+    public AuditEntry approvalDecided(ApprovalDecided e) {
+        var payload = new LinkedHashMap<String, Object>();
+        payload.put("approvalId", e.approvalId().toString());
+        payload.put("caseId", e.caseId().toString());
+        payload.put("paymentId", e.paymentId().toString());
+        payload.put("proposed", e.proposed());
+        payload.put("maker", e.maker());
+        payload.put("checker", e.checker());
+        payload.put("result", e.result());
+        payload.put("newStatus", e.newStatus());
+        payload.put("commentSha256", e.commentSha256());
+        return store.append(new NewAuditEntry(
+                "APPROVAL_" + e.result(), e.checker(), e.at(), NONE, NONE, NONE, json.writeValueAsString(payload)));
     }
 
     private static Map<String, Object> evidence(DecisionMade.EvidenceItem i) {
