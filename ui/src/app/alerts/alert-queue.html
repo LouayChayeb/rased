@@ -1,0 +1,43 @@
+<h1 i18n="@@alerts.title">Alert queue</h1>
+
+@if (page.isLoading()) {
+  <p i18n="@@alerts.loading">Loading alerts…</p>
+} @else if (page.error()) {
+  <p role="alert" class="error" i18n="@@alerts.error">
+    The alerts could not be loaded. Try again in a moment.
+  </p>
+} @else if (items().length === 0) {
+  <p i18n="@@alerts.empty">No open alerts. Every held payment has been reviewed.</p>
+} @else {
+  <p class="count" i18n="@@alerts.count">
+    {{ page.value()?.total }} open alerts, highest risk first. Keys: j / k to move.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col" i18n="@@alerts.risk">Risk</th>
+        <th scope="col" i18n="@@alerts.reasons">Reasons</th>
+        <th scope="col" i18n="@@alerts.opened">Opened</th>
+        <th scope="col" i18n="@@alerts.status">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of items(); track item.caseId; let i = $index) {
+        <tr
+          [class.selected]="i === selected()"
+          [attr.aria-selected]="i === selected()"
+          (click)="select(i)"
+        >
+          <td>
+            <span class="risk" [attr.data-level]="riskLevel(item.riskScore)">{{
+              item.riskScore
+            }}</span>
+          </td>
+          <td>{{ item.holdReasons.join(', ') }}</td>
+          <td>{{ item.openedAt | date: 'short' : 'UTC' }} UTC</td>
+          <td>{{ item.status }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

@@ -127,7 +127,8 @@ Implemented (US-10): `ScreeningService` (the `ScreeningApi` other modules call) 
 
 | Class | Kind | Job |
 |---|---|---|
-| `CaseService` | application | Create case on `Hold`; clear/escalate; route risky decisions to approval |
+| `CaseService` | application | Create case on `Hold` (from the `DecisionMade` event, via `HoldListener`); alert queue; clear/escalate and approvals come with US-14/15 |
+| `ReviewCase`, `CaseStatus` | domain | The case record and its statuses (`case` is reserved in Java and SQL) |
 | `Case` | domain aggregate | Status machine (see ARCHITECTURE_DIAGRAMS); refuses invalid transitions |
 | `FourEyesPolicy` | domain | `isRisky(case, action)`; `approve(approver)` throws `FourEyesViolation` if approver == maker |
 | `CaseController`, `ApprovalController` | adapter/in | REST for the Angular app |

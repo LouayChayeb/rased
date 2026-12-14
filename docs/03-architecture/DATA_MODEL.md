@@ -120,9 +120,11 @@ erDiagram
   CASE ||--o| REPORT_DRAFT : has
   CASE {
     uuid id PK
-    uuid decision_id FK
+    uuid decision_id UK
+    uuid payment_id
     text status
     numeric risk_score
+    text_array hold_reasons
     text assigned_to
     timestamptz opened_at
     timestamptz closed_at
@@ -213,6 +215,7 @@ erDiagram
 | `case` | `UNIQUE (decision_id)` | One case per Hold | FR-CAS-01 |
 | `approval` | `CHECK (maker <> checker)` | Four-eyes backed by the database too (the domain is the primary check) | FR-CAS-04 |
 | `list_version`, `list_version_file`, `list_entry`, `list_alias` | Trigger refuses `UPDATE`/`DELETE` (and `TRUNCATE`); the changeable "current" pointer lives in `list_current` | Versions immutable | FR-LST-02 |
+| `review_case` (the `CASE` above; `case` is a reserved word) | One row per Hold decision (`decision_id` unique, AC-US-13.1); risk 0–1; at least one hold reason; no foreign key into `screening` tables (module boundary) | Retention ADR-0005 | FR-CAS-01 |
 | `audit_entry` | App role has `INSERT, SELECT` only; trigger refuses `UPDATE`/`DELETE`/`TRUNCATE` even for the owner; `seq` has no gaps; `hash = SHA-256(canonical form)` (see below) | Append-only | FR-AUD-01 |
 | `event_publication` | Spring Modulith keeps each `DecisionMade` event here, in the decision's transaction, until the audit listener has written it; unfinished ones are re-sent on restart | Completed rows can be cleaned up | FR-AUD-01 |
 | `list_version` | `UNIQUE (source, sequence)`; the app compares the new checksum with the latest version's | Unchanged file doesn't create a version (a file that changes back to an older content is a new version) | FR-LST-02 |

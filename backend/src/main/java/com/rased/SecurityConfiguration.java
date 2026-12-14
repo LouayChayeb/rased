@@ -1,7 +1,9 @@
 package com.rased;
 
 import static com.rased.Roles.ADMIN;
+import static com.rased.Roles.ANALYST;
 import static com.rased.Roles.CHANNEL;
+import static com.rased.Roles.SUPERVISOR;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,6 +41,9 @@ class SecurityConfiguration {
                         .hasRole(CHANNEL)
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/*/decision")
                         .hasRole(CHANNEL)
+                        // Analyst screens (FR-CAS).
+                        .requestMatchers(HttpMethod.GET, "/api/v1/cases")
+                        .hasAnyRole(ANALYST, SUPERVISOR)
                         // Admin screens (separation of duties: admins don't see cases).
                         .requestMatchers(HttpMethod.GET, "/api/v1/lists/versions")
                         .hasRole(ADMIN)
