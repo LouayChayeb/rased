@@ -80,6 +80,11 @@
 
     <!-- Elasticsearch: candidate name search, one index per list version (ADR-0007, US-02). -->
     <dependency>
+      <!-- Kafka intake (payments.incoming) and decision events (screening.decisions), ADR-0008. -->
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-kafka</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-elasticsearch</artifactId>
     </dependency>
@@ -160,6 +165,11 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-kafka</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

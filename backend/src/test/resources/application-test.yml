@@ -1,10 +1,19 @@
 # Profile "test": integration tests never call the real list URLs or run the daily job.
+# Kafka is off unless a test turns it on (KafkaIntakeIT), so other tests don't wait for a broker.
+spring:
+  kafka:
+    listener:
+      auto-startup: false
+    admin:
+      auto-create: false
 rased:
   lists:
     scheduler-enabled: false
     urls:
       OFAC_SDN: http://localhost:1/not-used
       UN_CONSOLIDATED: http://localhost:1/not-used
+  outbox:
+    relay-enabled: false
   screening:
     # A container on a shared CI runner can be slow on its first queries; the 100 ms production
     # limit would hold payments for the wrong reason. Timeouts are tested on their own.

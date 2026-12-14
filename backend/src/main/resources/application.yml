@@ -18,6 +18,18 @@ spring:
     deserialization:
       # A misspelt field ("creditorr") is an error, not silently ignored (FR-INT-04).
       fail-on-unknown-properties: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: rased-intake
+      # A new consumer group starts at the oldest message, so nothing sent before the first
+      # start is skipped.
+      auto-offset-reset: earliest
+    producer:
+      # Wait until the broker has stored the message before treating it as sent.
+      acks: all
+    listener:
+      auto-startup: ${KAFKA_LISTENER_ENABLED:true}
   elasticsearch:
     uris: ${ES_URL:http://localhost:9200}
     connection-timeout: 2s
@@ -36,6 +48,11 @@ rased:
     read-timeout: 120s
     max-file-bytes: 104857600 # 100 MB
 
+  outbox:
+    # Publishes stored decisions to Kafka (ADR-0008). Off only in tests that don't use Kafka.
+    relay-enabled: ${OUTBOX_RELAY_ENABLED:true}
+    poll-interval: 500ms
+    batch-size: 100
   screening:
     # Fail closed (US-11, ERROR_HANDLING): a candidate search slower than this is abandoned and
     # the payment is held. The circuit opens when half of the last 20 searches failed.

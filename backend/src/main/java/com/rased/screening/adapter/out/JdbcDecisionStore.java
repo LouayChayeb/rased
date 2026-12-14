@@ -8,6 +8,7 @@ import com.rased.screening.domain.Matcher;
 import com.rased.screening.domain.NameHit;
 import com.rased.screening.port.DecisionStore;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -28,7 +29,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** PostgreSQL storage for decisions (tables from V4__screening_decisions.sql). */
 @Repository
-class JdbcDecisionStore implements DecisionStore {
+public class JdbcDecisionStore implements DecisionStore {
+
+    /** Kafka topic for decisions (API_SPECIFICATION, Kafka topics). */
+    public static final String DECISIONS_TOPIC = "screening.decisions";
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -66,6 +70,16 @@ class JdbcDecisionStore implements DecisionStore {
         if (inserted == 0) {
             return false;
         }
+        // Same transaction as the decision (outbox pattern, ADR-0008).
+        jdbc.sql("insert into outbox_event (id, topic, event_key, payload, created_at)"
+                        + " values (?, ?, ?, ?::json, ?)")
+                .params(
+                        UUID.randomUUID(),
+                        DECISIONS_TOPIC,
+                        paymentId.toString(),
+                        json.writeValueAsString(event(decisionId, paymentId, outcome, reasons, decision, decidedAt)),
+                        Timestamp.from(decidedAt))
+                .update();
 
         List<Evidence.PartyHit> hits = decision.evidence().nameHits();
         for (int i = 0; i < hits.size(); i++) {
@@ -113,6 +127,37 @@ class JdbcDecisionStore implements DecisionStore {
                 rs.getString("rule_version"),
                 rs.getString("model_version"),
                 rs.getTimestamp("decided_at").toInstant());
+    }
+
+    /**
+     * The {@code screening.decisions} event: same fields as the 200 answer of {@code POST
+     * /api/v1/payments}, plus an event id so consumers can drop duplicates (at-least-once).
+     */
+    private static Map<String, Object> event(
+            UUID decisionId,
+            UUID paymentId,
+            String outcome,
+            List<String> reasons,
+            Decision decision,
+            Instant decidedAt) {
+        var versions = new LinkedHashMap<String, Object>();
+        versions.put(
+                "lists",
+                decision.versions().lists().stream().map(Object::toString).toList());
+        versions.put("rules", decision.versions().rules());
+        versions.put("model", decision.versions().model());
+        var event = new LinkedHashMap<String, Object>();
+        event.put("eventId", decisionId.toString());
+        event.put("paymentId", paymentId.toString());
+        event.put("decisionId", decisionId.toString());
+        event.put("outcome", outcome);
+        event.put("holdReasons", reasons);
+        event.put(
+                "riskScore",
+                decision.riskScore().setScale(4, RoundingMode.HALF_UP).toPlainString());
+        event.put("versions", versions);
+        event.put("decidedAt", decidedAt.toString());
+        return event;
     }
 
     private static Map<String, Object> scores(Map<Matcher, BigDecimal> scores) {

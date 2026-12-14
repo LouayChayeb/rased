@@ -27,7 +27,9 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `DB_USER_MIGRATE` / `DB_PASSWORD_MIGRATE` | `rased_migrate` / *** | **yes** | Flyway only |
 | `ES_URL` | `http://elasticsearch:9200` | no | |
 | `ES_JAVA_OPTS` | `-Xms512m -Xmx1g` | no | Memory cap |
-| `KAFKA_BOOTSTRAP` | `kafka:9092` | no | KRaft single node |
+| `KAFKA_BOOTSTRAP` | `localhost:9092` | no | KRaft single node; `kafka:9092` inside Compose |
+| `KAFKA_LISTENER_ENABLED` | `true` | no | `false` to run without Kafka (REST only) |
+| `OUTBOX_RELAY_ENABLED` | `true` | no | `false` keeps decision events in the outbox table |
 | `REDIS_URL` | `redis://redis:6379` | no | |
 | `OIDC_ISSUER_URI` | `http://keycloak:8080/realms/rased` | no | Entra ID URL in demo |
 | `OIDC_CLIENT_SECRET` | *** | **yes** | Confidential clients only |

@@ -167,10 +167,9 @@ erDiagram
   }
   OUTBOX_EVENT {
     uuid id PK
-    text aggregate_type
-    uuid aggregate_id
-    text event_type
-    jsonb payload
+    text topic
+    text event_key
+    json payload
     timestamptz created_at
     timestamptz published_at
   }

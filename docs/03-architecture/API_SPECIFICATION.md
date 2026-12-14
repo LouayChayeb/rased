@@ -76,6 +76,10 @@ Returns the stored decision (same shape as above). Roles: channel client, analys
 
 Schemas are documented with AsyncAPI or JSON Schema files under `api/events/` (recommendation).
 
+As built (US-06):
+- `screening.decisions` carries the same fields as the 200 answer plus `eventId` (the decision id). Delivery is at least once, so consumers drop duplicates by `eventId`. Decisions of REST payments are published too.
+- A message on `payments.incoming` that can never be screened as sent is copied unchanged to `payments.incoming.dlq`, with Kafka headers `rased-error-code` (`UNREADABLE`, `MISSING_IDEMPOTENCY_KEY`, `VALIDATION`, `IDEMPOTENCY_KEY_REUSED`) and, for `VALIDATION`, `rased-error-fields` (field paths, comma separated). Outages (database down) are not dead-lettered: the message is retried with growing waits up to 30 s until it works.
+
 ## Cases (FR-CAS-*)
 
 | Method & path | Role | Purpose |

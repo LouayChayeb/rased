@@ -48,6 +48,8 @@ Money is always `BigDecimal`, never `double` (0.1 + 0.2 ≠ 0.3 in floating poin
 
 Implemented (US-05, US-07): `PaymentController` maps the JSON to a `PaymentDraft`; `PaymentValidator` (domain) lists every problem at once and builds the `Payment`. `IntakeService` inserts with `on conflict (idempotency_key) do nothing`; when the key is taken it compares `Payment.bodyHash()` (SHA-256 over the fields in a fixed order, so JSON spacing or "4900" vs "4900.000" don't matter) and either returns the stored decision or throws `IdempotencyKeyReusedException`. `ScreeningApi.screen` is idempotent per payment too (`on conflict (payment_id) do nothing`, then read back), so two concurrent requests with one key still give one decision and identical answers. `IntakeProblemHandler` writes RFC 9457 problem details; `CorrelationIdFilter` (root package, applies to every request) sets `X-Correlation-Id` and the log context.
 
+Implemented (US-06): `PaymentKafkaListener` reads `payments.incoming` (key = idempotency key, falling back to `idempotencyKey` in the body) and calls the same `IntakeService`. Unreadable, invalid or key-reused messages go to the DLQ with an error-code header; any other exception is retried by `DefaultErrorHandler` (exponential back-off, 1 s to 30 s, no limit). `JdbcDecisionStore.save` writes the `outbox_event` row in the decision's transaction; `OutboxRelay` (screening, `adapter/out`) publishes pending rows every 500 ms with `for update skip locked` and exports `rased.outbox.pending`.
+
 ## lists
 
 | Class | Kind | Job |
