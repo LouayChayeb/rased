@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code GET /api/v1/lists/versions}: every stored list version with checksum, counts and changes
  * against the previous version (US-04, FR-LST-05).
  *
- * <p>Admin only once authentication arrives in week 3 (US-26, AC-US-04.2). Until then the app only
- * listens on the developer's machine.
+ * <p>Admin only (AC-US-04.2): the rule is in {@code SecurityConfiguration}, tested by {@code
+ * SecurityRulesIT}. The admin screen in the Angular app reads it.
  */
 @RestController
 @RequestMapping("/api/v1/lists")
