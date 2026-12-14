@@ -1,6 +1,7 @@
 package com.rased;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -54,17 +55,17 @@ class ArchitectureTest {
             .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule NO_FLOATING_POINT_MONEY = noClasses()
+    static final ArchRule NO_FLOATING_POINT_MONEY = noFields()
             .that()
-            .resideInAPackage("com.rased..domain..")
-            .and()
-            .doNotHaveSimpleName("package-info") // module annotations are allowed
+            .haveNameMatching("(?i).*(amount|money|price|balance|fee).*")
             .should()
-            .accessClassesThat()
-            .haveFullyQualifiedName("java.lang.Double")
+            .haveRawType(double.class)
             .orShould()
-            .accessClassesThat()
-            .haveFullyQualifiedName("java.lang.Float")
-            .because("money is BigDecimal, never double or float")
+            .haveRawType(float.class)
+            .orShould()
+            .haveRawType(Double.class)
+            .orShould()
+            .haveRawType(Float.class)
+            .because("money is BigDecimal, never double or float (scores and probabilities may be double)")
             .allowEmptyShould(true);
 }

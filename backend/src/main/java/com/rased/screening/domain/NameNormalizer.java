@@ -81,6 +81,7 @@ public final class NameNormalizer {
             Map.entry("ould", NormalizedName.BIN),
             Map.entry("bint", NormalizedName.BINT),
             Map.entry("bent", NormalizedName.BINT),
+            Map.entry("bnt", NormalizedName.BINT),
             Map.entry("abd", NormalizedName.ABD),
             Map.entry("abdel", NormalizedName.ABD),
             Map.entry("abdul", NormalizedName.ABD),
