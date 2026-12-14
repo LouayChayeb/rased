@@ -13,6 +13,15 @@ spring:
     user: ${DB_USER_MIGRATE:rased_migrate}
     password: ${DB_PASSWORD_MIGRATE:}
     locations: classpath:db/migration
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keycloak realm (docker-compose, port 8180). Tokens must come from this issuer and be
+          # meant for this API (audience), or the call gets 401. Keycloak is contacted on the first
+          # call, not at startup.
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/rased}
+          audiences: ${OIDC_AUDIENCE:rased-api}
   modulith:
     events:
       # Events not yet handled by every listener (app stopped meanwhile) are sent again on start.

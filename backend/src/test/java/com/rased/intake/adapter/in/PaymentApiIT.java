@@ -8,6 +8,7 @@ import com.atlassian.oai.validator.model.SimpleRequest;
 import com.atlassian.oai.validator.model.SimpleResponse;
 import com.atlassian.oai.validator.report.ValidationReport;
 import com.rased.PostgresTestcontainer;
+import com.rased.TestJwts;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -41,6 +42,9 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @Import(PostgresTestcontainer.class)
 class PaymentApiIT {
+
+    /** A payment channel's token (client credentials, realm role channel). */
+    private static final String BEARER = "Bearer " + TestJwts.channel();
 
     private static final String PATH = "/api/v1/payments";
     private static final OpenApiInteractionValidator CONTRACT = contract();
@@ -82,6 +86,26 @@ class PaymentApiIT {
                 .contains("\"model\":\"none\"")
                 .doesNotContain("TN5904018104004942712345");
         assertThat(r.headers().firstValue("X-Correlation-Id")).isPresent();
+    }
+
+    @Test
+    void noToken_is401_andNothingIsScreened() throws Exception { // AC-US-05.3
+        String key = key();
+        HttpResponse<String> r = http.send(
+                HttpRequest.newBuilder(uri(PATH))
+                        .header("Content-Type", "application/json")
+                        .header("Idempotency-Key", key)
+                        .POST(HttpRequest.BodyPublishers.ofString(body("Acme Trading SARL", "4900.000")))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(r.statusCode()).isEqualTo(401);
+        assertValid(CONTRACT.validateResponse(PATH, Request.Method.POST, response(r)));
+        assertThat(jdbc.sql("select count(*) from payment where idempotency_key = ?")
+                        .param(key)
+                        .query(Long.class)
+                        .single())
+                .isZero();
     }
 
     @Test
@@ -161,11 +185,13 @@ class PaymentApiIT {
         var safe = http.send(
                 HttpRequest.newBuilder(uri(PATH + "/" + UUID.randomUUID() + "/decision"))
                         .header("X-Correlation-Id", "c-7f3a")
+                        .header("Authorization", BEARER)
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         var unsafe = http.send(
                 HttpRequest.newBuilder(uri(PATH + "/" + UUID.randomUUID() + "/decision"))
                         .header("X-Correlation-Id", "bad value\twith tab")
+                        .header("Authorization", BEARER)
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
 
@@ -179,9 +205,11 @@ class PaymentApiIT {
             throws IOException, InterruptedException {
         var builder = HttpRequest.newBuilder(uri(PATH))
                 .header("Content-Type", "application/json")
+                .header("Authorization", BEARER)
                 .POST(HttpRequest.BodyPublishers.ofString(json));
         var contractRequest = SimpleRequest.Builder.post(PATH)
                 .withContentType("application/json")
+                .withHeader("Authorization", BEARER)
                 .withBody(json);
         if (key != null) {
             builder.header("Idempotency-Key", key);
@@ -196,8 +224,11 @@ class PaymentApiIT {
     }
 
     private HttpResponse<String> get(String path) throws IOException, InterruptedException {
-        HttpResponse<String> r =
-                http.send(HttpRequest.newBuilder(uri(path)).build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> r = http.send(
+                HttpRequest.newBuilder(uri(path))
+                        .header("Authorization", BEARER)
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
         assertValid(CONTRACT.validateResponse(path, Request.Method.GET, response(r)));
         return r;
     }
