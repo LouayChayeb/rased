@@ -2,7 +2,9 @@
   <h1 i18n="@@home.welcome">Welcome, {{ user.name }}</h1>
   <ul>
     @if (currentUser.hasRole('analyst') || currentUser.hasRole('supervisor')) {
-      <li i18n="@@home.alerts">Alert queue: held payments to review (coming next).</li>
+      <li>
+        <a routerLink="/alerts" i18n="@@home.alerts">Alert queue: held payments to review.</a>
+      </li>
     }
     @if (currentUser.hasRole('supervisor')) {
       <li i18n="@@home.approvals">Approvals: risky decisions waiting for a second person.</li>

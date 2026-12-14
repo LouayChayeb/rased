@@ -84,7 +84,7 @@ As built (US-06):
 
 | Method & path | Role | Purpose |
 |---|---|---|
-| `GET /api/v1/cases?status=OPEN&sort=-riskScore&page=0&size=50` | analyst, supervisor | Ranked alert queue |
+| `GET /api/v1/cases?status=OPEN&page=0&size=50` | analyst, supervisor | Ranked alert queue, always highest risk first (then oldest). `status` may repeat; without it: `OPEN` and `IN_REVIEW`. `size` 1–200. Answer: `{ "items": [{ "caseId", "paymentId", "status", "riskScore", "holdReasons", "openedAt" }], "page", "size", "total" }` |
 | `GET /api/v1/cases/{caseId}` | analyst, supervisor | Full detail: payment (unmasked accounts), names in original + Latin, evidence, rule hits, anomaly reasons, versions, history |
 | `POST /api/v1/cases/{caseId}/actions` | analyst, supervisor | `{ "action": "CLEAR" \| "ESCALATE", "comment": "..." }` → `200` with new status (`CLEARED` or `PENDING_APPROVAL`) |
 | `GET /api/v1/approvals?status=PENDING` | supervisor | Approval queue |

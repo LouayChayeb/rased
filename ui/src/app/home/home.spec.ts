@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { CurrentUser, Role, User } from '../auth/current-user';
 import { Home } from './home';
 
@@ -14,7 +15,7 @@ describe('Home', () => {
     user.set(u);
     await TestBed.configureTestingModule({
       imports: [Home],
-      providers: [{ provide: CurrentUser, useValue: fake }],
+      providers: [provideRouter([]), { provide: CurrentUser, useValue: fake }],
     }).compileComponents();
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();

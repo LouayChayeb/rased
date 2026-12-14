@@ -1,0 +1,37 @@
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: start;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #d0d7de;
+}
+
+tr.selected {
+  background: #ddf4ff;
+  outline: 2px solid #0969da;
+}
+
+.risk {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.risk[data-level='high'] {
+  color: #a40e26;
+}
+
+.risk[data-level='medium'] {
+  color: #9a6700;
+}
+
+.count {
+  color: #57606a;
+}
+
+.error {
+  color: #a40e26;
+}
