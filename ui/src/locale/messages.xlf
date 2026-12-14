@@ -310,229 +310,257 @@
           <context context-type="linenumber">19,20</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="case.listMatchTitle" datatype="html">
+        <source>Found by a list update</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">25,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.listMatchText" datatype="html">
+        <source> The <x id="INTERPOLATION" equiv-text="{{ m.party === &apos;DEBTOR&apos; ? payerLabel : payeeLabel }}"/> of this payment matches a name that list version <x id="INTERPOLATION_1" equiv-text="{{ m.listVersion }}"/> added (entry <x id="INTERPOLATION_2" equiv-text="{{ m.entryRef }}"/>). The payment itself was already screened; this case asks whether the relationship needs action. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.html</context>
+          <context context-type="linenumber">27,31</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="case.payment" datatype="html">
         <source>Payment</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">24,25</context>
+          <context context-type="linenumber">35,36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.amount" datatype="html">
         <source>Amount</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">27,28</context>
+          <context context-type="linenumber">38,39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.channel" datatype="html">
         <source>Channel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">29,30</context>
+          <context context-type="linenumber">40,41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.reference" datatype="html">
         <source>Reference</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">31,32</context>
+          <context context-type="linenumber">42,43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.received" datatype="html">
         <source>Received</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">33,34</context>
+          <context context-type="linenumber">44,45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.message" datatype="html">
         <source>Message</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">36,38</context>
+          <context context-type="linenumber">47,49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.role" datatype="html">
         <source>Role</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">46,47</context>
+          <context context-type="linenumber">57,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.name" datatype="html">
         <source>Name as written</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">47,48</context>
+          <context context-type="linenumber">58,59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.latin" datatype="html">
         <source>In Latin letters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">48,49</context>
+          <context context-type="linenumber">59,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.account" datatype="html">
         <source>Account</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">49,50</context>
+          <context context-type="linenumber">60,61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.country" datatype="html">
         <source>Country</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">50,51</context>
+          <context context-type="linenumber">61,62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.birthYear" datatype="html">
         <source>Birth year</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">51,52</context>
+          <context context-type="linenumber">62,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.nationality" datatype="html">
         <source>Nationality</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">52,54</context>
+          <context context-type="linenumber">63,65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.debtor" datatype="html">
         <source>Payer</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">66,67</context>
+          <context context-type="linenumber">77,78</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">117,118</context>
+          <context context-type="linenumber">128,129</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.creditor" datatype="html">
         <source>Payee</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">68,69</context>
+          <context context-type="linenumber">79,80</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">119,120</context>
+          <context context-type="linenumber">130,131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.sameAsWritten" datatype="html">
         <source>same</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">78,80</context>
+          <context context-type="linenumber">89,91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.noPayment" datatype="html">
         <source>The payment is no longer stored (retention).</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">90,94</context>
+          <context context-type="linenumber">101,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.evidence" datatype="html">
         <source>Evidence</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">95,96</context>
+          <context context-type="linenumber">106,107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.noEvidence" datatype="html">
         <source> No list entry scored. The payment was held for another reason. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">98,100</context>
+          <context context-type="linenumber">109,111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.party" datatype="html">
         <source>Party</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">104,105</context>
+          <context context-type="linenumber">115,116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.listEntry" datatype="html">
         <source>List entry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">105,106</context>
+          <context context-type="linenumber">116,117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.matchedName" datatype="html">
         <source>Matched name</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">106,107</context>
+          <context context-type="linenumber">117,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.matchers" datatype="html">
         <source>Matcher scores</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">107,108</context>
+          <context context-type="linenumber">118,119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.adjustments" datatype="html">
         <source>Adjustments</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">108,109</context>
+          <context context-type="linenumber">119,120</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.final" datatype="html">
         <source>Final</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">109,111</context>
+          <context context-type="linenumber">120,122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.hit" datatype="html">
         <source>match</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">148,149</context>
+          <context context-type="linenumber">159,160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.versions" datatype="html">
         <source>Decided with</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">158,159</context>
+          <context context-type="linenumber">169,170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.history" datatype="html">
         <source>History</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">166,167</context>
+          <context context-type="linenumber">177,178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.noHistory" datatype="html">
         <source>Nobody has acted on this case yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">168,170</context>
+          <context context-type="linenumber">179,181</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.by" datatype="html">
         <source>by</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">185</context>
+          <context context-type="linenumber">196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.awaiting" datatype="html">
         <source>Waiting for a supervisor to approve</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
-          <context context-type="linenumber">193,194</context>
+          <context context-type="linenumber">204,205</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.payerLower" datatype="html">
+        <source>payer</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="case.payeeLower" datatype="html">
+        <source>payee</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/cases/case-detail.ts</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="home.welcome" datatype="html">

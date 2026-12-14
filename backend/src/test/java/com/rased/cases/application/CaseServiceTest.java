@@ -34,7 +34,11 @@ class CaseServiceTest {
 
         @Override
         public boolean saveIfNew(ReviewCase c) {
-            if (cases.stream().anyMatch(x -> x.decisionId().equals(c.decisionId()))) {
+            if (cases.stream()
+                    .anyMatch(x -> c.decisionId().isPresent()
+                            ? x.decisionId().equals(c.decisionId())
+                            : x.paymentId().equals(c.paymentId())
+                                    && x.listMatch().equals(c.listMatch()))) {
                 return false;
             }
             return cases.add(c);
@@ -61,6 +65,7 @@ class CaseServiceTest {
                             new ReviewCase(
                                     c.id(),
                                     c.decisionId(),
+                                    c.listMatch(),
                                     c.paymentId(),
                                     c.status(),
                                     c.riskScore(),
@@ -143,7 +148,7 @@ class CaseServiceTest {
         DecisionMade hold = decision(UUID.randomUUID(), "HOLD", risk);
         service.onDecision(hold);
         return store.cases.stream()
-                .filter(c -> c.decisionId().equals(hold.decisionId()))
+                .filter(c -> c.decisionId().equals(Optional.of(hold.decisionId())))
                 .findFirst()
                 .orElseThrow()
                 .id();
@@ -171,7 +176,7 @@ class CaseServiceTest {
         service.onDecision(hold);
 
         assertThat(store.cases).singleElement().satisfies(c -> {
-            assertThat(c.decisionId()).isEqualTo(hold.decisionId());
+            assertThat(c.decisionId()).contains(hold.decisionId());
             assertThat(c.paymentId()).isEqualTo(hold.paymentId());
             assertThat(c.status()).isEqualTo(CaseStatus.OPEN);
             assertThat(c.riskScore()).isEqualByComparingTo("0.91");

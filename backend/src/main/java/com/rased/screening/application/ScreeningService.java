@@ -1,9 +1,12 @@
 package com.rased.screening.application;
 
+import com.rased.lists.api.ListVersionPublished;
+import com.rased.lists.api.ListVersionPublished.AddedEntry;
 import com.rased.lists.api.ListsApi;
 import com.rased.lists.api.PublishedListVersion;
 import com.rased.screening.api.DecisionMade;
 import com.rased.screening.api.EvidenceDetails;
+import com.rased.screening.api.ListUpdateHit;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
@@ -26,7 +29,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -125,6 +130,39 @@ public class ScreeningService implements ScreeningApi {
     @Override
     public List<EvidenceDetails> evidenceFor(UUID paymentId) {
         return store.evidenceForPayment(paymentId);
+    }
+
+    @Override
+    public List<ListUpdateHit> matchNewNames(PartyToScreen given, ListVersionPublished published) {
+        NormalizedName name = normalizer.normalize(given.name());
+        if (name.nameTokens().isEmpty() || published.added().isEmpty()) {
+            return List.of();
+        }
+        var party = new Party(name, given.birthYear(), given.nationality());
+        var hits = new ArrayList<NameHit>();
+        for (AddedEntry entry : published.added()) {
+            List<NormalizedName> names = entry.names().stream()
+                    .map(normalizer::normalize)
+                    .filter(n -> !n.nameTokens().isEmpty())
+                    .toList();
+            if (names.isEmpty()) {
+                continue;
+            }
+            var candidate = new Candidate(
+                    published.versionId(),
+                    entry.entryRef(),
+                    names,
+                    entry.birthYear(),
+                    new HashSet<>(entry.nationalities()));
+            NameHit hit = scorer.score(party, candidate);
+            if (hit.hit()) {
+                hits.add(hit);
+            }
+        }
+        return hits.stream()
+                .sorted(Comparator.comparing(NameHit::finalScore).reversed())
+                .map(h -> new ListUpdateHit(h.listVersion().toString(), h.entryRef(), h.matchedName(), h.finalScore()))
+                .toList();
     }
 
     private Decision decide(ScreeningRequest request) {

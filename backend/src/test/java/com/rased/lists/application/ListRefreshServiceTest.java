@@ -2,6 +2,7 @@ package com.rased.lists.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rased.lists.api.ListVersionPublished;
 import com.rased.lists.domain.ListEntry;
 import com.rased.lists.domain.ListSource;
 import com.rased.lists.domain.ListVersion;
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
 
 /** TC-01 at unit level: versioning rules with an in-memory store and a fake download. */
 class ListRefreshServiceTest {
@@ -36,6 +38,7 @@ class ListRefreshServiceTest {
     private final InMemoryStore store = new InMemoryStore();
     private final FakeIndex index = new FakeIndex();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    private final List<Object> published = new ArrayList<>();
     private ListRefreshService service;
     private byte[] sample;
 
@@ -43,7 +46,14 @@ class ListRefreshServiceTest {
     void setUp() throws IOException {
         sample = Samples.read("ofac-sdn-sample.xml");
         service = new ListRefreshService(
-                fetcher, store, index, List.of(new OfacSdnParser()), Clock.fixed(NOW, ZoneOffset.UTC), meters);
+                fetcher,
+                store,
+                index,
+                List.of(new OfacSdnParser()),
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                meters,
+                published::add,
+                TransactionOperations.withoutTransaction());
     }
 
     @Test
@@ -82,6 +92,45 @@ class ListRefreshServiceTest {
 
         assertThat(result).isEqualTo(new RefreshResult.Created(ListSource.OFAC_SDN, id(2), 3));
         assertThat(store.current(ListSource.OFAC_SDN).orElseThrow().versionId()).isEqualTo(id(2));
+    }
+
+    @Test
+    void firstVersion_isAnnounced_withNothingToRescreen() {
+        fetcher.next = sample;
+
+        service.refresh(ListSource.OFAC_SDN);
+
+        assertThat(published).containsExactly(new ListVersionPublished(id(1), Optional.empty(), List.of()));
+    }
+
+    @Test
+    void renamedEntry_isAnnounced_withOnlyItsNewName() { // FR-LST-04
+        fetcher.next = sample;
+        service.refresh(ListSource.OFAC_SDN);
+        fetcher.next = changed(sample);
+
+        service.refresh(ListSource.OFAC_SDN);
+
+        var event = (ListVersionPublished) published.getLast();
+        assertThat(event.versionId()).isEqualTo(id(2));
+        assertThat(event.previous()).contains(id(1));
+        assertThat(event.added()).singleElement().satisfies(e -> {
+            assertThat(e.names()).singleElement().asString().contains("TEST MOON");
+            assertThat(e.names().toString()).doesNotContain("TEST STAR");
+        });
+    }
+
+    @Test
+    void failedIndex_announcesNothing() {
+        fetcher.next = sample;
+        service.refresh(ListSource.OFAC_SDN);
+        published.clear();
+        index.loseOneDocument = true;
+        fetcher.next = changed(sample);
+
+        service.refresh(ListSource.OFAC_SDN);
+
+        assertThat(published).isEmpty();
     }
 
     @Test

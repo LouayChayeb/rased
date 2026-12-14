@@ -1,8 +1,11 @@
 package com.rased.intake.port;
 
+import com.rased.intake.api.KnownParty;
 import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.domain.Payment;
 import com.rased.intake.domain.PaymentParty;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,6 +20,8 @@ public interface PaymentStore {
 
     /** The stored payment with this id, accounts masked. */
     Optional<PaymentDetails> findDetails(UUID paymentId);
+
+    List<KnownParty> partiesSeenSince(Instant since);
 
     /** The payment stored under this key: its id and body hash. */
     Optional<StoredPayment> findByKey(String idempotencyKey);

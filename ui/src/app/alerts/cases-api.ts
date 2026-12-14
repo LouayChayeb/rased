@@ -52,7 +52,13 @@ export interface PartyDetail {
 export interface CaseDetail {
   readonly caseId: string;
   readonly paymentId: string;
-  readonly decisionId: string;
+  readonly decisionId: string | null;
+  /** Set when the case comes from re-screening after a list update (US-03). */
+  readonly listMatch: {
+    readonly listVersion: string;
+    readonly entryRef: string;
+    readonly party: 'DEBTOR' | 'CREDITOR';
+  } | null;
   readonly status: string;
   readonly riskScore: string;
   readonly holdReasons: readonly string[];

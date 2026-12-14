@@ -52,6 +52,7 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `AUDIT_VERIFY_CRON` | `0 30 2 * * *` | no | Nightly audit chain check, 02:30 UTC |
 | `AUDIT_VERIFY_ENABLED` | `true` | no | `false` turns the nightly check off (tests) |
 | `CASES_HIGH_RISK_THRESHOLD` | `0.85` | no | A clear at or above this risk needs a second person's approval (US-15). Escalations always do |
+| `RESCREEN_WINDOW` | `90d` | no | After a list update, counterparties seen in this window are re-screened against the new names (US-03) |
 | `RETENTION_CLOSED_CASE_DAYS` | `90` | no | ADR-0005 |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://otel-collector:4317` | no | |
 | `TZ` | `UTC` | no | All containers in UTC |

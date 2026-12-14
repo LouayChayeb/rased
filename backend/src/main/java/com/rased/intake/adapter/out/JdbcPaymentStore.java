@@ -1,5 +1,6 @@
 package com.rased.intake.adapter.out;
 
+import com.rased.intake.api.KnownParty;
 import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.domain.AccountMask;
 import com.rased.intake.domain.Payment;
@@ -8,6 +9,8 @@ import com.rased.intake.port.PaymentStore;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -109,6 +112,29 @@ class JdbcPaymentStore implements PaymentStore {
                 rs.getString(prefix + "country"),
                 Optional.ofNullable(rs.getObject(prefix + "birth_year", Integer.class)),
                 Optional.ofNullable(rs.getString(prefix + "nationality")));
+    }
+
+    @Override
+    public List<KnownParty> partiesSeenSince(Instant since) {
+        // Both sides of every payment, then one row per distinct party: its latest payment.
+        return jdbc.sql("select distinct on (name, birth_year, nationality)"
+                        + " name, birth_year, nationality, payment_id, role, received_at from ("
+                        + "  select debtor_name as name, debtor_birth_year as birth_year,"
+                        + "   debtor_nationality as nationality, id as payment_id, 'DEBTOR' as role, received_at"
+                        + "  from payment where received_at >= ?"
+                        + "  union all"
+                        + "  select creditor_name, creditor_birth_year, creditor_nationality, id, 'CREDITOR', received_at"
+                        + "  from payment where received_at >= ?) parties"
+                        + " order by name, birth_year, nationality, received_at desc")
+                .params(Timestamp.from(since), Timestamp.from(since))
+                .query((rs, row) -> new KnownParty(
+                        rs.getString("name"),
+                        Optional.ofNullable(rs.getObject("birth_year", Integer.class)),
+                        Optional.ofNullable(rs.getString("nationality")),
+                        rs.getObject("payment_id", UUID.class),
+                        rs.getString("role"),
+                        rs.getTimestamp("received_at").toInstant()))
+                .list();
     }
 
     /** Payments stored before V10 have no encrypted number; a broken one is reported, not shown. */

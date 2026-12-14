@@ -20,6 +20,17 @@
     <dd>{{ c.openedAt | date: 'medium' : 'UTC' }} UTC</dd>
   </dl>
 
+  @if (c.listMatch; as m) {
+    <section class="list-match" aria-labelledby="list-match-title">
+      <h2 id="list-match-title" i18n="@@case.listMatchTitle">Found by a list update</h2>
+      <p i18n="@@case.listMatchText">
+        The {{ m.party === 'DEBTOR' ? payerLabel : payeeLabel }} of this payment matches a name that
+        list version {{ m.listVersion }} added (entry {{ m.entryRef }}). The payment itself was
+        already screened; this case asks whether the relationship needs action.
+      </p>
+    </section>
+  }
+
   <section aria-labelledby="payment-title">
     <h2 id="payment-title" i18n="@@case.payment">Payment</h2>
     @if (c.payment; as p) {

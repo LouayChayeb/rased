@@ -30,11 +30,20 @@ class JdbcCaseStore implements CaseStore {
 
     @Override
     public boolean saveIfNew(ReviewCase c) {
-        return jdbc.sql("insert into review_case (id, decision_id, payment_id, status, risk_score, hold_reasons,"
-                                + " opened_at) values (?, ?, ?, ?, ?, ?, ?) on conflict (decision_id) do nothing")
+        // Either unique key (decision, or payment + list entry) makes a repeated event a no-op.
+        return jdbc.sql("insert into review_case (id, decision_id, list_version, list_entry_ref, list_party,"
+                                + " payment_id, status, risk_score, hold_reasons, opened_at)"
+                                + " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict do nothing")
                         .params(
                                 c.id(),
-                                c.decisionId(),
+                                c.decisionId().orElse(null),
+                                c.listMatch()
+                                        .map(ReviewCase.ListMatch::listVersion)
+                                        .orElse(null),
+                                c.listMatch()
+                                        .map(ReviewCase.ListMatch::entryRef)
+                                        .orElse(null),
+                                c.listMatch().map(ReviewCase.ListMatch::party).orElse(null),
                                 c.paymentId(),
                                 c.status().name(),
                                 c.riskScore(),
@@ -159,13 +168,18 @@ class JdbcCaseStore implements CaseStore {
         Array reasons = rs.getArray("hold_reasons");
         return new ReviewCase(
                 rs.getObject("id", UUID.class),
-                rs.getObject("decision_id", UUID.class),
+                Optional.ofNullable(rs.getObject("decision_id", UUID.class)),
+                listMatch(rs.getString("list_version"), rs.getString("list_entry_ref"), rs.getString("list_party")),
                 rs.getObject("payment_id", UUID.class),
                 CaseStatus.valueOf(rs.getString("status")),
                 rs.getBigDecimal("risk_score"),
                 Arrays.asList((String[]) reasons.getArray()),
                 rs.getTimestamp("opened_at").toInstant(),
                 rs.getInt("version"));
+    }
+
+    private static Optional<ReviewCase.ListMatch> listMatch(String version, String entryRef, String party) {
+        return version == null ? Optional.empty() : Optional.of(new ReviewCase.ListMatch(version, entryRef, party));
     }
 
     private static Approval toApproval(ResultSet rs, int row) throws SQLException {
