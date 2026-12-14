@@ -27,6 +27,8 @@ Being honest about limits is part of quality. This content goes into the README'
 - **The anomaly model may be disabled** if it doesn't beat the plain rules; that is reported, not hidden (ADR-0011).
 - **Until week 3 the payment API has no authentication** (FR-SEC-03 comes with Keycloak). Only run it locally.
 - **Accounts are stored masked only for now** (first and last four characters). The full number, encrypted, for the case screen comes with US-17. Payments received before that will show masked accounts on the case screen.
+- **The audit chain can't yet detect its last entries being deleted**, or the whole chain being rewritten by a database superuser. Edits and deletions in the middle are caught. The fix (ADR-0009 hardening: keep the latest hash outside the database) is not built yet; the verifier already returns `lastHash` for it.
+- **The audit verify endpoint has no login yet**; it becomes admin-only with Keycloak in week 3.
 - **Arabic transliteration is imperfect** for unvowelled names; the phonetic matcher and variant table reduce but don't remove misses.
 
 ## Hosting

@@ -12,6 +12,8 @@ rased:
     urls:
       OFAC_SDN: http://localhost:1/not-used
       UN_CONSOLIDATED: http://localhost:1/not-used
+  audit:
+    verify-enabled: false
   outbox:
     relay-enabled: false
   screening:

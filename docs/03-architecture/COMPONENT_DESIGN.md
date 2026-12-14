@@ -154,9 +154,13 @@ The assistant has **read-only** access: it depends on `CasesApi` query methods o
 
 | Class | Kind | Job |
 |---|---|---|
-| `AuditLog` | application | `append(entry)`: computes `hash = SHA-256(prevHash ‖ canonicalJson(entry))` under a lock |
-| `AuditEventListener` | adapter/in | Listens to all domain events and appends |
-| `ChainVerifier` | application | Walks the chain, recomputes hashes, reports first broken entry; nightly job |
+| `AuditEntry` | domain | One link: `hash = SHA-256(canonicalForm)`, and the canonical form starts with the previous hash (DATA_MODEL "Audit chain") |
+| `ChainCheck` | domain | Checks entries in order; first problem is `CONTENT_CHANGED`, `LINK_BROKEN` or `GAP` |
+| `AuditLog` | application | Turns events into entries (ids, outcome, versions, scores; no names) |
+| `JdbcAuditStore` | adapter/out | `append`: takes the advisory lock, reads the last entry, inserts the next |
+| `DecisionAuditListener` | adapter/in | `@ApplicationModuleListener` for `DecisionMade`: runs after the decision commits, in its own transaction; Spring Modulith re-sends the event if it fails |
+| `ChainVerifier` | application | Walks the chain in pages of 1,000, recomputes hashes, reports the first broken entry |
+| `AuditVerifyController`, `NightlyChainCheck` | adapter/in | `POST /api/v1/audit/verify`; nightly run (`AUDIT_VERIFY_CRON`) that sets gauge `rased.audit.chain.valid` |
 | `ReplayCommand` | adapter/in | CLI (`rased replay --decision <id>`) and admin endpoint |
 | `ReplayService` | application | Loads stored inputs + versions, calls `DecisionEngine` with historical list index and rule file, compares |
 

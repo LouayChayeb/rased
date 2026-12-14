@@ -29,6 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
 
 class ScreeningServiceTest {
 
@@ -41,6 +42,7 @@ class ScreeningServiceTest {
     private final FakeSearch search = new FakeSearch();
     private final FakeStore store = new FakeStore();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    private final List<Object> events = new ArrayList<>();
     private final ScreeningService service = new ScreeningService(
             () -> List.copyOf(published),
             search,
@@ -53,7 +55,9 @@ class ScreeningServiceTest {
                     0.05)),
             store,
             Clock.fixed(NOW, ZoneOffset.UTC),
-            meters);
+            meters,
+            TransactionOperations.withoutTransaction(),
+            events::add);
 
     private static ScreeningRequest request(String debtor, String creditor) {
         return new ScreeningRequest(UUID.randomUUID(), PartyToScreen.named(debtor), PartyToScreen.named(creditor));
@@ -88,6 +92,7 @@ class ScreeningServiceTest {
         ScreeningResult second = service.screen(request);
 
         assertThat(second).isEqualTo(first);
+        assertThat(events).as("one event per decision").hasSize(1);
         assertThat(search.calls).isEqualTo(2); // two parties, searched once
         assertThat(meters.counter("rased.screening.decisions", "outcome", "HOLD")
                         .count())
