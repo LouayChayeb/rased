@@ -1,5 +1,13 @@
+<header class="topbar">
+  <span class="brand" i18n="@@app.title">Rased</span>
+  @if (currentUser.user(); as user) {
+    <span class="who">
+      <span class="name">{{ user.name }}</span>
+      <span class="roles">{{ user.roles.join(', ') }}</span>
+    </span>
+    <button type="button" (click)="currentUser.logout()" i18n="@@app.logout">Log out</button>
+  }
+</header>
 <main class="shell">
-  <h1 i18n="@@app.title">Rased</h1>
-  <p i18n="@@app.subtitle">Real-time payment screening. Week 0 skeleton: no features yet.</p>
   <router-outlet />
 </main>
