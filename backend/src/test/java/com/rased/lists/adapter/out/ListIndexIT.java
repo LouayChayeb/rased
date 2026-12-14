@@ -100,7 +100,10 @@ class ListIndexIT {
 
         var result = refreshService.refresh(ListSource.OFAC_SDN);
 
-        assertThat(result).isInstanceOf(RefreshResult.Created.class);
+        // ITs share one database and Elasticsearch (Spring reuses the test context), and other ITs
+        // publish the same sample file. Whichever runs first creates the version; the rest find
+        // it unchanged. Either way the sample must now be indexed and current.
+        assertThat(result).isInstanceOfAny(RefreshResult.Created.class, RefreshResult.Unchanged.class);
         String alias = ElasticsearchListIndex.currentAlias(ListSource.OFAC_SDN);
         assertThat(client.count(c -> c.index(alias)).count()).isEqualTo(3);
         var hits = client.search(
