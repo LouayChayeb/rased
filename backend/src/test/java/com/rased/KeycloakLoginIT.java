@@ -153,7 +153,9 @@ class KeycloakLoginIT {
         HttpResponse<String> response = tokenResponse(Map.of(
                 "grant_type", "password", "client_id", "it-password", "username", "analyst1", "password", "wrong"));
 
-        assertThat(response.statusCode()).isEqualTo(401);
+        // OAuth2 answers a wrong password with 400 invalid_grant (RFC 6749, section 5.2).
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("invalid_grant").doesNotContain("access_token");
     }
 
     private String userToken(String username) throws IOException, InterruptedException {
