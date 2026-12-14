@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+alert_email       = "you@example.com"
+budget_start_date = "2027-06-01T00:00:00Z"
+# location        = "francecentral"
+# backend_image   = "ghcr.io/<owner>/rased-backend:<tag>"
+# ui_image        = "ghcr.io/<owner>/rased-ui:<tag>"

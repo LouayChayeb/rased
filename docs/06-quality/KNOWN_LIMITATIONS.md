@@ -38,6 +38,8 @@ Being honest about limits is part of quality. This content goes into the README'
 
 ## Hosting
 - **The live demo may not be hosted.** If Azure for Students credit isn't available, the project ships a 2-minute video, `docker compose up` instructions, and validated Terraform. Any Azure deployment is temporary and destroyed after recording (ADR-0012).
+- **The Azure demo has no Kafka** (payments come in through the REST API only) and Elasticsearch keeps its index on the container's own disk, so a restart re-indexes the lists. Fine for a one-day demo, not for a bank.
+- **Terraform's lock file isn't committed** (providers are pinned to exact versions instead), and its state is a local file. Both are enough for a demo that is created and destroyed the same day.
 - Single-region, no high availability, no disaster recovery beyond one tested restore.
 
 ## Data sources
