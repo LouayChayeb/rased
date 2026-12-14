@@ -14,7 +14,11 @@
       </li>
     }
     @if (currentUser.hasRole('admin')) {
-      <li i18n="@@home.admin">Administration: sanctions list versions and the audit check.</li>
+      <li>
+        <a routerLink="/admin" i18n="@@home.admin"
+          >Administration: sanctions list versions and the audit check.</a
+        >
+      </li>
     }
   </ul>
   @if (user.roles.length === 0) {

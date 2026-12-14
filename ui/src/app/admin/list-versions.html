@@ -1,0 +1,81 @@
+<h1 i18n="@@admin.title">Administration</h1>
+
+<section aria-labelledby="lists-title">
+  <h2 id="lists-title" i18n="@@admin.listsTitle">Sanctions list versions</h2>
+  @if (versions.isLoading() && !versions.hasValue()) {
+    <p i18n="@@admin.loading">Loading list versions…</p>
+  } @else if (forbidden()) {
+    <p role="alert" class="error" i18n="@@admin.forbidden">
+      Only administrators can see this page.
+    </p>
+  } @else if (versions.error()) {
+    <p role="alert" class="error" i18n="@@admin.error">
+      The list versions could not be loaded. Try again in a moment.
+    </p>
+  } @else if ((versions.value() ?? []).length === 0) {
+    <p i18n="@@admin.empty">No list has been downloaded yet.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@admin.version">Version</th>
+          <th scope="col" i18n="@@admin.downloaded">Downloaded</th>
+          <th scope="col" i18n="@@admin.entries">Entries</th>
+          <th scope="col" i18n="@@admin.added">Added</th>
+          <th scope="col" i18n="@@admin.removed">Removed</th>
+          <th scope="col" i18n="@@admin.checksum">Checksum (SHA-256)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (v of versions.value() ?? []; track v.versionId) {
+          <tr [class.current]="v.current">
+            <td>
+              {{ v.versionId }}
+              @if (v.current) {
+                <strong class="badge" i18n="@@admin.inUse">in use</strong>
+              }
+            </td>
+            <td>{{ v.downloadedAt | date: 'medium' : 'UTC' }} UTC</td>
+            <td class="num">{{ v.entryCount }}</td>
+            <td class="num">+{{ v.added }}</td>
+            <td class="num">−{{ v.removed }}</td>
+            <td>
+              <code [title]="v.checksumSha256">{{ v.checksumSha256.slice(0, 12) }}…</code>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+@if (!forbidden()) {
+  <section aria-labelledby="audit-title">
+    <h2 id="audit-title" i18n="@@admin.auditTitle">Audit log</h2>
+    <p i18n="@@admin.auditHelp">
+      Every decision and action is chained by hashes. The check re-computes the whole chain and
+      reports the first entry that was changed or removed. It also runs every night.
+    </p>
+    <button type="button" [disabled]="checking()" (click)="verify()" i18n="@@admin.verify">
+      Check the audit chain now
+    </button>
+    @if (checking()) {
+      <p role="status" i18n="@@admin.checking">Checking…</p>
+    }
+    @if (check(); as r) {
+      @if (r.valid) {
+        <p role="status" class="ok" i18n="@@admin.chainOk">
+          Intact: {{ r.checked }} entries checked, none changed.
+        </p>
+      } @else {
+        <p role="alert" class="error" i18n="@@admin.chainBroken">
+          Broken at entry {{ r.firstBrokenSeq }} ({{ r.problem }}), after {{ r.checked }} good
+          entries.
+        </p>
+      }
+    }
+    @if (checkError(); as e) {
+      <p role="alert" class="error">{{ e }}</p>
+    }
+  </section>
+}
