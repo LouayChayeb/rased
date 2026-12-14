@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import org.springframework.stereotype.Component;
 
 /**
  * Candidate search in the list indices built by the {@code lists} module (ADR-0007). A list entry
@@ -35,7 +34,6 @@ import org.springframework.stereotype.Component;
  * <p>The net is wide on purpose; {@code MatchScorer} decides what is a hit. Connector markers
  * (BIN, AL...) are left out of the query, because they would match half the list.
  */
-@Component
 class ElasticsearchCandidateSearch implements CandidateSearch {
 
     private static final List<String> FIELDS =
