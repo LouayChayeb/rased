@@ -78,6 +78,11 @@ rased:
     breaker-failure-rate: 50
     breaker-open-for: 10s
 
+  cases:
+    # Clearing a case at or above this risk needs a second person's approval (four-eyes,
+    # FR-CAS-04); escalations always do.
+    high-risk-threshold: ${CASES_HIGH_RISK_THRESHOLD:0.85}
+
 server:
   shutdown: graceful
 

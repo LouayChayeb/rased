@@ -28,6 +28,7 @@ Being honest about limits is part of quality. This content goes into the README'
 - **Accounts are stored masked only for now** (first and last four characters). The full number, encrypted, for the case screen comes with US-17. Payments received before that will show masked accounts on the case screen.
 - **The audit chain can't yet detect its last entries being deleted**, or the whole chain being rewritten by a database superuser. Edits and deletions in the middle are caught. The fix (ADR-0009 hardening: keep the latest hash outside the database) is not built yet; the verifier already returns `lastHash` for it.
 - **Payment channels are allowed by a role (`channel`), not an OAuth2 scope** (`payments:write` was the plan). Same protection, simpler realm file; see SECURITY_DESIGN.
+- **The four-eyes risk threshold is a setting (`CASES_HIGH_RISK_THRESHOLD`), not part of the versioned threshold file.** It decides who must approve an analyst's action, not the screening decision itself, so replay is not affected. Every action and approval is in the audit log with who did it.
 - **Keycloak runs in dev mode locally** (file database, plain HTTP on 127.0.0.1). The Azure demo uses Entra ID instead.
 - **Arabic transliteration is imperfect** for unvowelled names; the phonetic matcher and variant table reduce but don't remove misses.
 

@@ -86,9 +86,9 @@ As built (US-06):
 |---|---|---|
 | `GET /api/v1/cases?status=OPEN&page=0&size=50` | analyst, supervisor | Ranked alert queue, always highest risk first (then oldest). `status` may repeat; without it: `OPEN` and `IN_REVIEW`. `size` 1–200. Answer: `{ "items": [{ "caseId", "paymentId", "status", "riskScore", "holdReasons", "openedAt" }], "page", "size", "total" }` |
 | `GET /api/v1/cases/{caseId}` | analyst, supervisor | Full detail: payment (unmasked accounts), names in original + Latin, evidence, rule hits, anomaly reasons, versions, history |
-| `POST /api/v1/cases/{caseId}/actions` | analyst, supervisor | `{ "action": "CLEAR" \| "ESCALATE", "comment": "..." }` → `200` with new status (`CLEARED` or `PENDING_APPROVAL`) |
-| `GET /api/v1/approvals?status=PENDING` | supervisor | Approval queue |
-| `POST /api/v1/approvals/{approvalId}` | supervisor | `{ "result": "APPROVE" \| "REJECT", "comment": "..." }`. `403 /problems/four-eyes-violation` if checker = maker |
+| `POST /api/v1/cases/{caseId}/actions` | analyst, supervisor | `{ "action": "CLEAR" \| "ESCALATE", "comment": "..." }` → `200` `{ "caseId", "status", "approvalId" }`. A low-risk clear gives `CLEARED`; an escalate, or a clear with risk at or above `CASES_HIGH_RISK_THRESHOLD` (0.85), gives `PENDING_APPROVAL` and an `approvalId`. The actor is taken from the token. `400 comment-required`, `409 invalid-transition`, `409 concurrent-change` |
+| `GET /api/v1/approvals` | supervisor | Pending approvals, oldest first: `[{ "approvalId", "caseId", "paymentId", "proposed", "maker", "makerComment", "riskScore", "holdReasons", "requestedAt" }]` |
+| `POST /api/v1/approvals/{approvalId}` | supervisor | `{ "result": "APPROVE" \| "REJECT", "comment": "..." }`. `200` with the case's new status. `403 /problems/four-eyes-violation` if checker = maker; `409 invalid-transition` if already decided |
 | `PUT /api/v1/cases/{caseId}/report-draft` | analyst | Save edited report draft |
 | `GET /api/v1/cases/export/labels` | admin | Export analyst decisions as labelled pairs (FR-CAS-06) |
 

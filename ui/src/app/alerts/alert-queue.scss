@@ -35,3 +35,33 @@ tr.selected {
 .error {
   color: #a40e26;
 }
+
+.ok {
+  color: #1a7f37;
+}
+
+.decide {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.decide h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+textarea {
+  font: inherit;
+  padding: 0.4rem;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: #57606a;
+}

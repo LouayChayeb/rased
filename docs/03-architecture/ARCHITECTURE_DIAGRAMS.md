@@ -92,7 +92,7 @@ flowchart LR
   end
   subgraph cases
     CSV[CaseService]
-    FE[FourEyesPolicy]
+    FE[Approval four-eyes]
     CC[CaseController]
   end
   subgraph assistant

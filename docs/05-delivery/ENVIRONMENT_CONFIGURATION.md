@@ -50,6 +50,7 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `SCREENING_SEARCH_TIMEOUT` | `100ms` | no | Longest wait for one candidate search; slower means Hold (US-11). Tests use 3 s |
 | `AUDIT_VERIFY_CRON` | `0 30 2 * * *` | no | Nightly audit chain check, 02:30 UTC |
 | `AUDIT_VERIFY_ENABLED` | `true` | no | `false` turns the nightly check off (tests) |
+| `CASES_HIGH_RISK_THRESHOLD` | `0.85` | no | A clear at or above this risk needs a second person's approval (US-15). Escalations always do |
 | `RETENTION_CLOSED_CASE_DAYS` | `90` | no | ADR-0005 |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://otel-collector:4317` | no | |
 | `TZ` | `UTC` | no | All containers in UTC |
@@ -59,7 +60,7 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | File | Contents | Version recorded in |
 |---|---|---|
 | `rules/rules-vN.yaml` | Velocity limits, structuring threshold and window, high-risk country list | `screening_decision.rule_version` |
-| `backend/src/main/resources/screening/thresholds.yaml` | Match threshold, matcher weights, high-risk threshold for four-eyes | `rule_version` (same bundle, recommendation) |
+| `backend/src/main/resources/screening/thresholds.yaml` | Match threshold, matcher weights | `rule_version` (same bundle, recommendation) |
 | `ml/models/anomaly-x.y.z/` | Model file + metadata | `model_version` |
 | `corpus/` | RAG documents | `rag_document.version_checksum` |
 | `eval/rag/golden.jsonl` | 50 golden questions | Eval results |

@@ -24,7 +24,7 @@ Goal: **only the right people see and decide**, nothing secret lives in Git, and
 - **No session, no cookie:** each API call carries its token, so CSRF protection is off (CSRF relies on cookies the browser sends by itself).
 - **401 / 403** are problem details that say what is missing, never why a token failed in detail.
 - **Local realm:** `infra/keycloak/rased-realm.json` (roles, clients, test users); secrets from `.env`. See [infra/keycloak/README.md](../../infra/keycloak/README.md).
-- **Four-eyes rule:** `FourEyesPolicy.approve(approver)` throws if `approver == maker`. The UI hides the button, but the **domain** is the real guard, and the `approval` table has `CHECK (maker <> checker)`.
+- **Four-eyes rule:** `Approval.decide(checker, ...)` throws `FourEyesViolationException` if the checker is the maker. Both names come from the signed token, never from the request body. The UI hides the buttons on your own proposals, but the **domain** is the real guard, and the `approval` table has `CHECK (checker <> maker)`. Analyst comments are stored in `case_action` and `approval`; the audit log holds only their SHA-256 hash, so free text doesn't spread into the chain.
 - **Least privilege in the database:** separate roles: migration role (DDL), app role (DML, no `UPDATE/DELETE` on `audit_entry`), read-only role for reporting (recommendation).
 
 ## Secrets

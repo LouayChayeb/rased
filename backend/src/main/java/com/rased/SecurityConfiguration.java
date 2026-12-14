@@ -44,6 +44,13 @@ class SecurityConfiguration {
                         // Analyst screens (FR-CAS).
                         .requestMatchers(HttpMethod.GET, "/api/v1/cases")
                         .hasAnyRole(ANALYST, SUPERVISOR)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/cases/*/actions")
+                        .hasAnyRole(ANALYST, SUPERVISOR)
+                        // Four-eyes approvals: supervisors only (FR-CAS-04).
+                        .requestMatchers(HttpMethod.GET, "/api/v1/approvals")
+                        .hasRole(SUPERVISOR)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/approvals/*")
+                        .hasRole(SUPERVISOR)
                         // Admin screens (separation of duties: admins don't see cases).
                         .requestMatchers(HttpMethod.GET, "/api/v1/lists/versions")
                         .hasRole(ADMIN)

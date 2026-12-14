@@ -7,7 +7,11 @@
       </li>
     }
     @if (currentUser.hasRole('supervisor')) {
-      <li i18n="@@home.approvals">Approvals: risky decisions waiting for a second person.</li>
+      <li>
+        <a routerLink="/approvals" i18n="@@home.approvals"
+          >Approvals: risky decisions waiting for a second person.</a
+        >
+      </li>
     }
     @if (currentUser.hasRole('admin')) {
       <li i18n="@@home.admin">Administration: sanctions list versions and the audit check.</li>
