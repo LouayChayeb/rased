@@ -157,13 +157,13 @@ erDiagram
     bigint seq PK
     text event_type
     text actor
-    jsonb payload
+    json payload
     text list_version
     text rule_version
     text model_version
     timestamptz at
-    text prev_hash
-    text hash
+    char64 prev_hash
+    char64 hash UK
   }
   OUTBOX_EVENT {
     uuid id PK
@@ -213,7 +213,8 @@ erDiagram
 | `case` | `UNIQUE (decision_id)` | One case per Hold | FR-CAS-01 |
 | `approval` | `CHECK (maker <> checker)` | Four-eyes backed by the database too (the domain is the primary check) | FR-CAS-04 |
 | `list_version`, `list_version_file`, `list_entry`, `list_alias` | Trigger refuses `UPDATE`/`DELETE` (and `TRUNCATE`); the changeable "current" pointer lives in `list_current` | Versions immutable | FR-LST-02 |
-| `audit_entry` | App role has `INSERT, SELECT` only; trigger refuses `UPDATE`/`DELETE` | Append-only | FR-AUD-01 |
+| `audit_entry` | App role has `INSERT, SELECT` only; trigger refuses `UPDATE`/`DELETE`/`TRUNCATE` even for the owner; `seq` has no gaps; `hash = SHA-256(canonical form)` (see below) | Append-only | FR-AUD-01 |
+| `event_publication` | Spring Modulith keeps each `DecisionMade` event here, in the decision's transaction, until the audit listener has written it; unfinished ones are re-sent on restart | Completed rows can be cleaned up | FR-AUD-01 |
 | `list_version` | `UNIQUE (source, sequence)`; the app compares the new checksum with the latest version's | Unchanged file doesn't create a version (a file that changes back to an older content is a new version) | FR-LST-02 |
 
 ## Personal data map (summary)
@@ -222,12 +223,31 @@ A full `docs/data-map.md` is required (NFR-PRIV-03). Summary:
 
 | Data | Where | Protection |
 |---|---|---|
-| Names (fake) | `payment`, `decision_evidence.matched_tokens`, `audit_entry.payload` | Fake only; not in logs |
+| Names (fake) | `payment`, `decision_evidence.matched_tokens` (never in `audit_entry.payload`, which holds ids, outcome, versions and scores only) | Fake only; not in logs |
 | Account numbers (fake) | `payment.*_account_masked` only, for now; the encrypted full number (`*_account_enc`) comes with US-17 | Masked everywhere except case detail; never logged |
 | Analyst identities | `case_action`, `approval`, `audit_entry` | Needed for accountability |
 | Assistant prompts | `assistant_interaction` | Only needed fields sent to the LLM; account numbers masked |
 
 Encryption of the full account number at column level is a recommendation (pgcrypto or application-side), since data is fake but the design should be realistic.
+
+
+## Audit chain: what is hashed
+
+Each `audit_entry.hash` is the SHA-256 (as 64 hex characters) of its **canonical form**: these values joined by a newline, in this order:
+
+`prev_hash`, `seq`, `event_type`, `actor`, `at` (ISO-8601 UTC, microseconds), `list_version`, `rule_version`, `model_version`, `payload` (the JSON text exactly as stored).
+
+Text values have `\` written as `\\` and newlines as `\n`, so one value can't pass for two. The first entry's `prev_hash` is 64 zeros. Code: `AuditEntry.canonicalForm()`.
+
+The verifier (`POST /api/v1/audit/verify`, and nightly) reports the first broken entry and why:
+
+| Problem | Meaning |
+|---|---|
+| `CONTENT_CHANGED` | The stored hash doesn't match the entry's values: a value was edited |
+| `LINK_BROKEN` | The entry's `prev_hash` isn't the previous entry's hash: an entry was edited and re-hashed, or replaced |
+| `GAP` | A `seq` number is missing: an entry was deleted |
+
+Limit: deleting the **last** entries, or rewriting the whole chain, leaves a chain that still checks out. The answer is the ADR-0009 hardening: keep the latest hash (`lastHash` in the verifier answer) somewhere outside the database. Not built yet (KNOWN_LIMITATIONS).
 
 ## Retention
 

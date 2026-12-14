@@ -98,6 +98,12 @@
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-core</artifactId>
     </dependency>
+    <dependency>
+      <!-- Stores published application events in PostgreSQL until every listener has handled
+           them, so a decision is never left out of the audit log (ADR-0009). -->
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-starter-jdbc</artifactId>
+    </dependency>
 
     <!-- ICU4J: Unicode normalisation and Arabic-to-Latin transliteration (FR-SCR-01). -->
     <dependency>

@@ -2,6 +2,7 @@ package com.rased.screening.application;
 
 import com.rased.lists.api.ListsApi;
 import com.rased.lists.api.PublishedListVersion;
+import com.rased.screening.api.DecisionMade;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
@@ -19,6 +20,7 @@ import com.rased.screening.port.DecisionStore;
 import com.rased.shared.name.NameNormalizer;
 import com.rased.shared.name.NormalizedName;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -29,7 +31,9 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Screens one payment (US-10): current list versions → candidates per party → scores → decision →
@@ -54,6 +58,8 @@ public class ScreeningService implements ScreeningApi {
     private final DecisionStore store;
     private final Clock clock;
     private final MeterRegistry meters;
+    private final TransactionOperations tx;
+    private final ApplicationEventPublisher events;
     private final NameNormalizer normalizer = new NameNormalizer();
 
     public ScreeningService(
@@ -62,13 +68,17 @@ public class ScreeningService implements ScreeningApi {
             MatchScorer scorer,
             DecisionStore store,
             Clock clock,
-            MeterRegistry meters) {
+            MeterRegistry meters,
+            TransactionOperations tx,
+            ApplicationEventPublisher events) {
         this.lists = lists;
         this.search = search;
         this.scorer = scorer;
         this.store = store;
         this.clock = clock;
         this.meters = meters;
+        this.tx = tx;
+        this.events = events;
     }
 
     /**
@@ -85,7 +95,17 @@ public class ScreeningService implements ScreeningApi {
         Decision decision = decide(request);
         // PostgreSQL keeps microseconds; truncating here keeps the stored and returned time equal.
         Instant decidedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        if (store.save(UUID.randomUUID(), request.paymentId(), decision, decidedAt)) {
+        UUID decisionId = UUID.randomUUID();
+        // The decision and its event are saved in one transaction: Spring Modulith stores the event
+        // with the decision, so the audit log gets every decision even if the app stops right after.
+        Boolean saved = tx.execute(status -> {
+            boolean stored = store.save(decisionId, request.paymentId(), decision, decidedAt);
+            if (stored) {
+                events.publishEvent(event(decisionId, request.paymentId(), decision, decidedAt));
+            }
+            return stored;
+        });
+        if (Boolean.TRUE.equals(saved)) {
             meters.counter(
                             "rased.screening.decisions",
                             "outcome",
@@ -141,6 +161,31 @@ public class ScreeningService implements ScreeningApi {
                 used.stream().map(PublishedListVersion::id).toList(),
                 scorer.rules().version(),
                 Versions.NO_MODEL);
+    }
+
+    static DecisionMade event(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
+        List<String> reasons = switch (decision) {
+            case Decision.Pass p -> List.of();
+            case Decision.Hold h -> h.reasons().stream().map(Enum::name).toList();
+        };
+        return new DecisionMade(
+                decisionId,
+                paymentId,
+                outcome(decision).name(),
+                reasons,
+                decision.riskScore().setScale(4, RoundingMode.HALF_UP).toPlainString(),
+                decision.versions().lists().stream().map(Object::toString).toList(),
+                decision.versions().rules(),
+                decision.versions().model(),
+                decidedAt,
+                decision.evidence().nameHits().stream()
+                        .map(h -> new DecisionMade.EvidenceItem(
+                                h.party().name(),
+                                h.hit().listVersion().toString(),
+                                h.hit().entryRef(),
+                                h.hit().finalScore().toPlainString(),
+                                h.hit().hit()))
+                        .toList());
     }
 
     private static ScreeningResult.Outcome outcome(Decision decision) {

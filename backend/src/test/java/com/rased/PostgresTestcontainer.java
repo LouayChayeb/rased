@@ -18,6 +18,8 @@ public class PostgresTestcontainer {
     PostgreSQLContainer postgres() {
         // Same image as docker-compose.yml, so tests run on what we run locally.
         return new PostgreSQLContainer(
-                DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"));
+                        DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"))
+                // The app role, so migrations grant it the same rights as in docker-compose.
+                .withInitScript("testcontainers/postgres-roles.sql");
     }
 }

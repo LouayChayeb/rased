@@ -13,6 +13,10 @@ spring:
     user: ${DB_USER_MIGRATE:rased_migrate}
     password: ${DB_PASSWORD_MIGRATE:}
     locations: classpath:db/migration
+  modulith:
+    events:
+      # Events not yet handled by every listener (app stopped meanwhile) are sent again on start.
+      republish-outstanding-events-on-restart: true
   jackson:
     time-zone: UTC
     deserialization:
@@ -48,6 +52,10 @@ rased:
     read-timeout: 120s
     max-file-bytes: 104857600 # 100 MB
 
+  audit:
+    # Nightly check of the whole hash chain (FR-AUD-02), 02:30 UTC.
+    verify-cron: ${AUDIT_VERIFY_CRON:0 30 2 * * *}
+    verify-enabled: ${AUDIT_VERIFY_ENABLED:true}
   outbox:
     # Publishes stored decisions to Kafka (ADR-0008). Off only in tests that don't use Kafka.
     relay-enabled: ${OUTBOX_RELAY_ENABLED:true}

@@ -8,7 +8,7 @@
 Someone could edit a past decision in the database and nobody would notice. A regulator asks for exact reproduction of a decision months later.
 
 ## Decision
-- **Append-only `audit_entry` table** with a **hash chain**: `hash = SHA-256(prev_hash ‖ canonical_json(entry))`. Each entry holds who, what, when (UTC), list/rule/model versions and evidence (with pseudonymous party IDs, ADR-0005).
+- **Append-only `audit_entry` table** with a **hash chain**: `hash = SHA-256(prev_hash ‖ canonical form of the entry)` (exact format in DATA_MODEL, "Audit chain: what is hashed"). Each entry holds who, what, when (UTC), list/rule/model versions and evidence (with pseudonymous party IDs, ADR-0005).
 - The app's database role has `INSERT` and `SELECT` only; a trigger refuses `UPDATE`/`DELETE`.
 - Appends are serialised (PostgreSQL advisory lock, recommendation) to keep one chain.
 - A **nightly verifier** (and on-demand endpoint) recomputes the chain and names the first broken entry.
