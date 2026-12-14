@@ -1,0 +1,17 @@
+# Secrets: never commit (docs/05-delivery/GIT_WORKFLOW.md)
+.env
+*.pem
+*.key
+
+# Build output
+backend/target/
+ui/dist/
+ui/.angular/
+ui/coverage/
+node_modules/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
