@@ -30,6 +30,7 @@
     <jqwik.version>1.10.2</jqwik.version>
     <commons-text.version>1.15.0</commons-text.version>
     <swagger-request-validator.version>3.0.0</swagger-request-validator.version>
+    <testcontainers-keycloak.version>4.4.1</testcontainers-keycloak.version>
     <resilience4j.version>2.4.0</resilience4j.version>
     <!-- The accuracy evaluation runs in its own CI job: ./mvnw test -Daccuracy -->
     <surefire.groups/>
@@ -83,6 +84,11 @@
       <!-- Kafka intake (payments.incoming) and decision events (screening.decisions), ADR-0008. -->
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-kafka</artifactId>
+    </dependency>
+    <dependency>
+      <!-- Checks the OpenID Connect access token on every API call (Keycloak locally), US-26. -->
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -179,6 +185,13 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <!-- Real Keycloak with our realm file, for KeycloakLoginIT. -->
+      <groupId>com.github.dasniko</groupId>
+      <artifactId>testcontainers-keycloak</artifactId>
+      <version>${testcontainers-keycloak.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-elasticsearch</artifactId>
       <scope>test</scope>
@@ -207,6 +220,19 @@
   </profiles>
 
   <build>
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+      </testResource>
+      <testResource>
+        <!-- The Keycloak realm file, so KeycloakLoginIT imports the same realm as docker compose. -->
+        <directory>../infra/keycloak</directory>
+        <targetPath>keycloak</targetPath>
+        <includes>
+          <include>rased-realm.json</include>
+        </includes>
+      </testResource>
+    </testResources>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

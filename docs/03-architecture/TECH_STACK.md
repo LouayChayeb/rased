@@ -80,7 +80,7 @@ All tools are free and open source, or free tiers used without a card. Versions 
 | Kafka (KRaft) | 512 MB |
 | PostgreSQL | 512 MB |
 | Redis | 128 MB |
-| Keycloak | 512 MB |
+| Keycloak | 768 MB |
 | Spring Boot app | 1 GB |
 | Anomaly service | 256 MB |
 | Ollama + small model | 4–6 GB |

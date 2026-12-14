@@ -18,8 +18,12 @@ Goal: **only the right people see and decide**, nothing secret lives in Git, and
 ## Identity and access
 
 - **Login:** OpenID Connect (OIDC), the standard login protocol. **Keycloak** locally; **Microsoft Entra ID** on Azure. Angular uses the Authorization Code flow with PKCE (recommendation); the backend validates JWTs (resource server).
-- **Roles:** `analyst`, `supervisor`, `admin` (table in [STAKEHOLDERS_AND_PERSONAS](../01-product/STAKEHOLDERS_AND_PERSONAS.md)). Checked on every endpoint with method security, and again in the domain for four-eyes.
-- **Payment channels:** OAuth2 client credentials with scope `payments:write` (recommendation).
+- **Roles:** `analyst`, `supervisor`, `admin` (table in [STAKEHOLDERS_AND_PERSONAS](../01-product/STAKEHOLDERS_AND_PERSONAS.md)). Checked on every endpoint by one rule table (`SecurityConfiguration`; anything not listed is refused), and again in the domain for four-eyes. Keycloak puts roles in `realm_access.roles`, Entra ID in `roles`; both are read (`TokenAuthorities`).
+- **Payment channels:** OAuth2 client credentials (client `rased-channel`). Access comes from the realm role `channel` in the token, not a `payments:write` scope: Keycloak only adds scopes through client scopes, and defining one in the realm file would replace its built-in ones.
+- **Token checks:** signature (keys from the issuer), expiry, issuer (`OIDC_ISSUER_URI`) and audience `rased-api` (`OIDC_AUDIENCE`). A token issued for another application is refused even when Keycloak signed it.
+- **No session, no cookie:** each API call carries its token, so CSRF protection is off (CSRF relies on cookies the browser sends by itself).
+- **401 / 403** are problem details that say what is missing, never why a token failed in detail.
+- **Local realm:** `infra/keycloak/rased-realm.json` (roles, clients, test users); secrets from `.env`. See [infra/keycloak/README.md](../../infra/keycloak/README.md).
 - **Four-eyes rule:** `FourEyesPolicy.approve(approver)` throws if `approver == maker`. The UI hides the button, but the **domain** is the real guard, and the `approval` table has `CHECK (maker <> checker)`.
 - **Least privilege in the database:** separate roles: migration role (DDL), app role (DML, no `UPDATE/DELETE` on `audit_entry`), read-only role for reporting (recommendation).
 

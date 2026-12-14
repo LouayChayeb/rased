@@ -1,0 +1,201 @@
+{
+  "realm": "rased",
+  "displayName": "Rased",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "roles": {
+    "realm": [
+      {
+        "name": "analyst",
+        "description": "Reviews alerts, clears or escalates (maker)"
+      },
+      {
+        "name": "supervisor",
+        "description": "Approves risky decisions (checker, never own)"
+      },
+      {
+        "name": "admin",
+        "description": "Lists, audit verifier, replay; no case content"
+      },
+      {
+        "name": "channel",
+        "description": "Payment channel: sends payments for screening"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "rased-ui",
+      "name": "Rased analyst UI",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience rased-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "rased-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "rased-channel",
+      "name": "Payment channel (demo)",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${RASED_CHANNEL_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience rased-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "rased-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "analyst1",
+      "enabled": true,
+      "firstName": "Amira",
+      "lastName": "Analyst",
+      "email": "analyst1@rased.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RASED_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "analyst"
+      ]
+    },
+    {
+      "username": "analyst2",
+      "enabled": true,
+      "firstName": "Karim",
+      "lastName": "Analyst",
+      "email": "analyst2@rased.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RASED_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "analyst"
+      ]
+    },
+    {
+      "username": "supervisor1",
+      "enabled": true,
+      "firstName": "Sonia",
+      "lastName": "Supervisor",
+      "email": "supervisor1@rased.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RASED_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "supervisor"
+      ]
+    },
+    {
+      "username": "supervisor2",
+      "enabled": true,
+      "firstName": "Hedi",
+      "lastName": "Supervisor",
+      "email": "supervisor2@rased.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RASED_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "supervisor"
+      ]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "firstName": "Ali",
+      "lastName": "Admin",
+      "email": "admin1@rased.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RASED_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin"
+      ]
+    },
+    {
+      "username": "service-account-rased-channel",
+      "enabled": true,
+      "serviceAccountClientId": "rased-channel",
+      "realmRoles": [
+        "channel"
+      ]
+    }
+  ]
+}

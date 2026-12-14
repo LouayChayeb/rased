@@ -6,7 +6,7 @@
 #
 # Profiles group services so only what you need runs (16 GB laptop budget,
 # docs/03-architecture/TECH_STACK.md):
-#   core    : PostgreSQL + pgvector, Elasticsearch, Kafka. Redis and Keycloak join in week 3.
+#   core    : PostgreSQL + pgvector, Elasticsearch, Kafka, Keycloak. Redis joins in week 3.
 #   ai      : Ollama (week 5)
 #   obs     : OpenTelemetry Collector, Prometheus, Grafana (week 6)
 #   quality : SonarQube Community Build, started on demand only
@@ -96,6 +96,36 @@ services:
       timeout: 10s
       retries: 30
 
+  keycloak:
+    profiles: [core]
+    # Login (OpenID Connect, SECURITY_DESIGN.md). Dev mode: built-in file database, plain
+    # HTTP, bound to 127.0.0.1 only. The realm (roles, clients, test users) is imported from
+    # infra/keycloak/rased-realm.json on first start; secrets come from .env.
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm", "--health-enabled=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set it in .env}
+      RASED_DEMO_PASSWORD: ${RASED_DEMO_PASSWORD:?set it in .env}
+      RASED_CHANNEL_SECRET: ${RASED_CHANNEL_SECRET:?set it in .env}
+      JAVA_OPTS_KC_HEAP: "-XX:MaxRAMPercentage=70"
+      TZ: UTC
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - ./infra/keycloak/rased-realm.json:/opt/keycloak/data/import/rased-realm.json:ro
+      - keycloakdata:/opt/keycloak/data/h2
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+    healthcheck:
+      # The image has no curl; bash can open a TCP connection itself. Health is on port 9000.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
   sonarqube:
     profiles: [quality]
     image: sonarqube:community
@@ -112,6 +142,7 @@ services:
           memory: 2g
 
 volumes:
+  keycloakdata:
   kafkadata:
   pgdata:
   esdata:

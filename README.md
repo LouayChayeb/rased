@@ -44,7 +44,14 @@ cd ui && npm install && npm start      # http://localhost:4200
 The API contract is [`api/openapi.yaml`](api/openapi.yaml) (open it in any OpenAPI viewer). With the backend running, the lists are downloaded at 03:00 UTC. Before the first download every payment is held with `SCREENING_UNAVAILABLE`, which is the fail-closed rule working as designed.
 
 ```bash
+set -a; . ./.env; set +a
+# A payment channel logs in with its client id and secret (OAuth2 client credentials).
+TOKEN=$(curl -s http://localhost:8180/realms/rased/protocol/openid-connect/token \
+  -d grant_type=client_credentials -d client_id=rased-channel \
+  -d "client_secret=$RASED_CHANNEL_SECRET" | jq -r .access_token)
+
 curl -s -X POST http://localhost:8080/api/v1/payments \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: demo-0000001' \
   -d '{"endToEndId":"E2E-1","channel":"TRANSFER",
        "debtor":{"name":"Mohamed Ben Ali","account":"TN5904018104004942712345","country":"TN"},
@@ -52,7 +59,7 @@ curl -s -X POST http://localhost:8080/api/v1/payments \
        "instructedAmount":{"amount":"4900.000","currency":"TND"}}'
 ```
 
-Send it again with the same `Idempotency-Key` and you get the same answer; change the amount and keep the key and you get `409`. There is no login yet (week 3), so only run the backend on your own machine.
+Send it again with the same `Idempotency-Key` and you get the same answer; change the amount and keep the key and you get `409`. Without the `Authorization` header you get `401`. Tokens last 5 minutes. Test users and clients are listed in [infra/keycloak/README.md](infra/keycloak/README.md).
 
 ## Checks you can run before pushing
 

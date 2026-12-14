@@ -13,10 +13,14 @@ info:
     - Times are ISO 8601 in UTC.
     - Errors are RFC 9457 problem details. They never contain names or account numbers.
     - `X-Correlation-Id` is accepted and returned (one is generated if missing).
-    - Authentication (OAuth2 client credentials, scope `payments:write`) is added in week 3
-      (FR-SEC-03); until then the API is open and must only run locally.
+    - Every call needs an OAuth2 access token (FR-SEC-03): the payment channel gets one from
+      Keycloak with the client-credentials grant (client `rased-channel`, which has the realm
+      role `channel`) and sends it as `Authorization: Bearer <token>`. No token or a bad one
+      is 401; a token without the `channel` role is 403.
 servers:
   - url: http://localhost:8080
+security:
+  - channel: []
 paths:
   /api/v1/payments:
     post:
@@ -51,6 +55,10 @@ paths:
                 $ref: '#/components/schemas/Decision'
         '400':
           $ref: '#/components/responses/Validation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/IdempotencyKeyReused'
   /api/v1/payments/{paymentId}/decision:
@@ -72,9 +80,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Decision'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 components:
+  securitySchemes:
+    channel:
+      type: oauth2
+      description: |
+        Client credentials from the Keycloak realm `rased`, client `rased-channel`. Access is
+        given by the realm role `channel` inside the token, not by an OAuth2 scope.
+      flows:
+        clientCredentials:
+          tokenUrl: http://localhost:8180/realms/rased/protocol/openid-connect/token
+          scopes: {}
   parameters:
     IdempotencyKey:
       name: Idempotency-Key
@@ -99,6 +121,22 @@ components:
       schema:
         type: string
   responses:
+    Unauthorized:
+      description: No access token, or one that is expired, badly signed or for another API.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The token is valid but lacks the role this call needs.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Validation:
       description: The payment is invalid; nothing was screened.
       content:

@@ -3,6 +3,7 @@ package com.rased.lists.adapter.in;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.rased.PostgresTestcontainer;
+import com.rased.TestJwts;
 import com.rased.lists.domain.Checksum;
 import com.rased.lists.domain.EntityType;
 import com.rased.lists.domain.ListEntry;
@@ -50,6 +51,7 @@ class ListVersionsEndpointIT {
         HttpResponse<String> response = HttpClient.newHttpClient()
                 .send(
                         HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/lists/versions"))
+                                .header("Authorization", "Bearer " + TestJwts.user("admin1", "admin"))
                                 .build(),
                         HttpResponse.BodyHandlers.ofString());
 

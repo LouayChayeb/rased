@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 import com.rased.PostgresTestcontainer;
+import com.rased.TestJwts;
 import com.rased.screening.api.DecisionMade;
 import java.io.IOException;
 import java.net.URI;
@@ -180,6 +181,7 @@ class AuditChainIT {
     private JsonNode verify() throws IOException, InterruptedException {
         HttpResponse<String> response = http.send(
                 HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/audit/verify"))
+                        .header("Authorization", "Bearer " + TestJwts.user("admin1", "admin"))
                         .POST(HttpRequest.BodyPublishers.noBody())
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
