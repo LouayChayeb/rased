@@ -1,0 +1,142 @@
+# API specification
+
+The source of truth will be `api/openapi.yaml` in the repository. **OpenAPI** is a standard file format that describes an API; clients and contract tests are generated from it. This document is the human-readable design that the OpenAPI file must match.
+
+## General rules
+
+| Rule | Value |
+|---|---|
+| Base path | `/api/v1` (version in the path; breaking changes go to `/v2`) |
+| Format | JSON, UTF-8. Field names in camelCase |
+| Auth (users) | OpenID Connect bearer token (JWT) from Keycloak / Entra ID |
+| Auth (payment channels) | OAuth2 client-credentials token with scope `payments:write` (recommendation) |
+| Money | `{ "amount": "4900.000", "currency": "TND" }`: amount as a **string** so no client turns it into a float |
+| Time | ISO 8601 in UTC, e.g. `2026-03-03T09:15:00Z` |
+| Errors | RFC 9457 *problem details* (`application/problem+json`) (recommendation) |
+| Correlation | `X-Correlation-Id` accepted and returned; also in traces |
+| Masking | Account numbers masked in all responses except `GET /cases/{id}` |
+
+## Payments (intake)
+
+### `POST /api/v1/payments`: screen a payment (FR-INT-01, FR-INT-03, FR-INT-04)
+
+Headers: `Authorization`, `Idempotency-Key` (required, 8–128 chars).
+
+```json
+{
+  "endToEndId": "E2E-2026-000123",
+  "debtor":   { "name": "Mohamed Ben Ali", "account": "TN5904018104004942712345", "country": "TN", "customerId": "C-1001" },
+  "creditor": { "name": "Acme Trading SARL", "account": "AE070331234567890123456", "country": "AE" },
+  "instructedAmount": { "amount": "4900.000", "currency": "TND" },
+  "remittanceInformation": "Invoice 2026-17",
+  "channel": "TRANSFER",
+  "requestedExecutionDate": "2026-03-03"
+}
+```
+
+Field names follow ISO 20022 concepts (debtor, creditor, instructed amount, remittance information). `channel` ∈ `TRANSFER | WALLET | CARD`.
+
+**200 OK**
+```json
+{
+  "paymentId": "0193a0c2-...",
+  "decisionId": "0193a0c3-...",
+  "outcome": "HOLD",
+  "holdReasons": ["SANCTIONS_MATCH"],
+  "riskScore": "0.93",
+  "versions": { "list": "UN_CONSOLIDATED#118", "rules": "rules-v4@3f2a9c", "model": "anomaly-1.2.0" },
+  "decidedAt": "2026-03-03T09:15:00.120Z"
+}
+```
+
+| Status | When |
+|---|---|
+| 200 | Decision made (Pass or Hold). Same body returned for a repeated idempotency key |
+| 400 | Validation failed (`type: /problems/validation`) |
+| 401 / 403 | Missing token / missing scope |
+| 409 | Same idempotency key, different body (`/problems/idempotency-key-reused`) |
+| 429 | Rate limited |
+
+If a check fails internally, the API still answers **200 with `outcome: HOLD` and reason `SCREENING_UNAVAILABLE`** (fail closed). It never answers "pass" when unsure, and it does not return a 5xx that a caller might treat as "try later and let it through".
+
+### `GET /api/v1/payments/{paymentId}/decision`
+Returns the stored decision (same shape as above). Roles: channel client, analyst, supervisor.
+
+## Kafka topics (FR-INT-02)
+
+| Topic | Key | Value | Producer → consumer |
+|---|---|---|---|
+| `payments.incoming` | idempotency key | Payment JSON (same as POST body + `idempotencyKey`) | Channel → intake |
+| `payments.incoming.dlq` | idempotency key | Original message + error code | intake → operators |
+| `screening.decisions` | paymentId | Decision JSON (same as 200 body) | screening (via outbox) → channel |
+| `cases.events` | caseId | `CaseOpened`, `CaseClosed` (internal, recommendation) | cases → audit / metrics |
+
+Schemas are documented with AsyncAPI or JSON Schema files under `api/events/` (recommendation).
+
+## Cases (FR-CAS-*)
+
+| Method & path | Role | Purpose |
+|---|---|---|
+| `GET /api/v1/cases?status=OPEN&sort=-riskScore&page=0&size=50` | analyst, supervisor | Ranked alert queue |
+| `GET /api/v1/cases/{caseId}` | analyst, supervisor | Full detail: payment (unmasked accounts), names in original + Latin, evidence, rule hits, anomaly reasons, versions, history |
+| `POST /api/v1/cases/{caseId}/actions` | analyst, supervisor | `{ "action": "CLEAR" \| "ESCALATE", "comment": "..." }` → `200` with new status (`CLEARED` or `PENDING_APPROVAL`) |
+| `GET /api/v1/approvals?status=PENDING` | supervisor | Approval queue |
+| `POST /api/v1/approvals/{approvalId}` | supervisor | `{ "result": "APPROVE" \| "REJECT", "comment": "..." }`. `403 /problems/four-eyes-violation` if checker = maker |
+| `PUT /api/v1/cases/{caseId}/report-draft` | analyst | Save edited report draft |
+| `GET /api/v1/cases/export/labels` | admin | Export analyst decisions as labelled pairs (FR-CAS-06) |
+
+## Assistant (FR-AST-*)
+
+| Method & path | Role | Purpose |
+|---|---|---|
+| `POST /api/v1/cases/{caseId}/assistant/explain` | analyst, supervisor | `{ "question": "Why was this held?" }` (question optional) |
+| `POST /api/v1/cases/{caseId}/assistant/draft-report` | analyst | Only for `ESCALATED` cases |
+
+Response:
+```json
+{
+  "answer": "The payment was held because the creditor name matches UN entry QDe.123 on 3 of 3 tokens [1]. Policy section 4.2 requires a hold for matches above 0.85 [2].",
+  "citations": [
+    { "id": 1, "kind": "EVIDENCE", "ref": "decision/0193a0c3#nameHit/0" },
+    { "id": 2, "kind": "POLICY", "ref": "corpus/screening-policy.md#4.2", "version": "a91c..." }
+  ],
+  "injectionFlagged": false,
+  "modelVersion": "ollama:<model>@<digest>",
+  "interactionId": "0193..."
+}
+```
+"I don't know" answers return `answer: "I don't know based on the available sources."` and empty citations. `429` when the per-user limit is reached.
+
+There is deliberately **no** assistant endpoint that changes a case (FR-AST-04).
+
+## Lists and admin (FR-LST-*, FR-AUD-*)
+
+| Method & path | Role | Purpose |
+|---|---|---|
+| `GET /api/v1/lists/versions` | admin | Versions with source, date, checksum, counts, added/removed |
+| `POST /api/v1/lists/refresh` | admin | Trigger download now (returns `202` + job id) |
+| `POST /api/v1/audit/verify` | admin | Run chain verifier: `{ "valid": false, "firstBrokenSeq": 18234 }` |
+| `POST /api/v1/decisions/{decisionId}/replay` | admin | Replay: `{ "identical": true, "original": {...}, "replayed": {...}, "versions": {...} }` |
+
+CLI equivalent: `java -jar rased.jar replay --decision <id>` (Spring Boot command-line runner, recommendation).
+
+## Error format example
+
+```json
+{
+  "type": "https://rased.example/problems/four-eyes-violation",
+  "title": "Approver must differ from maker",
+  "status": 403,
+  "detail": "User 'karim' made this decision and cannot approve it.",
+  "instance": "/api/v1/approvals/0193...",
+  "correlationId": "c-7f3a..."
+}
+```
+
+Error details never contain names or account numbers. The full error catalogue is in [ERROR_HANDLING](../04-engineering/ERROR_HANDLING.md).
+
+## Internal API: anomaly service
+
+`POST http://anomaly-svc:8000/score`: `{ "features": { "amount": 4900.0, "hourOfDay": 9, "txCount1h": 5, ... } }` → `{ "score": 0.81, "topReasons": [{"feature": "txCount1h", "contribution": 0.42}, ...], "modelVersion": "anomaly-1.2.0" }`. Timeout 50 ms (recommendation); failure → fail closed.
+
+Features sent to the model are numeric and categorical only; no names or account numbers.
