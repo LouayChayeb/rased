@@ -1,0 +1,33 @@
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: start;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #d0d7de;
+}
+
+tr.current {
+  background: #ddf4ff;
+}
+
+.badge {
+  margin-inline-start: 0.4rem;
+  font-size: 0.8rem;
+  color: #0550ae;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  color: #a40e26;
+}
+
+.ok {
+  color: #1a7f37;
+}

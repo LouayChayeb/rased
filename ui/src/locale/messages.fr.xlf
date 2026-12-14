@@ -2,6 +2,158 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="en" target-language="fr" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="admin.title" datatype="html">
+        <source>Administration</source>
+        <target state="translated">Administration</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">1,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.listsTitle" datatype="html">
+        <source>Sanctions list versions</source>
+        <target state="translated">Versions des listes de sanctions</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">4,5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.loading" datatype="html">
+        <source>Loading list versions…</source>
+        <target state="translated">Chargement des versions de listes…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">6,7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.forbidden" datatype="html">
+        <source> Only administrators can see this page. </source>
+        <target state="translated">Seuls les administrateurs peuvent voir cette page.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">9,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.error" datatype="html">
+        <source> The list versions could not be loaded. Try again in a moment. </source>
+        <target state="translated">Impossible de charger les versions de listes. Réessayez dans un instant.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">13,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.empty" datatype="html">
+        <source>No list has been downloaded yet.</source>
+        <target state="translated">Aucune liste n&apos;a encore été téléchargée.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">16,18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.version" datatype="html">
+        <source>Version</source>
+        <target state="translated">Version</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">21,22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.downloaded" datatype="html">
+        <source>Downloaded</source>
+        <target state="translated">Téléchargée le</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">22,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.entries" datatype="html">
+        <source>Entries</source>
+        <target state="translated">Entrées</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">23,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.added" datatype="html">
+        <source>Added</source>
+        <target state="translated">Ajoutées</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">24,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.removed" datatype="html">
+        <source>Removed</source>
+        <target state="translated">Retirées</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">25,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.checksum" datatype="html">
+        <source>Checksum (SHA-256)</source>
+        <target state="translated">Empreinte (SHA-256)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">26,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.inUse" datatype="html">
+        <source>in use</source>
+        <target state="translated">en service</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">35,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.auditTitle" datatype="html">
+        <source>Audit log</source>
+        <target state="translated">Journal d&apos;audit</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">54,55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.auditHelp" datatype="html">
+        <source> Every decision and action is chained by hashes. The check re-computes the whole chain and reports the first entry that was changed or removed. It also runs every night. </source>
+        <target state="translated">Chaque décision et chaque action est chaînée par des empreintes. Le contrôle recalcule toute la chaîne et signale la première entrée modifiée ou supprimée. Il s&apos;exécute aussi chaque nuit.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">56,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.verify" datatype="html">
+        <source> Check the audit chain now </source>
+        <target state="translated">Contrôler la chaîne d&apos;audit maintenant</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">60,62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.checking" datatype="html">
+        <source>Checking…</source>
+        <target state="translated">Contrôle en cours…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.chainOk" datatype="html">
+        <source> Intact: <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entries checked, none changed. </source>
+        <target state="translated">Intacte : <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entrées contrôlées, aucune modifiée.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">68,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.chainBroken" datatype="html">
+        <source> Broken at entry <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), after <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> good entries. </source>
+        <target state="translated">Rompue à l&apos;entrée <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), après <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> entrées correctes.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">72,74</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="alerts.title" datatype="html">
         <source>Alert queue</source>
         <target state="translated">File des alertes</target>
@@ -671,7 +823,7 @@
         <target state="translated">Administration : versions des listes de sanctions et contrôle du journal d&apos;audit.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/home/home.html</context>
-          <context context-type="linenumber">17,20</context>
+          <context context-type="linenumber">19,21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="home.noRole" datatype="html">
@@ -679,7 +831,7 @@
         <target state="translated">Votre compte n&apos;a pas encore de rôle Rased. Demandez à un administrateur.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/home/home.html</context>
-          <context context-type="linenumber">21,24</context>
+          <context context-type="linenumber">25,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="home.signingIn" datatype="html">
@@ -687,7 +839,7 @@
         <target state="translated">Connexion…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/home/home.html</context>
-          <context context-type="linenumber">24,26</context>
+          <context context-type="linenumber">28,30</context>
         </context-group>
       </trans-unit>
     </body>

@@ -34,6 +34,7 @@ describe('Home', () => {
     const page = await render({ name: 'admin1', roles: ['admin'] });
 
     expect(page.textContent).toContain('Administration');
+    expect(page.querySelector('a[href="/admin"]')).not.toBeNull();
     expect(page.textContent).not.toContain('Alert queue');
   });
 

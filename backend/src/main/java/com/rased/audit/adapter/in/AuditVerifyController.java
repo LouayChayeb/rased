@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * {@code POST /api/v1/audit/verify}: checks the chain now (FR-AUD-02). Admin only once login
- * exists (week 3).
+ * {@code POST /api/v1/audit/verify}: checks the chain now (FR-AUD-02). Admin only (see {@code
+ * SecurityConfiguration}); the admin screen has a button for it.
  */
 @RestController
 @RequestMapping("/api/v1/audit")

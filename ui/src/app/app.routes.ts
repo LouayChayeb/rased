@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
+import { ListVersions } from './admin/list-versions';
 import { AlertQueue } from './alerts/alert-queue';
 import { Approvals } from './approvals/approvals';
 import { CaseDetailPage } from './cases/case-detail';
@@ -14,6 +15,7 @@ export const routes: Routes = [
     component: CaseDetailPage,
     canActivate: [autoLoginPartialRoutesGuard],
   },
+  { path: 'admin', component: ListVersions, canActivate: [autoLoginPartialRoutesGuard] },
   { path: 'approvals', component: Approvals, canActivate: [autoLoginPartialRoutesGuard] },
   { path: '**', redirectTo: '' },
 ];
