@@ -1,0 +1,95 @@
+package com.rased.screening;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+import com.rased.ElasticsearchTestcontainer;
+import com.rased.PostgresTestcontainer;
+import com.rased.lists.application.ListRefreshService;
+import com.rased.lists.domain.ListSource;
+import com.rased.lists.port.ListFileFetcher;
+import com.rased.lists.port.ListFileFetcher.FetchedFile;
+import com.rased.screening.api.ScreeningApi;
+import com.rased.screening.api.ScreeningRequest;
+import com.rased.screening.api.ScreeningRequest.PartyToScreen;
+import com.rased.screening.api.ScreeningResult;
+import java.io.IOException;
+import java.io.InputStream;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.testcontainers.elasticsearch.ElasticsearchContainer;
+
+/**
+ * TC-13 / TC-30 (AC-US-11.1, AC-US-11.3): with the real Elasticsearch container stopped, every
+ * payment is held with SCREENING_UNAVAILABLE, none passes, and once the circuit is open the
+ * answer comes without waiting for a timeout.
+ *
+ * <p>The context is thrown away afterwards, because its Elasticsearch is stopped.
+ */
+@SpringBootTest(properties = "rased.screening.search-timeout=500ms")
+@ActiveProfiles("test")
+@Import({PostgresTestcontainer.class, ElasticsearchTestcontainer.class})
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+class FailClosedIT {
+
+    private static final int PAYMENTS = 30;
+
+    @Autowired
+    ScreeningApi screening;
+
+    @Autowired
+    ListRefreshService refresh;
+
+    @Autowired
+    ElasticsearchContainer elasticsearch;
+
+    @MockitoBean
+    ListFileFetcher fetcher;
+
+    @Test
+    void elasticsearchStopped_everyPaymentIsHeld_andTheOpenCircuitAnswersFast() throws IOException {
+        when(fetcher.fetch(ListSource.OFAC_SDN))
+                .thenReturn(new FetchedFile(read("ofac-sdn-sample.xml"), "https://example.test/SDN.XML"));
+        refresh.refresh(ListSource.OFAC_SDN);
+        assertThat(screen("Youssef Gharbi").outcome())
+                .as("works while Elasticsearch is up")
+                .isEqualTo(ScreeningResult.Outcome.PASS);
+
+        elasticsearch.stop();
+
+        var results = new ArrayList<ScreeningResult>();
+        for (int i = 0; i < PAYMENTS; i++) {
+            results.add(screen("Youssef Gharbi"));
+        }
+        assertThat(results).allSatisfy(r -> {
+            assertThat(r.outcome()).isEqualTo(ScreeningResult.Outcome.HOLD);
+            assertThat(r.holdReasons()).containsExactly("SCREENING_UNAVAILABLE");
+            assertThat(r.listVersions()).containsExactly("OFAC_SDN#1");
+        });
+
+        long start = System.nanoTime();
+        screen("Sami Jaziri");
+        assertThat(Duration.ofNanos(System.nanoTime() - start))
+                .as("open circuit: no waiting for the 500 ms timeout")
+                .isLessThan(Duration.ofMillis(400));
+    }
+
+    private ScreeningResult screen(String creditor) {
+        return screening.screen(new ScreeningRequest(
+                UUID.randomUUID(), PartyToScreen.named("Karim Mansour"), PartyToScreen.named(creditor)));
+    }
+
+    private static byte[] read(String name) throws IOException {
+        try (InputStream in = FailClosedIT.class.getResourceAsStream("/lists/" + name)) {
+            return in.readAllBytes();
+        }
+    }
+}

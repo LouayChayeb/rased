@@ -36,6 +36,14 @@ rased:
     read-timeout: 120s
     max-file-bytes: 104857600 # 100 MB
 
+  screening:
+    # Fail closed (US-11, ERROR_HANDLING): a candidate search slower than this is abandoned and
+    # the payment is held. The circuit opens when half of the last 20 searches failed.
+    search-timeout: ${SCREENING_SEARCH_TIMEOUT:100ms}
+    breaker-window: 20
+    breaker-failure-rate: 50
+    breaker-open-for: 10s
+
 server:
   shutdown: graceful
 

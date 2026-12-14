@@ -5,3 +5,7 @@ rased:
     urls:
       OFAC_SDN: http://localhost:1/not-used
       UN_CONSOLIDATED: http://localhost:1/not-used
+  screening:
+    # A container on a shared CI runner can be slow on its first queries; the 100 ms production
+    # limit would hold payments for the wrong reason. Timeouts are tested on their own.
+    search-timeout: 3s

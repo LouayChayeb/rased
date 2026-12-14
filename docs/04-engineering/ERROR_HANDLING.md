@@ -39,6 +39,8 @@ Note on PostgreSQL down: returning `503` is not "fail open". The payment is not 
 
 Implemented with **Resilience4j** (a Java library for timeouts, retries and circuit breakers).
 
+Built so far (US-11): `ResilientCandidateSearch` wraps the Elasticsearch candidate search with the timeout (`rased.screening.search-timeout`, 100 ms) and a count-based circuit breaker (20 calls, 50%, open 10 s, then 3 trial calls). Any failure, timeout or open circuit becomes `Hold(SCREENING_UNAVAILABLE)` in `ScreeningService`. The breaker's state and calls are exported as `resilience4j_circuitbreaker_*` metrics. Redis and the anomaly service get the same wrapper when they join the payment path (week 4, AC-US-11.2).
+
 | Dependency | Timeout | Circuit breaker | Retry |
 |---|---|---|---|
 | Elasticsearch | 100 ms | open after 50% failures in 20 calls, 10 s wait | none (in payment path) |

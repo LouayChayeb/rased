@@ -41,6 +41,7 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `ASSISTANT_RATE_PER_MIN` / `ASSISTANT_TOKENS_PER_DAY` | `10` / `50000` | no | LLM10 caps (recommendation) |
 | `LIST_OFAC_URL` / `LIST_UN_URL` | official URLs | no | Check current URLs and terms before use |
 | `LIST_REFRESH_CRON` | `0 0 3 * * *` | no | 03:00 UTC daily |
+| `SCREENING_SEARCH_TIMEOUT` | `100ms` | no | Longest wait for one candidate search; slower means Hold (US-11). Tests use 3 s |
 | `RETENTION_CLOSED_CASE_DAYS` | `90` | no | ADR-0005 |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://otel-collector:4317` | no | |
 | `TZ` | `UTC` | no | All containers in UTC |
