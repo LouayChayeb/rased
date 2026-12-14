@@ -1,0 +1,57 @@
+package com.rased.screening.domain;
+
+import java.util.Locale;
+
+/**
+ * Reduces one Latin name token to a key that most spellings of the same Arabic name share.
+ *
+ * <p>Why: Arabic does not write short vowels, so "محمد" is transliterated "mhmd" while people
+ * write "Mohamed", "Muhammad" or "Mohammed". Keeping only the consonant skeleton makes these
+ * equal. The rules, in order:
+ *
+ * <ol>
+ *   <li>Common two-letter sounds become one letter: dh→d, th→t, kh→k, gh→g, sh/ch→s, ph→f, dj→j,
+ *       ou→u.
+ *   <li>Close sounds merge: q→k, c→k, z→s, x→ks.
+ *   <li>Vowels and the half-vowels w and y are dropped (they are what spellings disagree on).
+ *   <li>Doubled letters collapse: "mhmmd" → "mhmd".
+ * </ol>
+ *
+ * <p>This trades some precision for recall: "Ahmed" and "Hamid" share the key "hmd". The match
+ * scorer combines it with other matchers, and the labelled set measures the effect.
+ */
+public final class SpellingKey {
+
+    private SpellingKey() {}
+
+    /**
+     * Key for one lowercase ASCII token. Returns an empty string when nothing is left (for
+     * example "ali" → "l" but "aya" → "").
+     */
+    public static String of(String token) {
+        String s = token.toLowerCase(Locale.ROOT);
+        s = s.replace("dh", "d")
+                .replace("th", "t")
+                .replace("kh", "k")
+                .replace("gh", "g")
+                .replace("sh", "s")
+                .replace("ch", "s")
+                .replace("ph", "f")
+                .replace("dj", "j")
+                .replace("ou", "u");
+        s = s.replace('q', 'k').replace('c', 'k').replace('z', 's').replace("x", "ks");
+        s = s.replaceAll("[aeiouwy]", "");
+        return collapseRepeats(s);
+    }
+
+    private static String collapseRepeats(String s) {
+        var out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (out.isEmpty() || out.charAt(out.length() - 1) != c) {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+}
