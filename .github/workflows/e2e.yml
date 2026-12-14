@@ -94,6 +94,10 @@ jobs:
         working-directory: e2e
         run: npx playwright test
 
+      - name: Save container logs
+        if: failure()
+        run: docker compose --profile core logs --no-color > compose.log 2>&1 || true
+
       - name: Keep the report and logs
         if: failure()
         uses: actions/upload-artifact@v7
@@ -105,3 +109,4 @@ jobs:
             e2e/test-results/
             backend/backend.log
             ui/ng-*.log
+            compose.log
