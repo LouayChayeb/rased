@@ -18,6 +18,7 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -218,6 +219,54 @@ class JdbcListVersionStore implements ListVersionStore {
         ps.setObject(7, r[6], Types.INTEGER);
         Array nationalities = ps.getConnection().createArrayOf("text", (String[]) r[7]);
         ps.setArray(8, nationalities);
+    }
+
+    @Override
+    public Optional<EntryPage> searchEntries(ListVersionId id, Optional<String> text, int page, int size) {
+        Optional<UUID> versionId = jdbc.sql("select id from list_version where source = ? and sequence = ?")
+                .params(id.source(), id.sequence())
+                .query(UUID.class)
+                .optional();
+        if (versionId.isEmpty()) {
+            return Optional.empty();
+        }
+        String where = " where e.list_version_id = ?";
+        var params = new ArrayList<Object>(List.of(versionId.get()));
+        if (text.isPresent()) {
+            String like = "%"
+                    + text.get()
+                            .toLowerCase(Locale.ROOT)
+                            .replace("\\", "\\\\")
+                            .replace("%", "\\%")
+                            .replace("_", "\\_") + "%";
+            where += " and (lower(e.primary_name) like ? or exists (select 1 from list_alias a"
+                    + " where a.list_entry_id = e.id and lower(a.alias) like ?))";
+            params.add(like);
+            params.add(like);
+        }
+        long total = jdbc.sql("select count(*) from list_entry e" + where)
+                .params(params)
+                .query(Long.class)
+                .single();
+        var pageParams = new ArrayList<>(params);
+        pageParams.add(size);
+        pageParams.add((long) page * size);
+        List<EntryRow> items = jdbc.sql(
+                        "select e.source_ref, e.entity_type, e.primary_name, e.birth_year, e.nationalities,"
+                                + " coalesce((select array_agg(a.alias order by a.alias) from list_alias a"
+                                + " where a.list_entry_id = e.id), '{}') as aliases from list_entry e"
+                                + where
+                                + " order by e.primary_name, e.source_ref limit ? offset ?")
+                .params(pageParams)
+                .query((rs, row) -> new EntryRow(
+                        rs.getString("source_ref"),
+                        rs.getString("entity_type"),
+                        rs.getString("primary_name"),
+                        List.of((String[]) rs.getArray("aliases").getArray()),
+                        rs.getObject("birth_year", Integer.class),
+                        List.of((String[]) rs.getArray("nationalities").getArray())))
+                .list();
+        return Optional.of(new EntryPage(items, page, size, total));
     }
 
     private static ListVersion toVersion(ResultSet rs, int row) throws SQLException {
