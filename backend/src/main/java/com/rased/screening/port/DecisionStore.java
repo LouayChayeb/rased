@@ -1,5 +1,6 @@
 package com.rased.screening.port;
 
+import com.rased.screening.api.DecisionQuery;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningResult;
@@ -21,6 +22,9 @@ public interface DecisionStore {
     Optional<ScreeningResult> findByPayment(UUID paymentId);
 
     Optional<ScreeningResult> findByDecision(UUID decisionId);
+
+    /** Decisions matching the query, newest first, and how many match in all. */
+    DecisionQuery.Page find(DecisionQuery query);
 
     /** The evidence of the payment's decision, in stored order (best first). */
     List<EvidenceDetails> evidenceForPayment(UUID paymentId);

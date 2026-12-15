@@ -51,6 +51,16 @@ class ListUpdateRescreenTest {
                     askedSince.add(since);
                     return parties;
                 }
+
+                @Override
+                public List<PaymentDetails> findMasked(java.util.Collection<UUID> ids) {
+                    throw new UnsupportedOperationException();
+                }
+
+                @Override
+                public List<UUID> idsMatching(String text, int limit) {
+                    throw new UnsupportedOperationException();
+                }
             },
             new FakeScreening(),
             new SimpleMeterRegistry(),
@@ -96,6 +106,10 @@ class ListUpdateRescreenTest {
 
     /** "Matches" a party whose name starts with the added name, ignoring case. */
     private static final class FakeScreening implements ScreeningApi {
+        @Override
+        public com.rased.screening.api.DecisionQuery.Page decisions(com.rased.screening.api.DecisionQuery query) {
+            throw new UnsupportedOperationException();
+        }
 
         @Override
         public List<ListUpdateHit> matchNewNames(PartyToScreen party, ListVersionPublished published) {

@@ -58,6 +58,7 @@ class SecurityRulesIT {
     }
 
     static final Call PAY = new Call("POST", "/api/v1/payments");
+    static final Call PAYMENTS = new Call("GET", "/api/v1/payments");
     static final Call DECISION = new Call("GET", "/api/v1/payments/" + UUID.randomUUID() + "/decision");
     static final Call CASES = new Call("GET", "/api/v1/cases");
     static final Call CASE_ACTION = new Call("POST", "/api/v1/cases/" + UUID.randomUUID() + "/actions");
@@ -76,6 +77,7 @@ class SecurityRulesIT {
         return Stream.of(
                         row(PAY, "401", "403", "403", "403", ALLOWED),
                         row(DECISION, "401", "403", "403", "403", ALLOWED),
+                        row(PAYMENTS, "401", ALLOWED, ALLOWED, "403", "403"),
                         row(CASES, "401", ALLOWED, ALLOWED, "403", "403"),
                         row(CASE_DETAIL, "401", ALLOWED, ALLOWED, "403", "403"),
                         row(CASE_ACTION, "401", ALLOWED, ALLOWED, "403", "403"),

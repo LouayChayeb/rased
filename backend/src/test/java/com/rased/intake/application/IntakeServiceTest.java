@@ -101,6 +101,16 @@ class IntakeServiceTest {
     }
 
     private static final class FakeStore implements PaymentStore {
+        @Override
+        public java.util.List<com.rased.intake.api.PaymentDetails> findMasked(
+                java.util.Collection<java.util.UUID> ids) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.List<java.util.UUID> idsMatching(String text, int limit) {
+            throw new UnsupportedOperationException();
+        }
 
         @Override
         public List<KnownParty> partiesSeenSince(Instant since) {
@@ -142,6 +152,10 @@ class IntakeServiceTest {
     }
 
     private static final class FakeScreening implements ScreeningApi {
+        @Override
+        public com.rased.screening.api.DecisionQuery.Page decisions(com.rased.screening.api.DecisionQuery query) {
+            throw new UnsupportedOperationException();
+        }
 
         @Override
         public List<ListUpdateHit> matchNewNames(ScreeningRequest.PartyToScreen party, ListVersionPublished published) {

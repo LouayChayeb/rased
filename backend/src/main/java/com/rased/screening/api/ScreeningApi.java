@@ -27,6 +27,12 @@ public interface ScreeningApi {
     ReplayReport replay(
             UUID decisionId, ScreeningRequest.PartyToScreen debtor, ScreeningRequest.PartyToScreen creditor);
 
+    /**
+     * Stored decisions matching the query, newest first, with the total count (payment
+     * monitoring). Reads only.
+     */
+    DecisionQuery.Page decisions(DecisionQuery query);
+
     /** The stored decision for a payment, if it was screened. */
     Optional<ScreeningResult> decisionFor(UUID paymentId);
 
