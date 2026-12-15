@@ -34,6 +34,14 @@ export class AdminApi {
     return this.http.get<readonly ListVersionSummary[]>('/api/v1/lists/versions');
   }
 
+  /** Starts downloading every list now (`202`); new versions show up in listVersions() when done. */
+  refreshLists(): Observable<{ readonly status: 'STARTED' | 'ALREADY_RUNNING' }> {
+    return this.http.post<{ readonly status: 'STARTED' | 'ALREADY_RUNNING' }>(
+      '/api/v1/lists/refresh',
+      null,
+    );
+  }
+
   verifyAuditChain(): Observable<ChainCheck> {
     return this.http.post<ChainCheck>('/api/v1/audit/verify', null);
   }

@@ -33,6 +33,27 @@ export class ListVersions {
   /** Which of the four drawn blocks turns red when the chain is broken (decorative). */
   protected readonly broken = computed(() => (this.check()?.valid === false ? 3 : null));
 
+  protected readonly downloading = signal(false);
+  protected readonly downloadError = signal<string | null>(null);
+
+  /** Starts a download, then looks for the new versions a few times while it runs. */
+  protected download(): void {
+    this.downloading.set(true);
+    this.downloadError.set(null);
+    this.api.refreshLists().subscribe({
+      next: () => {
+        for (const ms of [4_000, 12_000, 30_000]) {
+          setTimeout(() => this.versions.reload(), ms);
+        }
+        setTimeout(() => this.downloading.set(false), 30_000);
+      },
+      error: (e: unknown) => {
+        this.downloading.set(false);
+        this.downloadError.set(problemMessage(e));
+      },
+    });
+  }
+
   protected forbidden(): boolean {
     const e = this.versions.error() as { status?: number } | undefined;
     return e?.status === 403;

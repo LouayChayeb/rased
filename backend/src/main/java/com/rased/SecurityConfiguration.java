@@ -56,6 +56,8 @@ class SecurityConfiguration {
                         // Admin screens (separation of duties: admins don't see cases).
                         .requestMatchers(HttpMethod.GET, "/api/v1/lists/versions")
                         .hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/lists/refresh")
+                        .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/v1/audit/verify")
                         .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/v1/decisions/*/replay")

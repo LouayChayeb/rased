@@ -41,7 +41,17 @@
         <h2 id="lists-title">
           <app-icon name="shield" /><span i18n="@@admin.listsTitle">Sanctions list versions</span>
         </h2>
+        <span class="spacer"></span>
+        @if (downloading()) {
+          <span role="status" class="loading" i18n="@@admin.downloading">Downloading…</span>
+        }
+        <button type="button" class="btn download" [disabled]="downloading()" (click)="download()">
+          <app-icon name="refresh" /><span i18n="@@admin.download">Download now</span>
+        </button>
       </div>
+      @if (downloadError(); as e) {
+        <p role="alert" class="toast error"><app-icon name="alert" />{{ e }}</p>
+      }
       @if (versions.isLoading() && !versions.hasValue()) {
         <p class="loading" i18n="@@admin.loading">Loading list versions…</p>
       } @else if (versions.error()) {
@@ -124,8 +134,13 @@
         Each entry seals the one before it. Change one, and the chain breaks there.
       </p>
 
-      <div class="verify">
-        <button type="button" class="btn btn-primary" [disabled]="checking()" (click)="verify()">
+      <div class="verify-row">
+        <button
+          type="button"
+          class="btn btn-primary verify"
+          [disabled]="checking()"
+          (click)="verify()"
+        >
           <app-icon name="scan" /><span i18n="@@admin.verify">Check the audit chain now</span>
         </button>
         @if (checking()) {

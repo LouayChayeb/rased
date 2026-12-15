@@ -97,6 +97,27 @@ class ListRefreshServiceTest {
     }
 
     @Test
+    void downloadNow_runsInTheBackground_oneAtATime() throws InterruptedException {
+        fetcher.next = sample;
+        fetcher.gate = new java.util.concurrent.CountDownLatch(1);
+        var runner = new ListRefreshRunner(service);
+
+        assertThat(runner.startAll("test")).isTrue();
+        assertThat(runner.isRunning()).isTrue();
+        assertThat(runner.startAll("test again"))
+                .as("a second press while running starts nothing")
+                .isFalse();
+
+        fetcher.gate.countDown();
+        for (int i = 0; i < 200 && runner.isRunning(); i++) {
+            Thread.sleep(10);
+        }
+        assertThat(runner.isRunning()).isFalse();
+        assertThat(store.current(ListSource.OFAC_SDN)).isPresent();
+        assertThat(runner.startAll("later")).isTrue();
+    }
+
+    @Test
     void identicalFile_createsNoNewVersion() { // AC-US-01.2
         fetcher.next = sample;
         service.refresh(ListSource.OFAC_SDN);
@@ -249,9 +270,17 @@ class ListRefreshServiceTest {
         static final String URL = "https://example.test/SDN.XML";
         byte[] next;
         RuntimeException failWith;
+        java.util.concurrent.CountDownLatch gate;
 
         @Override
         public FetchedFile fetch(ListSource source) {
+            if (gate != null) {
+                try {
+                    gate.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             if (failWith != null) {
                 throw failWith;
             }

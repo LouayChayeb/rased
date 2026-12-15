@@ -81,7 +81,7 @@ describe('ListVersions', () => {
 
   it('checks the audit chain and reports a break', async () => {
     const { view, fixture } = await render(versions);
-    view.querySelector('button')?.click();
+    view.querySelector<HTMLButtonElement>('button.verify')?.click();
     http.expectOne({ method: 'POST', url: '/api/v1/audit/verify' }).flush({
       valid: false,
       checked: 17,
