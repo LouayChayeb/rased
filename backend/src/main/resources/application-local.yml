@@ -1,0 +1,16 @@
+# Profile "local" (SPRING_PROFILES_ACTIVE=local in .env.example): running Rased on a laptop.
+#
+# The default limits (100 ms search, 50 ms anomaly model, 100 ms Redis) are production targets
+# (NFR-PERF). A laptop running a dozen containers, with cold JVMs and Docker in a VM, often needs
+# longer for the first calls, and fail closed then holds payments as SCREENING_UNAVAILABLE for no
+# real reason. These limits keep fail closed working while letting a laptop answer in time.
+rased:
+  screening:
+    search-timeout: 1s
+  monitoring:
+    anomaly:
+      timeout: 500ms
+spring:
+  data:
+    redis:
+      timeout: 500ms
