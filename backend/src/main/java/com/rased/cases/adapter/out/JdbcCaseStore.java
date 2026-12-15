@@ -11,7 +11,9 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -51,6 +53,15 @@ class JdbcCaseStore implements CaseStore {
                                 ts(c.openedAt()))
                         .update()
                 == 1;
+    }
+
+    @Override
+    public Map<CaseStatus, Long> countByStatus() {
+        var counts = new EnumMap<CaseStatus, Long>(CaseStatus.class);
+        jdbc.sql("select status, count(*) as n from review_case group by status")
+                .query((rs, row) -> counts.put(CaseStatus.valueOf(rs.getString("status")), rs.getLong("n")))
+                .list();
+        return counts;
     }
 
     @Override

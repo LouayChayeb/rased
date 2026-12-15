@@ -1,6 +1,7 @@
 package com.rased.screening.adapter.out;
 
 import com.rased.screening.api.DecisionQuery;
+import com.rased.screening.api.DecisionStats;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningResult;
@@ -16,8 +17,13 @@ import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -185,6 +191,54 @@ public class JdbcDecisionStore implements DecisionStore {
                 .query(JdbcDecisionStore::toResult)
                 .list();
         return new DecisionQuery.Page(items, total);
+    }
+
+    @Override
+    public DecisionStats stats(Instant from, Instant to) {
+        Timestamp f = Timestamp.from(from);
+        Timestamp t = Timestamp.from(to);
+        String window = " from screening_decision where decided_at >= ? and decided_at < ?";
+        var byOutcome = new HashMap<String, Long>();
+        jdbc.sql("select outcome, count(*) as n" + window + " group by outcome")
+                .params(f, t)
+                .query((rs, row) -> byOutcome.put(rs.getString("outcome"), rs.getLong("n")))
+                .list();
+        var reasons = new TreeMap<String, Long>();
+        jdbc.sql("select r, count(*) as n from screening_decision, unnest(hold_reasons) r"
+                        + " where decided_at >= ? and decided_at < ? group by r")
+                .params(f, t)
+                .query((rs, row) -> reasons.put(rs.getString("r"), rs.getLong("n")))
+                .list();
+        // hours in UTC, whatever the session time zone
+        var hours = new HashMap<Instant, long[]>();
+        jdbc.sql("select date_trunc('hour', decided_at at time zone 'UTC') as h, outcome, count(*) as n"
+                        + window
+                        + " group by 1, 2")
+                .params(f, t)
+                .query((rs, row) -> {
+                    Instant h = rs.getTimestamp("h").toLocalDateTime().toInstant(ZoneOffset.UTC);
+                    hours.computeIfAbsent(h, k -> new long[2])[
+                                    rs.getString("outcome").equals("HOLD") ? 1 : 0] +=
+                            rs.getLong("n");
+                    return h;
+                })
+                .list();
+        var hourly = new ArrayList<DecisionStats.Hour>();
+        for (Instant h = from.truncatedTo(ChronoUnit.HOURS); h.isBefore(to); h = h.plus(Duration.ofHours(1))) {
+            long[] n = hours.getOrDefault(h, new long[2]);
+            hourly.add(new DecisionStats.Hour(h, n[0], n[1]));
+        }
+        long[] bins = new long[10];
+        jdbc.sql("select least(floor(risk_score * 10), 9)::int as b, count(*) as n" + window + " group by 1")
+                .params(f, t)
+                .query((rs, row) -> bins[rs.getInt("b")] += rs.getLong("n"))
+                .list();
+        return new DecisionStats(
+                byOutcome.getOrDefault("PASS", 0L),
+                byOutcome.getOrDefault("HOLD", 0L),
+                reasons,
+                hourly,
+                Arrays.stream(bins).boxed().toList());
     }
 
     @Override

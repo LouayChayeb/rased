@@ -364,6 +364,11 @@ class ScreeningServiceTest {
 
     private static final class FakeStore implements DecisionStore {
         @Override
+        public com.rased.screening.api.DecisionStats stats(java.time.Instant from, java.time.Instant to) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public com.rased.screening.api.DecisionQuery.Page find(com.rased.screening.api.DecisionQuery query) {
             throw new UnsupportedOperationException();
         }

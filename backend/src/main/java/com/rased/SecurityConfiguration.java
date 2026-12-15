@@ -42,7 +42,7 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/*/decision")
                         .hasRole(CHANNEL)
                         // Analyst screens (FR-CAS).
-                        .requestMatchers(HttpMethod.GET, "/api/v1/payments")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/payments", "/api/v1/dashboard")
                         .hasAnyRole(ANALYST, SUPERVISOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/cases/export/labels")
                         .hasRole(ADMIN)

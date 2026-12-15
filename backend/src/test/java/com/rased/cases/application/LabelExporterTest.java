@@ -174,6 +174,11 @@ class LabelExporterTest { // AC-US-12.4, TC-14
 
     private final class FakeScreening implements ScreeningApi {
         @Override
+        public com.rased.screening.api.DecisionStats stats(java.time.Instant from, java.time.Instant to) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public com.rased.screening.api.DecisionQuery.Page decisions(com.rased.screening.api.DecisionQuery query) {
             throw new UnsupportedOperationException();
         }
