@@ -43,7 +43,7 @@ The answer has three parts (AC-US-19.1):
 
 - **Score**: 0 to 1. It is the share of training payments that look less unusual. 0.99 means "more unusual than 99% of what the model has seen".
 - **Top reasons**: up to 3 features that are furthest above their typical value, with their share of the total.
-- **Model version**: e.g. `anomaly-iforest-1.0.0+seed42`. It is stored with every decision.
+- **Model version**: e.g. `anomaly-iforest-1.1.0+seed42`. It is stored with every decision.
 
 ```bash
 python3 -m rased_ml.train                                  # data/payments.csv -> data/model.pkl
@@ -53,6 +53,20 @@ curl -s localhost:8090/score -H 'content-type: application/json' -d '{"features"
 ```
 
 In `docker compose` it is the `anomaly` service on port 8090. Its image trains the model while it is built, so the same commit always serves the same model. A call takes about 15 ms.
+
+## Is the model worth it? (T-4.5)
+
+`python3 -m rased_ml.evaluate` trains the model on one fake population and measures it on another one it never saw, next to a Python copy of the backend rules (`rased_ml/rules.py` reads the same `rules-v1.yaml`). It writes [`reports/evaluation.md`](reports/evaluation.md); CI fails if the committed report no longer matches the code.
+
+The result: at a hold level of 0.99 the model catches slow structuring and huge night-time payments that the rules miss, for about 2 extra holds per 1,000 ordinary payments, so it is on by default (`ANOMALY_ENABLED=true`). Purpose, data, results and limits are in the [model card](../docs/MODEL_CARD.md).
+
+## Drift
+
+`GET /metrics` (Prometheus text format) gives, for each feature, the Population Stability Index (PSI) of the last 2,000 scored payments against the training data: below 0.1 nothing changed, 0.1 to 0.25 watch it, above 0.25 retrain. See `rased_ml/drift.py`.
+
+```bash
+curl -s localhost:8090/metrics | grep psi
+```
 
 ## Tests
 

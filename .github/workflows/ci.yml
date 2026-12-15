@@ -151,6 +151,11 @@ jobs:
         run: pytest
       - name: The generator runs
         run: python -m rased_ml.generate --seed 42 --out "$RUNNER_TEMP/payments.csv"
+      # The committed report must match the code: retrain, re-measure, and fail if anything changed.
+      - name: Rules-vs-model report is up to date
+        run: |
+          python -m rased_ml.evaluate > /dev/null
+          git diff --exit-code reports/evaluation.md
       - name: The service image builds (and trains the model)
         run: docker build -t rased-anomaly:ci .
 

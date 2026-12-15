@@ -172,6 +172,11 @@ resource "azurerm_container_app" "backend" {
         value = "redis://localhost:6379"
       }
       env {
+        # The demo leaves the anomaly service out to stay within the free credit (MODEL_CARD.md).
+        name  = "ANOMALY_ENABLED"
+        value = "false"
+      }
+      env {
         name  = "TZ"
         value = "UTC"
       }

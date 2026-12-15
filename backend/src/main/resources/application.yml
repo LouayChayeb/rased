@@ -97,12 +97,13 @@ rased:
     # Which monitoring/rules-vN.yaml the behaviour rules use; stored with every decision.
     rules: ${MONITORING_RULES:rules-v1}
     anomaly:
-      # The anomaly model (US-19) stays off until the evaluation report shows it catches what the
-      # rules miss (AC-US-19.2, ml/README.md). When on, a slow or failed call holds the payment.
-      enabled: ${ANOMALY_ENABLED:false}
+      # The anomaly model (US-19) is on because the evaluation report (ml/reports/evaluation.md)
+      # shows it catches what the rules miss (AC-US-19.2). It needs the `anomaly` service from
+      # docker-compose.yml: when on, a slow or failed call holds the payment (fail closed).
+      enabled: ${ANOMALY_ENABLED:true}
       url: ${ANOMALY_URL:http://localhost:8090}
       timeout: ${ANOMALY_TIMEOUT:50ms}
-      hold-at: ${ANOMALY_HOLD_AT:0.995}
+      hold-at: ${ANOMALY_HOLD_AT:0.99}
   cases:
     # Clearing a case at or above this risk needs a second person's approval (four-eyes,
     # FR-CAS-04); escalations always do.
