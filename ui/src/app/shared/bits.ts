@@ -1,94 +1,84 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon } from './icon';
-import { reasonLook, RISK_TONE, riskLevel, statusLook } from './labels';
+import { reasonLook, RISK_LOOK, riskLevel, statusLook } from './labels';
 
 /**
- * Risk as a ring that fills up, coloured by level: the number in the middle is the score the
- * server computed (0 to 1). `.risk` carries the raw score and `data-level` the level.
+ * Risk as the server's score, a short bar, and the band in words, so it never depends on colour
+ * alone. `.risk` holds the score (two decimals) and `data-level` the band.
  */
 @Component({
   selector: 'app-risk',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'r-risk',
-    '[attr.data-level]': 'level()',
-    '[style.--size]': 'size() + "px"',
-  },
-  template: `<svg viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-      <circle class="track" cx="18" cy="18" r="15.5" />
-      <circle
-        class="fill"
-        cx="18"
-        cy="18"
-        r="15.5"
-        pathLength="100"
-        [attr.stroke-dasharray]="percent() + ' 100'"
-      />
-    </svg>
-    <span class="risk num" [attr.data-level]="level()">{{ shown() }}</span>`,
+  host: { class: 'r-risk', '[attr.data-level]': 'level()', '[class.compact]': 'compact()' },
+  template: `<span class="risk num" [attr.data-level]="level()">{{ shown() }}</span>
+    <span class="bar" aria-hidden="true"><span [style.width.%]="percent()"></span></span>
+    @if (!compact()) {
+      <span class="level">{{ look().label }}</span>
+    } @else {
+      <span class="visually-hidden">{{ look().label }}</span>
+    }`,
   styles: `
     :host {
-      --size: 44px;
-      position: relative;
-      display: inline-grid;
-      place-items: center;
-      width: var(--size);
-      height: var(--size);
-      flex: none;
-      color: var(--ok);
+      --c: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    :host([data-level='critical']),
+    :host([data-level='high']) {
+      --c: var(--critical);
+      --fg: var(--critical-fg);
     }
     :host([data-level='medium']) {
-      color: var(--warn);
-    }
-    :host([data-level='high']) {
-      color: var(--danger);
-    }
-    svg {
-      position: absolute;
-      inset: 0;
-      transform: rotate(-90deg);
-    }
-    circle {
-      fill: none;
-      stroke-width: 3.2;
-    }
-    .track {
-      stroke: var(--border);
-    }
-    .fill {
-      stroke: currentColor;
-      stroke-linecap: round;
-      filter: drop-shadow(0 0 3px currentColor);
-      transition: stroke-dasharray 0.6s var(--ease);
+      --c: var(--warning);
+      --fg: var(--warning-fg);
     }
     .risk {
-      position: relative;
-      font-family: var(--font);
-      font-size: calc(var(--size) * 0.26);
-      font-weight: 700;
-      letter-spacing: -0.02em;
+      min-width: 2.2em;
+      font-weight: 600;
       color: var(--text);
+    }
+    .bar {
+      width: 44px;
+      height: 4px;
+      background: var(--hover);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .bar span {
+      display: block;
+      height: 100%;
+      background: var(--c);
+    }
+    .level {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--fg, var(--c));
+    }
+    :host([data-level='low']) .level {
+      color: var(--text-2);
     }
   `,
 })
-export class RiskRing {
+export class RiskIndicator {
   readonly score = input.required<string>();
-  readonly size = input(44);
+  readonly compact = input(false);
   protected readonly level = computed(() => riskLevel(this.score()));
+  protected readonly look = computed(() => RISK_LOOK[this.level()]);
   protected readonly percent = computed(() =>
-    Math.max(0, Math.min(100, Number(this.score()) * 100)).toFixed(1),
+    Math.max(0, Math.min(100, Number(this.score()) * 100)),
   );
-  /** Two decimals are enough to read; the full value is in the case. */
+  /** Two decimals are enough to read; the case shows the evidence behind it. */
   protected readonly shown = computed(() => Number(this.score()).toFixed(2));
-  protected readonly tone = computed(() => RISK_TONE[this.level()]);
 }
 
-/** A case status as a coloured chip; `data-status` keeps the server's code. */
+/** A case status as a badge with icon and words; `data-status` keeps the server's code. */
 @Component({
   selector: 'app-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
-  host: { class: 'chip', '[attr.data-tone]': 'look().tone', '[attr.data-status]': 'status()' },
+  host: { class: 'badge', '[attr.data-tone]': 'look().tone', '[attr.data-status]': 'status()' },
   template: `<app-icon [name]="look().icon" />{{ look().label }}`,
 })
 export class StatusChip {
@@ -96,13 +86,13 @@ export class StatusChip {
   protected readonly look = computed(() => statusLook(this.status()));
 }
 
-/** Why a payment was held, as an icon chip; hover for the longer wording. */
+/** Why a payment was held, as a badge; hover for the longer wording. */
 @Component({
   selector: 'app-reason',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: {
-    class: 'chip',
+    class: 'badge',
     '[attr.data-tone]': 'look().tone',
     '[attr.data-reason]': 'reason()',
     '[attr.title]': 'look().hint ?? null',
@@ -118,42 +108,39 @@ export class ReasonChip {
 @Component({
   selector: 'app-meter',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'r-meter', '[attr.data-tone]': 'tone()' },
+  host: { '[attr.data-tone]': 'tone()' },
   template: `<span class="bar" [style.width.%]="percent()"></span>`,
   styles: `
     :host {
       display: block;
-      height: 6px;
-      border-radius: 99px;
-      background: var(--border);
+      height: 4px;
+      border-radius: 2px;
+      background: var(--hover);
       overflow: hidden;
       color: var(--accent);
     }
-    :host([data-tone='danger']) {
-      color: var(--danger);
+    :host([data-tone='critical']) {
+      color: var(--critical);
     }
-    :host([data-tone='warn']) {
-      color: var(--warn);
+    :host([data-tone='warning']) {
+      color: var(--warning);
     }
-    :host([data-tone='ok']) {
-      color: var(--ok);
+    :host([data-tone='success']) {
+      color: var(--success);
+    }
+    :host([data-tone='teal']) {
+      color: var(--teal);
     }
     .bar {
       display: block;
       height: 100%;
-      border-radius: inherit;
-      background: linear-gradient(
-        90deg,
-        color-mix(in srgb, currentColor 55%, transparent),
-        currentColor
-      );
-      box-shadow: 0 0 8px currentColor;
+      background: currentColor;
     }
   `,
 })
 export class Meter {
   readonly value = input.required<string | number>();
-  readonly tone = input<string>('accent');
+  readonly tone = input<string>('info');
   protected readonly percent = computed(() =>
     Math.max(0, Math.min(100, Number(this.value()) * 100)),
   );

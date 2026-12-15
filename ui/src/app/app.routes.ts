@@ -1,21 +1,59 @@
-import { Routes } from '@angular/router';
-import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
-import { ListVersions } from './admin/list-versions';
-import { AlertQueue } from './alerts/alert-queue';
-import { Approvals } from './approvals/approvals';
-import { CaseDetailPage } from './cases/case-detail';
-import { Home } from './home/home';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { autoLoginPartialRoutesGuard, OidcSecurityService } from 'angular-auth-oidc-client';
+import { map } from 'rxjs';
+import { userFromAccessToken } from './auth/current-user';
+import { navFor } from './shell/nav';
 
+const guard = [autoLoginPartialRoutesGuard];
+
+/** The first screen of the menu the user's role opens. */
+const landing = () => {
+  const router = inject(Router);
+  return inject(OidcSecurityService)
+    .getAccessToken()
+    .pipe(
+      map((token) => {
+        const first = navFor(userFromAccessToken(token)?.roles ?? [])[0];
+        return router.parseUrl(first ? first.path : '/settings');
+      }),
+    );
+};
+
+/** Every screen needs a signed-in user; the guard sends anyone else to the Keycloak login page.
+ * Screens load on first visit, so the graph library is only fetched where a graph is shown. */
 export const routes: Routes = [
-  // Every screen needs a signed-in user; the guard sends anyone else to the Keycloak login page.
-  { path: '', component: Home, canActivate: [autoLoginPartialRoutesGuard] },
-  { path: 'alerts', component: AlertQueue, canActivate: [autoLoginPartialRoutesGuard] },
+  { path: '', pathMatch: 'full', canActivate: [...guard, landing], children: [] },
+  {
+    path: 'alerts',
+    canActivate: guard,
+    loadComponent: () => import('./alerts/alert-queue').then((m) => m.AlertQueue),
+  },
+  {
+    path: 'cases',
+    canActivate: guard,
+    loadComponent: () => import('./cases/case-management').then((m) => m.CaseManagement),
+  },
   {
     path: 'cases/:caseId',
-    component: CaseDetailPage,
-    canActivate: [autoLoginPartialRoutesGuard],
+    canActivate: guard,
+    loadComponent: () => import('./cases/case-detail').then((m) => m.CaseDetailPage),
   },
-  { path: 'admin', component: ListVersions, canActivate: [autoLoginPartialRoutesGuard] },
-  { path: 'approvals', component: Approvals, canActivate: [autoLoginPartialRoutesGuard] },
+  {
+    path: 'approvals',
+    canActivate: guard,
+    loadComponent: () => import('./approvals/approvals').then((m) => m.Approvals),
+  },
+  {
+    path: 'lists',
+    canActivate: guard,
+    loadComponent: () => import('./admin/list-versions').then((m) => m.ListVersions),
+  },
+  {
+    path: 'settings',
+    canActivate: guard,
+    loadComponent: () => import('./settings/settings').then((m) => m.Settings),
+  },
+  { path: 'admin', redirectTo: 'lists' },
   { path: '**', redirectTo: '' },
 ];

@@ -1,120 +1,43 @@
-.loading {
+.list {
   display: grid;
-  gap: 0.75rem;
+  gap: 12px;
 }
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr));
-  gap: 1.25rem;
-}
-
-.approval {
-  display: grid;
-  gap: 1.1rem;
-  padding: 1.3rem 1.4rem;
-  animation: rise 0.35s var(--ease);
-}
-
 .approval.own {
-  opacity: 0.8;
+  border-style: dashed;
 }
-
-.top {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
+.panel-head {
+  flex-wrap: wrap;
 }
-
-.open {
-  margin-inline-start: auto;
-}
-
-.eyes {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.person {
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  font-size: 0.85rem;
-  min-width: 5rem;
-}
-
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 50%;
-  font-weight: 700;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  color: var(--violet);
-  background: var(--violet-soft);
-  border: 1.5px solid var(--violet);
-}
-
-.second .avatar {
-  color: var(--accent-ink);
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  border-color: transparent;
-  box-shadow: var(--glow);
-}
-
-.second .avatar.empty {
-  color: var(--text-3);
-  background: transparent;
-  border: 1.5px dashed var(--border-strong);
-  box-shadow: none;
-}
-
-.when {
-  font-size: 0.72rem;
-}
-
 .proposal {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
-
-.proposal h2 {
-  font-size: 0.85rem;
-}
-
-.line {
-  flex: 1;
-  height: 2px;
-  background: linear-gradient(90deg, var(--violet), var(--accent));
-  opacity: 0.6;
-}
-
-blockquote {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  border-inline-start: 3px solid var(--violet);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-style: italic;
-}
-
-.own-note {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--text-3);
-}
-
-.buttons {
+.grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  gap: 24px;
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+.maker,
+.checker {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+blockquote {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--text-2);
+  background: var(--workspace);
+  border-inline-start: 2px solid var(--warning);
+  border-radius: 4px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
 }

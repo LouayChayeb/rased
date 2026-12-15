@@ -31,7 +31,9 @@ test('the French build shows the same case with French labels', async ({ page })
 
   await expect(page.getByRole('heading', { level: 2, name: 'Paiement' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Éléments de preuve' })).toBeVisible();
-  await expect(page.locator('.amount .value')).toHaveText(amountEn ?? '');
+  // same amount, written the French way (48 500,00 instead of 48,500.00)
+  const amountFr = await page.locator('.amount .value').textContent();
+  expect(amountFr?.replace(/\D/g, '')).toBe(amountEn?.replace(/\D/g, ''));
   await expect(page.locator('[data-party="DEBTOR"] .name bdi')).toHaveText(ARABIC);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expectAccessible(page);

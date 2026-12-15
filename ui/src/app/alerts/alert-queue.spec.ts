@@ -63,8 +63,8 @@ describe('AlertQueue', () => {
       '0.99',
       '0.70',
     ]);
-    expect(rows[0].querySelector('.risk')?.getAttribute('data-level')).toBe('high');
-    expect(view.textContent).toContain('2 open alerts');
+    expect(rows[0].querySelector('.risk')?.getAttribute('data-level')).toBe('critical');
+    expect(view.textContent).toContain('2 active alerts');
   });
 
   it('moves the selection with j and k', async () => {

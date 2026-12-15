@@ -1,153 +1,186 @@
-<header class="page-head">
-  <div>
-    <p class="eyebrow">
-      <app-icon name="database" /><ng-container i18n="@@admin.title">Administration</ng-container>
-    </p>
-    <h1 i18n="@@nav.admin">Lists &amp; audit</h1>
-  </div>
-</header>
-
-@if (forbidden()) {
-  <div class="panel state error">
-    <app-icon name="lock" />
-    <p role="alert" i18n="@@admin.forbidden">Only administrators can see this page.</p>
-  </div>
-} @else {
-  <section class="panel panel-pad" aria-labelledby="lists-title">
-    <div class="section-head">
-      <h2 id="lists-title" class="panel-title">
-        <app-icon name="layers" /><ng-container i18n="@@admin.listsTitle"
-          >Sanctions list versions</ng-container
-        >
-      </h2>
+<div class="page">
+  <app-page-header
+    i18n-heading="@@lists.title"
+    heading="Sanctions Lists"
+    i18n-subtitle="@@lists.subtitle"
+    subtitle="Every version Rased has downloaded; each screening decision records the versions it used"
+  >
+    @if (!forbidden()) {
       <button
         type="button"
         class="btn btn-primary download"
         [disabled]="downloading()"
         (click)="download()"
       >
-        <app-icon name="download" [class.spin]="downloading()" />
+        <app-icon name="download" />
         @if (downloading()) {
           <ng-container i18n="@@admin.downloading">Downloading…</ng-container>
         } @else {
           <ng-container i18n="@@admin.download">Download now</ng-container>
         }
       </button>
-    </div>
-    @if (downloadError(); as e) {
-      <p role="alert" class="banner error"><app-icon name="x" />{{ e }}</p>
     }
+  </app-page-header>
 
-    @if (versions.isLoading() && !versions.hasValue()) {
-      <div class="loading" aria-busy="true">
-        <span class="skeleton"></span><span class="skeleton"></span>
-        <span class="visually-hidden" role="status" i18n="@@admin.loading"
-          >Loading list versions…</span
-        >
-      </div>
-    } @else if (versions.error()) {
-      <div class="state error">
-        <app-icon name="cloudOff" />
-        <p role="alert" i18n="@@admin.error">
-          The list versions could not be loaded. Try again in a moment.
-        </p>
-      </div>
-    } @else if ((versions.value() ?? []).length === 0) {
-      <div class="state">
-        <app-icon name="download" />
-        <p i18n="@@admin.empty">No list has been downloaded yet.</p>
-      </div>
-    } @else {
-      <div class="sources">
-        @for (g of groups(); track g.source) {
-          <div class="source">
-            <h3 class="source-name"><app-icon name="database" />{{ g.source }}</h3>
-            <ol class="versions">
-              @for (v of g.versions; track v.versionId) {
-                <li class="version" [class.current]="v.current">
-                  <div class="v-id">
-                    <span class="num seq">#{{ v.sequence }}</span>
-                    <span class="visually-hidden">{{ v.versionId }}</span>
-                    @if (v.current) {
-                      <strong class="chip" data-tone="ok"
-                        ><span class="dot pulse"></span
-                        ><ng-container i18n="@@admin.inUse">in use</ng-container></strong
-                      >
-                    }
-                  </div>
-                  <div class="v-when" [title]="(v.downloadedAt | date: 'medium' : 'UTC') + ' UTC'">
-                    <app-icon name="clock" />{{ v.downloadedAt | ago }}
-                  </div>
-                  <div class="v-count">
-                    <span class="num big">{{ v.entryCount }}</span>
-                    <span class="muted" i18n="@@admin.entries">Entries</span>
-                  </div>
-                  <div class="v-delta">
-                    <span class="num plus" [class.zero]="v.added === 0">+{{ v.added }}</span>
-                    <span class="num minus" [class.zero]="v.removed === 0">−{{ v.removed }}</span>
-                  </div>
-                  <code [title]="v.checksumSha256"
-                    ><app-icon name="fingerprint" />{{ v.checksumSha256.slice(0, 12) }}…</code
-                  >
-                </li>
-              }
-            </ol>
+  @if (downloadError(); as e) {
+    <p role="alert" class="notice error"><app-icon name="x" />{{ e }}</p>
+  }
+
+  @if (forbidden()) {
+    <div class="panel">
+      <app-state
+        kind="error"
+        icon="lock"
+        i18n-text="@@admin.forbidden"
+        text="Only administrators can see this page."
+      />
+    </div>
+  } @else if (versions.isLoading() && !versions.hasValue()) {
+    <app-state kind="loading" i18n-text="@@admin.loading" text="Loading list versions…" />
+  } @else if (versions.error()) {
+    <app-state
+      kind="error"
+      icon="cloudOff"
+      i18n-text="@@admin.error"
+      text="The list versions could not be loaded. Try again in a moment."
+    />
+  } @else if (((versions.hasValue() ? versions.value() : undefined) ?? []).length === 0) {
+    <div class="panel">
+      <app-state
+        icon="download"
+        i18n-text="@@admin.empty"
+        text="No list has been downloaded yet."
+      />
+    </div>
+  } @else {
+    <div class="sources">
+      @for (g of groups(); track g.source) {
+        @let cur = g.current;
+        <section class="panel source">
+          <div class="panel-head">
+            <app-icon name="database" />
+            <h2>{{ g.source }}</h2>
+            <span class="spacer"></span>
+            @if (cur) {
+              <span class="badge" data-tone="success"
+                ><app-icon name="check" /><ng-container i18n="@@admin.inUse"
+                  >in use</ng-container
+                ></span
+              >
+            } @else {
+              <span class="badge" data-tone="warning" i18n="@@lists.noneInUse">none in use</span>
+            }
           </div>
+          @if (cur) {
+            <dl class="kv panel-body">
+              <dt i18n="@@lists.current">Current version</dt>
+              <dd class="mono">{{ cur.versionId }}</dd>
+              <dt i18n="@@lists.updated">Downloaded</dt>
+              <dd class="num">
+                {{ cur.downloadedAt | date: 'dd MMM yyyy, HH:mm' }}
+                <span class="dim">· {{ cur.downloadedAt | ago }}</span>
+              </dd>
+              <dt i18n="@@admin.entries">Entries</dt>
+              <dd class="num">{{ cur.entryCount }}</dd>
+              <dt i18n="@@lists.source">Source</dt>
+              <dd class="mono small">
+                @if (cur.sourceUrl) {
+                  <a [href]="cur.sourceUrl" target="_blank" rel="noopener">{{ cur.sourceUrl }}</a>
+                } @else {
+                  <span class="dim">—</span>
+                }
+              </dd>
+            </dl>
+          }
+        </section>
+      }
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <app-icon name="layers" />
+        <h2 id="lists-title" i18n="@@admin.listsTitle">Sanctions list versions</h2>
+        <span class="spacer"></span>
+        <select
+          [value]="source()"
+          (change)="source.set($any($event.target).value)"
+          i18n-aria-label="@@lists.filterSource"
+          aria-label="List"
+        >
+          <option value="" i18n="@@lists.allLists">All lists</option>
+          @for (g of groups(); track g.source) {
+            <option [value]="g.source">{{ g.source }}</option>
+          }
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="dt">
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@lists.version">Version</th>
+              <th scope="col" i18n="@@lists.updated">Downloaded</th>
+              <th scope="col" class="r" i18n="@@admin.entries">Entries</th>
+              <th scope="col" class="r" i18n="@@lists.changes">Changes</th>
+              <th scope="col" i18n="@@lists.checksum">Checksum (SHA-256)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of shown(); track v.versionId) {
+              <tr class="version" [class.current]="v.current">
+                <td class="ref">
+                  {{ v.versionId }}
+                  @if (v.current) {
+                    <span class="badge" data-tone="success" i18n="@@admin.inUse">in use</span>
+                  }
+                </td>
+                <td class="num sub">{{ v.downloadedAt | date: 'dd MMM yyyy, HH:mm' }}</td>
+                <td class="r num">{{ v.entryCount }}</td>
+                <td class="r num">
+                  <span class="plus">+{{ v.added }}</span>
+                  <span class="minus">−{{ v.removed }}</span>
+                </td>
+                <td>
+                  <code [title]="v.checksumSha256">{{ v.checksumSha256.slice(0, 16) }}…</code>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <app-icon name="link" />
+        <h2 i18n="@@admin.auditTitle">Audit log</h2>
+        <span class="dim small" i18n="@@admin.nightly">Also checked every night</span>
+        <span class="spacer"></span>
+        <button type="button" class="btn verify" [disabled]="checking()" (click)="verify()">
+          <app-icon name="shieldCheck" /><ng-container i18n="@@admin.verify"
+            >Check the audit chain now</ng-container
+          >
+        </button>
+      </div>
+      <div class="panel-body">
+        @if (checking()) {
+          <p role="status" class="dim" i18n="@@admin.checking">Checking…</p>
+        } @else if (check(); as r) {
+          @if (r.valid) {
+            <p role="status" class="notice ok" i18n="@@admin.chainOk">
+              Intact: {{ r.checked }} entries checked, none changed.
+            </p>
+          } @else {
+            <p role="alert" class="notice error" i18n="@@admin.chainBroken">
+              Broken at entry {{ r.firstBrokenSeq }} ({{ r.problem }}), after {{ r.checked }} good
+              entries.
+            </p>
+          }
+        } @else if (checkError(); as e) {
+          <p role="alert" class="notice error">{{ e }}</p>
+        } @else {
+          <p class="dim" i18n="@@admin.notChecked">Not checked in this session yet.</p>
         }
       </div>
-    }
-  </section>
-
-  <section class="panel panel-pad audit" aria-labelledby="audit-title">
-    <div class="section-head">
-      <h2 id="audit-title" class="panel-title">
-        <app-icon name="link" /><ng-container i18n="@@admin.auditTitle">Audit log</ng-container>
-      </h2>
-      <span class="chip"
-        ><app-icon name="moon" /><ng-container i18n="@@admin.nightly"
-          >Every night</ng-container
-        ></span
-      >
-    </div>
-
-    <div class="chain" [attr.data-state]="chainState()" aria-hidden="true">
-      @for (b of blocks; track b) {
-        <span class="block" [class.broken]="chainState() === 'broken' && b === 4"
-          ><app-icon [name]="chainState() === 'broken' && b === 4 ? 'unlink' : 'link'"
-        /></span>
-      }
-    </div>
-
-    <div class="audit-foot">
-      <button
-        type="button"
-        class="btn btn-lg verify"
-        [class.btn-primary]="!checking()"
-        [disabled]="checking()"
-        (click)="verify()"
-      >
-        <app-icon name="shieldCheck" /><ng-container i18n="@@admin.verify"
-          >Check the audit chain now</ng-container
-        >
-      </button>
-      @if (checking()) {
-        <p role="status" class="result" i18n="@@admin.checking">Checking…</p>
-      }
-      @if (check(); as r) {
-        @if (r.valid) {
-          <p role="status" class="result ok" i18n="@@admin.chainOk">
-            Intact: {{ r.checked }} entries checked, none changed.
-          </p>
-        } @else {
-          <p role="alert" class="result error" i18n="@@admin.chainBroken">
-            Broken at entry {{ r.firstBrokenSeq }} ({{ r.problem }}), after {{ r.checked }} good
-            entries.
-          </p>
-        }
-      }
-      @if (checkError(); as e) {
-        <p role="alert" class="result error">{{ e }}</p>
-      }
-    </div>
-  </section>
-}
+    </section>
+  }
+</div>

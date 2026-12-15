@@ -30,7 +30,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"],
+            "styles": ["@fontsource-variable/inter/index.css", "src/styles.scss"],
             "polyfills": ["@angular/localize/init"],
             "i18nMissingTranslation": "error"
           },

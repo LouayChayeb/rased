@@ -6,7 +6,9 @@ import { CurrentUser } from '../auth/current-user';
 import { CasesApi, PendingApproval } from '../alerts/cases-api';
 import { problemMessage } from '../alerts/problem-message';
 import { AgoPipe } from '../shared/ago';
-import { ReasonChip, RiskRing } from '../shared/bits';
+import { ReasonChip, RiskIndicator } from '../shared/bits';
+import { PageHeader, StateView } from '../shared/ui';
+import { DatePipe } from '@angular/common';
 import { Icon } from '../shared/icon';
 import { statusLook } from '../shared/labels';
 import { Changes } from '../shared/pulse';
@@ -19,7 +21,17 @@ import { Changes } from '../shared/pulse';
  */
 @Component({
   selector: 'app-approvals',
-  imports: [FormsModule, RouterLink, AgoPipe, Icon, ReasonChip, RiskRing],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    AgoPipe,
+    Icon,
+    PageHeader,
+    ReasonChip,
+    RiskIndicator,
+    StateView,
+  ],
   templateUrl: './approvals.html',
   styleUrl: './approvals.scss',
 })

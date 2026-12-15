@@ -123,8 +123,12 @@ export interface CaseDetail {
 export class CasesApi {
   private readonly http = inject(HttpClient);
 
-  queue(page = 0, size = 50): Observable<QueuePage> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  /** Without statuses the server returns the cases that still need an analyst. */
+  queue(page = 0, size = 50, statuses: readonly string[] = []): Observable<QueuePage> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    for (const s of statuses) {
+      params = params.append('status', s);
+    }
     return this.http.get<QueuePage>('/api/v1/cases', { params });
   }
 

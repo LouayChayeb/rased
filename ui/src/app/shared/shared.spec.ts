@@ -10,7 +10,7 @@ describe('shared labels', () => {
   });
 
   it('turns server codes into short labels, and keeps unknown codes readable', () => {
-    expect(statusLook('PENDING_APPROVAL').tone).toBe('violet');
+    expect(statusLook('PENDING_APPROVAL').tone).toBe('warning');
     expect(reasonLook('SANCTIONS_MATCH').label).toBe('Sanctions match');
     expect(reasonLook('SOMETHING_NEW').label).toBe('SOMETHING_NEW');
   });

@@ -172,7 +172,7 @@ describe('CaseDetailPage', () => {
     const view = await render(detail);
 
     expect(view.querySelector('.hit')?.textContent).toContain('SDN-1001');
-    expect(view.querySelector('.hit')?.textContent).toContain('NATIONALITY_DIFFERS');
+    expect(view.querySelector('.hit')?.textContent).toContain('Nationality');
     expect(view.querySelector('.versions')?.textContent).toContain('OFAC_SDN#1');
     expect(view.querySelector('.history')?.textContent).toContain('analyst1');
     expect(view.querySelector('.history .pending')).not.toBeNull();
@@ -197,21 +197,20 @@ describe('CaseDetailPage', () => {
     expect(view.querySelector('.list-match')).toBeNull();
   });
 
-  it('shows where the case is: waiting for the second person', async () => {
+  it('ends the history with the supervisor step while a decision waits', async () => {
     const view = await render({ ...detail, status: 'PENDING_APPROVAL' });
-    const states = Array.from(view.querySelectorAll('.journey li')).map((li) =>
-      li.getAttribute('data-state'),
-    );
+    const last = Array.from(view.querySelectorAll('.history li')).at(-1);
 
-    expect(states).toEqual(['done', 'done', 'done', 'done', 'current', 'upcoming']);
+    expect(last?.classList.contains('pending')).toBe(true);
+    expect(last?.textContent).toContain('Waiting for a supervisor');
   });
 
-  it('marks the second person as skipped when a low-risk clear closed the case', async () => {
+  it('ends the history with the outcome once the case is closed', async () => {
     const view = await render({ ...detail, status: 'CLEARED', approvals: [] });
-    const last = Array.from(view.querySelectorAll('.journey li')).slice(-2);
+    const last = Array.from(view.querySelectorAll('.history li')).at(-1);
 
-    expect(last.map((li) => li.getAttribute('data-state'))).toEqual(['skipped', 'done']);
-    expect(last[1].textContent).toContain('Cleared');
+    expect(last?.classList.contains('pending')).toBe(false);
+    expect(last?.textContent).toContain('Cleared');
   });
 
   it('says so when the case cannot be loaded', async () => {

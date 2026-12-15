@@ -1,179 +1,298 @@
-<header class="page-head">
-  <div>
-    <p class="eyebrow">
-      <app-icon name="inbox" /><ng-container i18n="@@alerts.eyebrow">Review</ng-container>
-    </p>
-    <h1 i18n="@@alerts.title">Alert queue</h1>
-  </div>
-  @if (items().length > 0) {
-    <div class="mix" aria-hidden="true">
-      <div class="mix-bar">
-        @for (s of mix(); track s.level) {
-          <span [attr.data-level]="s.level" [style.flex-grow]="s.count"></span>
-        }
-      </div>
-      <div class="mix-legend">
-        @for (s of mix(); track s.level) {
-          <span [attr.data-level]="s.level"
-            ><span class="dot"></span>{{ s.label }} <b class="num">{{ s.count }}</b></span
-          >
-        }
-      </div>
-    </div>
-  }
-</header>
+<div class="page">
+  <app-page-header i18n-heading="@@alerts.title" heading="Alerts" [subtitle]="subtitle()">
+    <span class="dim refreshed" [title]="(loadedAt() | date: 'medium') ?? ''">
+      <app-icon name="clock" />{{ loadedAt() | date: 'HH:mm:ss' }}
+    </span>
+    <button type="button" class="btn" (click)="reload()" [disabled]="page.isLoading()">
+      <app-icon name="refresh" /><ng-container i18n="@@common.refresh">Refresh</ng-container>
+    </button>
+  </app-page-header>
 
-@if (message(); as m) {
-  <p [attr.role]="m.kind === 'error' ? 'alert' : 'status'" class="banner" [class]="m.kind">
-    <app-icon [name]="m.kind === 'error' ? 'x' : m.pending ? 'users' : 'check'" />{{ m.text }}
-  </p>
-}
-
-@if (page.isLoading() && !page.hasValue()) {
-  <div class="panel panel-pad loading" aria-busy="true">
-    <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
-    <span class="visually-hidden" role="status" i18n="@@alerts.loading">Loading alerts…</span>
-  </div>
-} @else if (page.error()) {
-  <div class="panel state error">
-    <app-icon name="cloudOff" />
-    <p role="alert" i18n="@@alerts.error">The alerts could not be loaded. Try again in a moment.</p>
-  </div>
-} @else if (items().length === 0) {
-  <div class="panel state ok">
-    <app-icon name="shieldCheck" />
-    <p i18n="@@alerts.empty">No open alerts. Every held payment has been reviewed.</p>
-  </div>
-} @else {
-  <div class="layout">
-    <section class="panel list">
-      <div class="list-head">
-        <p class="count" i18n="@@alerts.count">
-          <span class="num">{{ page.value()?.total }}</span> open alerts
-        </p>
-        <span class="keys" aria-hidden="true"
-          ><kbd>J</kbd><kbd>K</kbd><kbd>↑</kbd><kbd>↓</kbd></span
-        >
-      </div>
-      <table class="table">
-        <thead>
-          <tr>
-            <th scope="col" i18n="@@alerts.risk">Risk</th>
-            <th scope="col" i18n="@@alerts.reasons">Reasons</th>
-            <th scope="col" i18n="@@alerts.opened">Opened</th>
-            <th scope="col" i18n="@@alerts.status">Status</th>
-            <th scope="col">
-              <span class="visually-hidden" i18n="@@alerts.details">Details</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of items(); track item.caseId; let i = $index) {
-            <tr
-              [class.selected]="i === selected()"
-              [attr.aria-selected]="i === selected()"
-              (click)="select(i)"
-            >
-              <td><app-risk [score]="item.riskScore" [size]="40" /></td>
-              <td>
-                <span class="chips">
-                  @for (r of item.holdReasons; track r) {
-                    <app-reason [reason]="r" />
-                  }
-                </span>
-              </td>
-              <td class="when" [title]="(item.openedAt | date: 'medium' : 'UTC') + ' UTC'">
-                {{ item.openedAt | ago }}
-              </td>
-              <td><app-status [status]="item.status" /></td>
-              <td class="go">
-                <a [routerLink]="['/cases', item.caseId]" class="btn btn-ghost btn-icon"
-                  ><app-icon name="arrowRight" /><span class="visually-hidden" i18n="@@alerts.open"
-                    >Open</span
-                  ></a
-                >
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </section>
-
-    @if (current(); as item) {
-      <section class="panel panel-pad dock" aria-labelledby="decide-title">
-        <h2 id="decide-title" class="visually-hidden" i18n="@@alerts.decideTitle">
-          Decide on the selected alert
-        </h2>
-        <div class="dock-head">
-          <app-risk [score]="item.riskScore" [size]="76" />
-          <div class="dock-id">
-            <app-status [status]="item.status" />
-            <span class="muted num">#{{ item.caseId.slice(0, 8) }}</span>
-            <span class="muted"><app-icon name="clock" /> {{ item.openedAt | ago }}</span>
-          </div>
-          <button
-            type="button"
-            class="btn btn-ghost btn-icon peek"
-            (click)="openCase(item.caseId)"
-            i18n-aria-label="@@alerts.openCase"
-            aria-label="Open the case"
-            i18n-title="@@alerts.openCase"
-            title="Open the case"
-          >
-            <app-icon name="eye" />
-          </button>
-        </div>
-        <div class="chips">
-          @for (r of item.holdReasons; track r) {
-            <app-reason [reason]="r" />
-          }
-        </div>
-
-        <div class="field">
-          <label for="comment" i18n="@@alerts.commentLabel">Why (required)</label>
-          <textarea
-            id="comment"
-            #commentBox
-            rows="4"
-            maxlength="2000"
-            [ngModel]="comment()"
-            (ngModelChange)="comment.set($event)"
-          ></textarea>
-          <span class="send-key" aria-hidden="true"><kbd>Ctrl</kbd><kbd>↵</kbd></span>
-        </div>
-
-        <div class="buttons">
-          <button
-            type="button"
-            class="btn btn-lg btn-ok clear"
-            [class.chosen]="action() === 'CLEAR'"
-            [disabled]="sending()"
-            (click)="send('CLEAR')"
-            [attr.title]="needsSecond(item, 'CLEAR') ? secondPerson : null"
-          >
-            <app-icon name="check" /><ng-container i18n="@@alerts.clear">Clear</ng-container>
-            @if (needsSecond(item, 'CLEAR')) {
-              <app-icon name="users" class="four" />
-            }
-            <kbd aria-hidden="true">C</kbd>
-          </button>
-          <button
-            type="button"
-            class="btn btn-lg btn-danger escalate"
-            [class.chosen]="action() === 'ESCALATE'"
-            [disabled]="sending()"
-            (click)="send('ESCALATE')"
-            [attr.title]="secondPerson"
-          >
-            <app-icon name="arrowUp" /><ng-container i18n="@@alerts.escalate"
-              >Escalate</ng-container
-            >
-            <app-icon name="users" class="four" />
-            <kbd aria-hidden="true">E</kbd>
-          </button>
-        </div>
-        <p class="legend"><app-icon name="users" class="four" />{{ secondPerson }}</p>
-      </section>
+  <div class="summary" role="group" i18n-aria-label="@@alerts.summary" aria-label="Alerts by risk">
+    @for (s of summary(); track s.key) {
+      <button
+        type="button"
+        class="tile"
+        [attr.data-key]="s.key"
+        [class.on]="severity() === s.key"
+        [attr.aria-pressed]="severity() === s.key"
+        (click)="toggleSeverity(s.key)"
+      >
+        <span class="tile-label">{{ s.label }}</span>
+        <span class="tile-value num">{{ s.count }}</span>
+      </button>
     }
   </div>
-}
+
+  @if (message(); as m) {
+    <p [attr.role]="m.kind === 'error' ? 'alert' : 'status'" class="notice" [class]="m.kind">
+      <app-icon [name]="m.kind === 'error' ? 'x' : m.pending ? 'users' : 'check'" />{{ m.text }}
+    </p>
+  }
+
+  <div class="panel body">
+    <div class="toolbar filters">
+      <div class="search">
+        <app-icon name="search" />
+        <input
+          type="search"
+          i18n-placeholder="@@alerts.searchPlaceholder"
+          placeholder="Alert or payment reference"
+          i18n-aria-label="@@alerts.searchLabel"
+          aria-label="Search alerts"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </div>
+      <select
+        [value]="severity()"
+        (change)="severity.set($any($event.target).value)"
+        i18n-aria-label="@@alerts.severity"
+        aria-label="Severity"
+      >
+        <option value="" i18n="@@filter.anySeverity">Any severity</option>
+        @for (l of levels; track l.key) {
+          <option [value]="l.key">{{ l.label }}</option>
+        }
+      </select>
+      <select
+        [value]="category()"
+        (change)="category.set($any($event.target).value)"
+        i18n-aria-label="@@alerts.category"
+        aria-label="Category"
+      >
+        <option value="" i18n="@@filter.anyCategory">Any category</option>
+        @for (r of reasons; track r.key) {
+          <option [value]="r.key">{{ r.label }}</option>
+        }
+      </select>
+      <select
+        [value]="status()"
+        (change)="setStatus($any($event.target).value)"
+        i18n-aria-label="@@alerts.statusFilter"
+        aria-label="Status"
+      >
+        <option value="" i18n="@@filter.needsReview">Needs review</option>
+        <option value="PENDING_APPROVAL" i18n="@@status.pending">Awaiting supervisor</option>
+      </select>
+      <input
+        type="date"
+        [value]="from()"
+        (change)="from.set($any($event.target).value)"
+        i18n-aria-label="@@filter.from"
+        aria-label="From"
+      />
+      <input
+        type="date"
+        [value]="to()"
+        (change)="to.set($any($event.target).value)"
+        i18n-aria-label="@@filter.to"
+        aria-label="To"
+      />
+      @if (filtered()) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          (click)="clearFilters()"
+          i18n="@@filter.clear"
+        >
+          Clear filters
+        </button>
+      }
+      <span class="grow"></span>
+      <span class="keys" aria-hidden="true"><kbd>J</kbd><kbd>K</kbd> <kbd>C</kbd><kbd>E</kbd></span>
+    </div>
+
+    <app-split storageKey="alerts" [initial]="360" [showSecond]="!!current()">
+      <div first>
+        @if (page.isLoading() && !page.hasValue()) {
+          <app-state kind="loading" i18n-text="@@alerts.loading" text="Loading alerts…" />
+        } @else if (page.error()) {
+          <app-state
+            kind="error"
+            icon="cloudOff"
+            i18n-text="@@alerts.error"
+            text="The alerts could not be loaded. Try again in a moment."
+          />
+        } @else if (items().length === 0) {
+          <app-state
+            icon="shieldCheck"
+            i18n-text="@@alerts.empty"
+            text="No open alerts. Every held payment has been reviewed."
+          />
+        } @else if (rows().length === 0) {
+          <app-state
+            icon="filter"
+            i18n-text="@@alerts.noMatch"
+            text="No alert matches these filters."
+          />
+        } @else {
+          <div class="table-wrap">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th scope="col" [attr.aria-sort]="sorter.ariaSort('id')">
+                    <button type="button" class="sort" (click)="sorter.toggle('id')">
+                      <ng-container i18n="@@alerts.ref">Alert</ng-container
+                      ><app-icon [name]="sorter.icon('id')" />
+                    </button>
+                  </th>
+                  <th scope="col" i18n="@@alerts.payment">Payment</th>
+                  <th scope="col" i18n="@@alerts.reasons">Category</th>
+                  <th scope="col" [attr.aria-sort]="sorter.ariaSort('risk')">
+                    <button type="button" class="sort" (click)="sorter.toggle('risk')">
+                      <ng-container i18n="@@alerts.risk">Risk</ng-container
+                      ><app-icon [name]="sorter.icon('risk')" />
+                    </button>
+                  </th>
+                  <th scope="col" [attr.aria-sort]="sorter.ariaSort('opened')">
+                    <button type="button" class="sort" (click)="sorter.toggle('opened')">
+                      <ng-container i18n="@@alerts.opened">Created</ng-container
+                      ><app-icon [name]="sorter.icon('opened')" />
+                    </button>
+                  </th>
+                  <th scope="col" i18n="@@alerts.status">Status</th>
+                  <th scope="col">
+                    <span class="visually-hidden" i18n="@@alerts.details">Details</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of rows(); track item.caseId; let i = $index) {
+                  <tr
+                    class="clickable"
+                    [class.selected]="i === selected()"
+                    [attr.aria-selected]="i === selected()"
+                    (click)="select(i)"
+                  >
+                    <td class="ref">#{{ item.caseId.slice(0, 8) }}</td>
+                    <td class="ref sub">{{ item.paymentId.slice(0, 8) }}</td>
+                    <td>
+                      <span class="badges">
+                        @for (r of item.holdReasons; track r) {
+                          <app-reason [reason]="r" />
+                        }
+                      </span>
+                    </td>
+                    <td><app-risk [score]="item.riskScore" /></td>
+                    <td class="num sub" [title]="item.openedAt | date: 'medium'">
+                      {{ item.openedAt | ago }}
+                    </td>
+                    <td><app-status [status]="item.status" /></td>
+                    <td class="r">
+                      <a
+                        [routerLink]="['/cases', item.caseId]"
+                        class="btn btn-ghost btn-icon btn-sm"
+                        ><app-icon name="arrowRight" /><span
+                          class="visually-hidden"
+                          i18n="@@alerts.open"
+                          >Open</span
+                        ></a
+                      >
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-paginator
+            [(page)]="pageIndex"
+            [size]="pageSize"
+            [total]="(page.hasValue() ? page.value() : undefined)?.total ?? 0"
+          />
+        }
+      </div>
+
+      <div second>
+        @if (current(); as item) {
+          <section class="dock" aria-labelledby="decide-title">
+            <div class="dock-head">
+              <h2 id="decide-title">
+                <span class="visually-hidden" i18n="@@alerts.decideTitle"
+                  >Decide on the selected alert</span
+                >
+                <span class="mono" aria-hidden="true">#{{ item.caseId.slice(0, 8) }}</span>
+              </h2>
+              <app-status [status]="item.status" />
+              <button type="button" class="btn btn-sm investigate" (click)="openCase(item.caseId)">
+                <app-icon name="eye" /><ng-container i18n="@@alerts.openCase"
+                  >Investigate</ng-container
+                >
+              </button>
+            </div>
+            <dl class="kv">
+              <dt i18n="@@alerts.risk">Risk</dt>
+              <dd><app-risk [score]="item.riskScore" /></dd>
+              <dt i18n="@@alerts.reasons">Category</dt>
+              <dd class="badges">
+                @for (r of item.holdReasons; track r) {
+                  <app-reason [reason]="r" />
+                }
+              </dd>
+              <dt i18n="@@alerts.payment">Payment</dt>
+              <dd class="mono">{{ item.paymentId }}</dd>
+              <dt i18n="@@alerts.opened">Created</dt>
+              <dd class="num">{{ item.openedAt | date: 'medium' }}</dd>
+            </dl>
+
+            <div class="field">
+              <label for="comment" i18n="@@alerts.commentLabel">Why (required)</label>
+              <textarea
+                id="comment"
+                #commentBox
+                rows="4"
+                maxlength="2000"
+                [ngModel]="comment()"
+                (ngModelChange)="comment.set($event)"
+              ></textarea>
+            </div>
+
+            <div class="buttons">
+              <button
+                type="button"
+                class="btn btn-success clear"
+                [class.chosen]="action() === 'CLEAR'"
+                [disabled]="sending()"
+                (click)="send('CLEAR')"
+                [attr.title]="needsSecond(item, 'CLEAR') ? secondPerson : null"
+              >
+                <app-icon name="check" /><ng-container i18n="@@alerts.clear">Clear</ng-container>
+                <kbd aria-hidden="true">C</kbd>
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger escalate"
+                [class.chosen]="action() === 'ESCALATE'"
+                [disabled]="sending()"
+                (click)="send('ESCALATE')"
+                [attr.title]="secondPerson"
+              >
+                <app-icon name="arrowUp" /><ng-container i18n="@@alerts.escalate"
+                  >Escalate</ng-container
+                >
+                <kbd aria-hidden="true">E</kbd>
+              </button>
+            </div>
+            <p class="four">
+              <app-icon name="users" />
+              @if (needsSecond(item, 'CLEAR')) {
+                <ng-container i18n="@@alerts.bothNeedSecond"
+                  >Clear and Escalate both go to a supervisor for approval.</ng-container
+                >
+              } @else {
+                <ng-container i18n="@@alerts.escalateNeedsSecond"
+                  >Escalate goes to a supervisor for approval. Clear takes effect at
+                  once.</ng-container
+                >
+              }
+            </p>
+            <p class="dim send-hint">
+              <kbd>Ctrl</kbd> <kbd>↵</kbd>
+              <ng-container i18n="@@alerts.sendKey">sends the chosen action</ng-container>
+            </p>
+          </section>
+        }
+      </div>
+    </app-split>
+  </div>
+</div>

@@ -1,0 +1,43 @@
+<div class="box">
+  <app-icon name="search" class="lens" />
+  <input
+    #box
+    type="text"
+    role="combobox"
+    [attr.aria-expanded]="open() && hits().length > 0"
+    i18n-placeholder="@@search.placeholder"
+    placeholder="Search cases, payments, screens…"
+    i18n-aria-label="@@search.label"
+    aria-label="Search"
+    aria-autocomplete="list"
+    aria-controls="search-results"
+    [attr.aria-activedescendant]="hits().length ? 'hit-' + active() : null"
+    [value]="query()"
+    (input)="query.set($any($event.target).value); active.set(0)"
+    (focus)="focus()"
+    (blur)="close()"
+    (keydown)="onInputKey($event)"
+  />
+  <span class="keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+</div>
+@if (open() && query().trim()) {
+  <ul id="search-results" class="results" role="listbox">
+    @for (h of hits(); track h.link; let i = $index) {
+      <li
+        [id]="'hit-' + i"
+        role="option"
+        [attr.aria-selected]="i === active()"
+        [class.active]="i === active()"
+        (mousedown)="$event.preventDefault(); go(h)"
+        (mouseenter)="active.set(i)"
+      >
+        <app-icon [name]="h.icon" />
+        <span class="title">{{ h.title }}</span>
+        <span class="detail">{{ h.detail }}</span>
+        <span class="kind">{{ h.kind }}</span>
+      </li>
+    } @empty {
+      <li class="none" i18n="@@search.none">No match</li>
+    }
+  </ul>
+}

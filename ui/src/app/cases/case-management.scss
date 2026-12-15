@@ -1,0 +1,121 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.head {
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.n {
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--text-2);
+  background: var(--elevated);
+  border-radius: 4px;
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+}
+.search app-icon {
+  position: absolute;
+  inset-inline-start: 9px;
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+.search input {
+  width: 240px;
+  padding-inline-start: 30px;
+}
+app-split {
+  height: calc(100vh - 230px);
+  min-height: 460px;
+}
+app-paginator {
+  padding: 8px 12px;
+}
+.side {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 16px;
+  background: var(--panel);
+}
+.side-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.side-head h2 {
+  font-size: 16px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+section {
+  display: grid;
+  gap: 8px;
+}
+.matches,
+.rules {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.matches li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 10px;
+  background: var(--critical-soft);
+  border: 1px solid color-mix(in srgb, var(--critical) 25%, transparent);
+  border-radius: 6px;
+}
+.match-name {
+  font-weight: 600;
+}
+.matches app-risk {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+.rules li {
+  display: grid;
+  gap: 2px;
+}
+.small {
+  font-size: 11.5px;
+}

@@ -1,118 +1,121 @@
-<header class="page-head">
-  <div>
-    <p class="eyebrow">
-      <app-icon name="users" /><ng-container i18n="@@approvals.eyebrow">Four eyes</ng-container>
+<div class="page">
+  <app-page-header
+    i18n-heading="@@approvals.title"
+    heading="Approvals"
+    i18n-subtitle="@@approvals.subtitle"
+    subtitle="Risky decisions wait here for a second person. Nobody approves their own."
+  >
+    <button type="button" class="btn" (click)="pending.reload()" [disabled]="pending.isLoading()">
+      <app-icon name="refresh" /><ng-container i18n="@@common.refresh">Refresh</ng-container>
+    </button>
+  </app-page-header>
+
+  @if (message(); as m) {
+    <p [attr.role]="m.kind === 'error' ? 'alert' : 'status'" class="notice" [class]="m.kind">
+      <app-icon [name]="m.kind === 'error' ? 'x' : 'check'" />{{ m.text }}
     </p>
-    <h1 i18n="@@approvals.title">Approvals</h1>
-  </div>
-</header>
+  }
 
-@if (message(); as m) {
-  <p [attr.role]="m.kind === 'error' ? 'alert' : 'status'" class="banner" [class]="m.kind">
-    <app-icon [name]="m.kind === 'error' ? 'x' : 'check'" />{{ m.text }}
-  </p>
-}
-
-@if (pending.isLoading() && !pending.hasValue()) {
-  <div class="panel panel-pad loading" aria-busy="true">
-    <span class="skeleton"></span><span class="skeleton"></span>
-    <span class="visually-hidden" role="status" i18n="@@approvals.loading">Loading approvals…</span>
-  </div>
-} @else if (pending.error()) {
-  <div class="panel state error">
-    <app-icon name="cloudOff" />
-    <p role="alert" i18n="@@approvals.error">
-      The approvals could not be loaded. Try again in a moment.
-    </p>
-  </div>
-} @else if ((pending.value() ?? []).length === 0) {
-  <div class="panel state ok">
-    <app-icon name="shieldCheck" />
-    <p i18n="@@approvals.empty">Nothing waits for your approval.</p>
-  </div>
-} @else {
-  <div class="cards">
-    @for (a of pending.value() ?? []; track a.approvalId) {
-      <article class="panel approval" [class.own]="isOwn(a)">
-        <div class="top">
-          <app-risk [score]="a.riskScore" [size]="56" />
-          <div class="chips">
-            @for (r of a.holdReasons; track r) {
-              <app-reason [reason]="r" />
-            }
-          </div>
-          <a
-            class="btn btn-ghost btn-icon open"
-            [routerLink]="['/cases', a.caseId]"
-            i18n-title="@@approvals.openCase"
-            title="Open the case"
-            ><app-icon name="eye" /><span class="visually-hidden" i18n="@@approvals.openCase"
-              >Open the case</span
-            ></a
-          >
-        </div>
-
-        <div class="eyes">
-          <div class="person">
-            <span class="avatar">{{ a.maker.slice(0, 2) }}</span>
-            <strong>{{ a.maker }}</strong>
-            <span class="muted when">{{ a.requestedAt | ago }}</span>
-          </div>
-          <div class="proposal">
-            <span class="line" aria-hidden="true"></span>
-            <h2 class="chip" [attr.data-tone]="a.proposed === 'CLEAR' ? 'ok' : 'danger'">
-              <app-icon [name]="a.proposed === 'CLEAR' ? 'check' : 'arrowUp'" />
-              @if (a.proposed === 'CLEAR') {
-                <ng-container i18n="@@approvals.proposedClear">Clear</ng-container>
-              } @else {
-                <ng-container i18n="@@approvals.proposedEscalate">Escalate</ng-container>
-              }
-            </h2>
-            <span class="line" aria-hidden="true"></span>
-          </div>
-          <div class="person second">
-            <span class="avatar" [class.empty]="isOwn(a)">
-              <app-icon [name]="isOwn(a) ? 'lock' : 'user'" />
-            </span>
-            <strong>{{ isOwn(a) ? '?' : currentUser.user()?.name }}</strong>
-          </div>
-        </div>
-
-        <blockquote>
-          <bdi dir="auto">{{ a.makerComment }}</bdi>
-        </blockquote>
-
-        @if (isOwn(a)) {
-          <p class="own-note">
-            <app-icon name="lock" /><ng-container i18n="@@approvals.own"
-              >You proposed this; another supervisor must decide it.</ng-container
-            >
-          </p>
-        } @else {
-          <div class="field">
-            <label [for]="'c-' + a.approvalId" i18n="@@approvals.commentLabel"
-              >Why (required)</label
-            >
-            <textarea
-              [id]="'c-' + a.approvalId"
-              rows="2"
-              maxlength="2000"
-              [ngModel]="comments()[a.approvalId] ?? ''"
-              (ngModelChange)="setComment(a.approvalId, $event)"
-            ></textarea>
-          </div>
-          <div class="buttons">
-            <button type="button" class="btn btn-ok" (click)="decide(a, 'APPROVE')">
-              <app-icon name="check" /><ng-container i18n="@@approvals.approve"
-                >Approve</ng-container
+  @if (pending.isLoading() && !pending.hasValue()) {
+    <app-state kind="loading" i18n-text="@@approvals.loading" text="Loading approvals…" />
+  } @else if (pending.error()) {
+    <app-state
+      kind="error"
+      icon="cloudOff"
+      i18n-text="@@approvals.error"
+      text="The approvals could not be loaded. Try again in a moment."
+    />
+  } @else if (((pending.hasValue() ? pending.value() : undefined) ?? []).length === 0) {
+    <div class="panel">
+      <app-state
+        icon="shieldCheck"
+        i18n-text="@@approvals.empty"
+        text="Nothing waits for your approval."
+      />
+    </div>
+  } @else {
+    <div class="list">
+      @for (a of (pending.hasValue() ? pending.value() : undefined) ?? []; track a.approvalId) {
+        <article class="panel approval" [class.own]="isOwn(a)">
+          <div class="panel-head">
+            <h2 class="proposal">
+              <span
+                class="badge"
+                [attr.data-tone]="a.proposed === 'CLEAR' ? 'success' : 'critical'"
               >
-            </button>
-            <button type="button" class="btn btn-danger" (click)="decide(a, 'REJECT')">
-              <app-icon name="x" /><ng-container i18n="@@approvals.reject">Reject</ng-container>
-            </button>
+                <app-icon [name]="a.proposed === 'CLEAR' ? 'check' : 'arrowUp'" />
+                @if (a.proposed === 'CLEAR') {
+                  <ng-container i18n="@@approvals.proposedClear">Clear</ng-container>
+                } @else {
+                  <ng-container i18n="@@approvals.proposedEscalate">Escalate</ng-container>
+                }
+              </span>
+              <span class="mono">#{{ a.caseId.slice(0, 8) }}</span>
+            </h2>
+            <app-risk [score]="a.riskScore" />
+            <span class="badges">
+              @for (r of a.holdReasons; track r) {
+                <app-reason [reason]="r" />
+              }
+            </span>
+            <span class="spacer"></span>
+            <a class="btn btn-sm" [routerLink]="['/cases', a.caseId]"
+              ><app-icon name="eye" /><ng-container i18n="@@approvals.openCase"
+                >Open the case</ng-container
+              ></a
+            >
           </div>
-        }
-      </article>
-    }
-  </div>
-}
+          <div class="panel-body grid">
+            <div class="maker">
+              <p class="section-label" i18n="@@approvals.proposedBy">Proposed by</p>
+              <p>
+                <strong>{{ a.maker }}</strong>
+                <span class="dim num" [title]="a.requestedAt | date: 'medium'"
+                  >· {{ a.requestedAt | ago }}</span
+                >
+              </p>
+              <blockquote>
+                <bdi dir="auto">{{ a.makerComment }}</bdi>
+              </blockquote>
+            </div>
+            <div class="checker">
+              <p class="section-label" i18n="@@approvals.secondPerson">Second person</p>
+              @if (isOwn(a)) {
+                <p class="notice info">
+                  <app-icon name="lock" /><ng-container i18n="@@approvals.own"
+                    >You proposed this; another supervisor must decide it.</ng-container
+                  >
+                </p>
+              } @else {
+                <div class="field">
+                  <label [for]="'c-' + a.approvalId" i18n="@@approvals.commentLabel"
+                    >Why (required)</label
+                  >
+                  <textarea
+                    [id]="'c-' + a.approvalId"
+                    rows="2"
+                    maxlength="2000"
+                    [ngModel]="comments()[a.approvalId] ?? ''"
+                    (ngModelChange)="setComment(a.approvalId, $event)"
+                  ></textarea>
+                </div>
+                <div class="buttons">
+                  <button type="button" class="btn btn-success" (click)="decide(a, 'APPROVE')">
+                    <app-icon name="check" /><ng-container i18n="@@approvals.approve"
+                      >Approve</ng-container
+                    >
+                  </button>
+                  <button type="button" class="btn btn-danger" (click)="decide(a, 'REJECT')">
+                    <app-icon name="x" /><ng-container i18n="@@approvals.reject"
+                      >Reject</ng-container
+                    >
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

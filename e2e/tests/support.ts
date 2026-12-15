@@ -19,7 +19,7 @@ function required(name: string): string {
  */
 export async function login(page: Page, user: string, baseUrl?: string): Promise<void> {
   await page.goto(baseUrl ? `${baseUrl}/` : '/');
-  const signedIn = page.locator('.topbar .name');
+  const signedIn = page.locator('.me .name');
   await expect(page.locator('#username').or(signedIn)).toBeVisible({ timeout: 20_000 });
   if (await signedIn.isVisible()) {
     await expect(signedIn).toHaveText(user);
@@ -28,7 +28,7 @@ export async function login(page: Page, user: string, baseUrl?: string): Promise
   await page.fill('#username', user);
   await page.fill('#password', required('RASED_DEMO_PASSWORD'));
   await page.click('#kc-login');
-  await expect(page.locator('.topbar .name')).toHaveText(user);
+  await expect(page.locator('.me .name')).toHaveText(user);
 }
 
 /** A unique tag, so a test finds its own data among everything else in the database. */
