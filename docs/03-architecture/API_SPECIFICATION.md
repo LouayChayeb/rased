@@ -90,7 +90,7 @@ As built (US-06):
 | `GET /api/v1/approvals` | supervisor | Pending approvals, oldest first: `[{ "approvalId", "caseId", "paymentId", "proposed", "maker", "makerComment", "riskScore", "holdReasons", "requestedAt" }]` |
 | `POST /api/v1/approvals/{approvalId}` | supervisor | `{ "result": "APPROVE" \| "REJECT", "comment": "..." }`. `200` with the case's new status. `403 /problems/four-eyes-violation` if checker = maker; `409 invalid-transition` if already decided |
 | `PUT /api/v1/cases/{caseId}/report-draft` | analyst | Save edited report draft |
-| `GET /api/v1/cases/export/labels` | admin | Export analyst decisions as labelled pairs (FR-CAS-06) |
+| `GET /api/v1/cases/export/labels` | admin | Export analyst decisions as labelled pairs (FR-CAS-06, built): `text/csv` download `analyst-labels.csv` in the format of `backend/src/test/resources/screening/labelled-pairs.csv` (`id,name_a,name_b,label,kind`, ids from 100001). Only cases held for a name match alone: cleared → `0`, escalated or reported → `1`; pairs analysts labelled both ways are left out. Holds customers' names: review before adding rows to the set |
 
 ## Assistant (FR-AST-*)
 
