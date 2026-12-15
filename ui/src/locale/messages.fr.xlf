@@ -111,7 +111,7 @@
         <target state="translated">Chaque nuit</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">107,108</context>
+          <context context-type="linenumber">108,109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.verify" datatype="html">
@@ -119,7 +119,7 @@
         <target state="translated">Contrôler la chaîne d&apos;audit maintenant</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">128,130</context>
+          <context context-type="linenumber">130,132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.checking" datatype="html">
@@ -127,7 +127,7 @@
         <target state="translated">Contrôle en cours…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">132,134</context>
+          <context context-type="linenumber">134,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.chainOk" datatype="html">
@@ -135,7 +135,7 @@
         <target state="translated">Intacte : <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entrées contrôlées, aucune modifiée.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">137,139</context>
+          <context context-type="linenumber">139,141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.chainBroken" datatype="html">
@@ -143,7 +143,7 @@
         <target state="translated">Rompue à l&apos;entrée <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), après <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> entrées correctes.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">141,143</context>
+          <context context-type="linenumber">143,145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="alerts.eyebrow" datatype="html">
@@ -287,7 +287,7 @@
         <target state="translated">Escalader</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
-          <context context-type="linenumber">168,169</context>
+          <context context-type="linenumber">169,171</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.ts</context>
@@ -515,7 +515,7 @@
         <target state="translated">Approuver</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/approvals/approvals.html</context>
-          <context context-type="linenumber">106,107</context>
+          <context context-type="linenumber">107,109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="approvals.reject" datatype="html">
@@ -523,7 +523,7 @@
         <target state="translated">Rejeter</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/approvals/approvals.html</context>
-          <context context-type="linenumber">109,110</context>
+          <context context-type="linenumber">111,112</context>
         </context-group>
       </trans-unit>
       <trans-unit id="approvals.commentRequired" datatype="html">
