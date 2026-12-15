@@ -121,7 +121,7 @@ There is deliberately **no** assistant endpoint that changes a case (FR-AST-04).
 | Method & path | Role | Purpose |
 |---|---|---|
 | `GET /api/v1/lists/versions` | admin | Versions with source, date, checksum, counts, added/removed |
-| `POST /api/v1/lists/refresh` | admin | Trigger download now (returns `202` + job id) |
+| `POST /api/v1/lists/refresh` | admin | Download every list now, in the background (built): `202` with `{ "status": "STARTED" }`, or `"ALREADY_RUNNING"` when a download is in progress. New versions then show in `GET /versions`. Also runs once on its own at the first start, when no list exists yet |
 | `POST /api/v1/audit/verify` | admin | Run chain verifier: `{ "valid": false, "firstBrokenSeq": 18234 }` |
 | `POST /api/v1/decisions/{decisionId}/replay` | admin | Replay (US-25, built): `{ "status": "IDENTICAL", "identical": true, "decisionId", "paymentId", "decidedAt", "inputs": { "debtor", "creditor", "amount", "currency", "channel", "receivedAt" }, "versions": { "lists": ["OFAC_SDN#3", ...], "rules", "model", "monitoring" }, "ruleHits": [...], "original": { "outcome", "holdReasons", "riskScore", "evidence": [...] }, "replayed": {...}, "differences": [], "note" }`. `status` is `IDENTICAL`, `DIFFERENT` or `NOT_REPLAYABLE` (then `replayed` is `null` and `note` says why). Unknown id: `404`. Stores nothing |
 

@@ -21,11 +21,13 @@ Real-time payment screening for anti-money-laundering (AML). Rased checks every 
 Needs: Java 21, Node 22 (22.22.3 or later), Docker. Everything is free; nothing calls a paid service.
 
 ```bash
-# 1. Local settings (once). .env is ignored by Git; put your own passwords in it.
+# 1. Local settings (once). .env is ignored by Git; put your own passwords in it,
+#    and an account key: ACCOUNT_ENCRYPTION_KEY=$(openssl rand -base64 32)
 cp .env.example .env
 
-# 2. Start PostgreSQL + pgvector (capped at 512 MB)
-docker compose --profile core up -d
+# 2. Start PostgreSQL, Elasticsearch, Kafka, Redis, Keycloak and the anomaly model
+#    (each with a memory cap; the first start builds the model image and takes a few minutes)
+docker compose --profile core up -d --wait
 
 # 3. Start the backend (Flyway creates the schema on startup)
 cd backend
@@ -39,9 +41,15 @@ cd ui && npm install && npm start      # http://localhost:4200 (English; npm run
 # with the RASED_DEMO_PASSWORD from .env. Calls to /api go through the dev server to :8080.
 ```
 
+### If something doesn't start
+
+- **A port is already taken** (another project's Postgres or Redis): set `POSTGRES_PORT`, `REDIS_PORT`... in `.env`, see the top of `.env.example`.
+- **The `anomaly` image can't download Python packages** (seen with Docker inside WSL, whose DNS can fail during builds): `docker build --network host -t rased-anomaly ./ml`, then `docker compose --profile core up -d` again.
+- **Every payment is held with `SCREENING_UNAVAILABLE`**: that is fail closed doing its job. Check that `SPRING_PROFILES_ACTIVE=local` is in `.env` (laptop time limits) and that the lists have been downloaded (admin screen).
+
 ### Screen a payment
 
-The API contract is [`api/openapi.yaml`](api/openapi.yaml) (open it in any OpenAPI viewer). With the backend running, the lists are downloaded at 03:00 UTC. Before the first download every payment is held with `SCREENING_UNAVAILABLE`, which is the fail-closed rule working as designed.
+The API contract is [`api/openapi.yaml`](api/openapi.yaml) (open it in any OpenAPI viewer). With the backend running, the lists are downloaded a few seconds after the first start, then every day at 03:00 UTC (an admin can also press "Download now"). Until the first download finishes, every payment is held with `SCREENING_UNAVAILABLE`, which is the fail-closed rule working as designed.
 
 ```bash
 set -a; . ./.env; set +a
