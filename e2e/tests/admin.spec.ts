@@ -6,7 +6,7 @@ test('an admin sees list versions and can check the audit chain', async ({ page 
   await login(page, 'admin1');
   await page.getByRole('link', { name: 'Sanctions Lists' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Sanctions list versions' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sanctions Lists' })).toBeVisible();
   await page.getByRole('button', { name: 'Check the audit chain now' }).click();
   await expect(page.getByRole('status').last()).toContainText('Intact');
   await expectAccessible(page);

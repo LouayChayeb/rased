@@ -377,6 +377,7 @@ select:focus {
 
 .badge {
   --c: var(--text-2);
+  --fg: #c2c2c2;
   display: inline-flex;
   align-items: center;
   gap: 5px;
