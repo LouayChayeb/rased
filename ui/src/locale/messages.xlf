@@ -158,49 +158,49 @@
         <source>Audit log</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">155,156</context>
+          <context context-type="linenumber">157,158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.nightly" datatype="html">
         <source>Also checked every night</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">156,157</context>
+          <context context-type="linenumber">158,159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.verify" datatype="html">
         <source>Check the audit chain now</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">160,162</context>
+          <context context-type="linenumber">162,164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.checking" datatype="html">
         <source>Checking…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">166,167</context>
+          <context context-type="linenumber">168,169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.chainOk" datatype="html">
         <source> Intact: <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entries checked, none changed. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">170,172</context>
+          <context context-type="linenumber">172,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.chainBroken" datatype="html">
         <source> Broken at entry <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), after <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> good entries. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">174,176</context>
+          <context context-type="linenumber">176,178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.notChecked" datatype="html">
         <source>Not checked in this session yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">181,184</context>
+          <context context-type="linenumber">183,186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="alerts.title" datatype="html">

@@ -179,7 +179,7 @@
         <target state="translated">Journal d&apos;audit</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">155,156</context>
+          <context context-type="linenumber">157,158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.nightly" datatype="html">
@@ -187,7 +187,7 @@
         <target state="translated">Chaque nuit</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">156,157</context>
+          <context context-type="linenumber">158,159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.verify" datatype="html">
@@ -195,7 +195,7 @@
         <target state="translated">Contrôler la chaîne d&apos;audit maintenant</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">160,162</context>
+          <context context-type="linenumber">162,164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.checking" datatype="html">
@@ -203,7 +203,7 @@
         <target state="translated">Contrôle en cours…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">166,167</context>
+          <context context-type="linenumber">168,169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.chainOk" datatype="html">
@@ -211,7 +211,7 @@
         <target state="translated">Intacte : <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entrées contrôlées, aucune modifiée.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">170,172</context>
+          <context context-type="linenumber">172,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.chainBroken" datatype="html">
@@ -219,7 +219,7 @@
         <target state="translated">Rompue à l&apos;entrée <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), après <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> entrées correctes.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">174,176</context>
+          <context context-type="linenumber">176,178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.notChecked" datatype="html">
@@ -227,7 +227,7 @@
         <target state="translated">Pas encore contrôlée dans cette session.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">181,184</context>
+          <context context-type="linenumber">183,186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="alerts.title" datatype="html">
