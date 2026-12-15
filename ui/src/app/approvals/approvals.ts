@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -6,20 +5,28 @@ import { RouterLink } from '@angular/router';
 import { CurrentUser } from '../auth/current-user';
 import { CasesApi, PendingApproval } from '../alerts/cases-api';
 import { problemMessage } from '../alerts/problem-message';
+import { AgoPipe } from '../shared/ago';
+import { ReasonChip, RiskRing } from '../shared/bits';
+import { Icon } from '../shared/icon';
+import { statusLook } from '../shared/labels';
+import { Changes } from '../shared/pulse';
 
 /**
- * Four-eyes approvals for supervisors (US-15). A supervisor's own proposals are shown but can't
- * be decided here; the server refuses it anyway (the real guard is in the domain).
+ * Four-eyes approvals for supervisors (US-15). Each card draws the two people: who proposed
+ * (left), the proposed action, and the second person (right): you, or a locked empty seat when
+ * it is your own proposal. Those can't be decided here; the server refuses it anyway (the real
+ * guard is in the domain).
  */
 @Component({
   selector: 'app-approvals',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AgoPipe, Icon, ReasonChip, RiskRing],
   templateUrl: './approvals.html',
-  styleUrl: '../alerts/alert-queue.scss',
+  styleUrl: './approvals.scss',
 })
 export class Approvals {
   private readonly api = inject(CasesApi);
   protected readonly currentUser = inject(CurrentUser);
+  private readonly changes = inject(Changes);
 
   protected readonly pending = rxResource({ stream: () => this.api.pendingApprovals() });
   protected readonly comments = signal<Record<string, string>>({});
@@ -46,9 +53,10 @@ export class Approvals {
       next: (r) => {
         this.message.set({
           kind: 'ok',
-          text: $localize`:@@approvals.done:Done. The case is now ${r.status}:status:.`,
+          text: $localize`:@@approvals.done:Done. The case is now ${statusLook(r.status).label}:status:.`,
         });
         this.pending.reload();
+        this.changes.bump();
       },
       error: (e: unknown) => this.message.set({ kind: 'error', text: problemMessage(e) }),
     });

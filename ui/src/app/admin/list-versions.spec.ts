@@ -60,7 +60,7 @@ describe('ListVersions', () => {
 
   it('shows each version with date, checksum, entries and changes (AC-US-04.1)', async () => {
     const { view } = await render(versions);
-    const rows = Array.from(view.querySelectorAll('tbody tr'));
+    const rows = Array.from(view.querySelectorAll('.version'));
 
     expect(rows).toHaveLength(2);
     expect(rows[0].classList).toContain('current');
@@ -81,7 +81,7 @@ describe('ListVersions', () => {
 
   it('checks the audit chain and reports a break', async () => {
     const { view, fixture } = await render(versions);
-    view.querySelector('button')?.click();
+    view.querySelector<HTMLButtonElement>('button.verify')?.click();
     http.expectOne({ method: 'POST', url: '/api/v1/audit/verify' }).flush({
       valid: false,
       checked: 17,
@@ -92,5 +92,19 @@ describe('ListVersions', () => {
     fixture.detectChanges();
 
     expect(view.querySelector('[role="alert"]')?.textContent).toContain('Broken at entry 18');
+  });
+
+  it('starts a list download and looks for the new version', async () => {
+    const { view, fixture } = await render(versions);
+    vi.useFakeTimers();
+    view.querySelector<HTMLButtonElement>('button.download')?.click();
+    http.expectOne({ method: 'POST', url: '/api/v1/lists/refresh' }).flush({ status: 'STARTED' });
+    fixture.detectChanges();
+    expect(view.querySelector<HTMLButtonElement>('button.download')?.disabled).toBe(true);
+
+    vi.advanceTimersByTime(5000);
+    TestBed.tick();
+    http.expectOne('/api/v1/lists/versions').flush(versions);
+    vi.useRealTimers();
   });
 });

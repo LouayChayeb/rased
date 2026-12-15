@@ -60,8 +60,8 @@ describe('AlertQueue', () => {
     const rows = Array.from(view.querySelectorAll('tbody tr'));
 
     expect(rows.map((r) => r.querySelector('.risk')?.textContent?.trim())).toEqual([
-      '0.9900',
-      '0.7000',
+      '0.99',
+      '0.70',
     ]);
     expect(rows[0].querySelector('.risk')?.getAttribute('data-level')).toBe('high');
     expect(view.textContent).toContain('2 open alerts');

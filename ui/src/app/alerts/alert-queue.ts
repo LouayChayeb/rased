@@ -2,7 +2,12 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AgoPipe } from '../shared/ago';
+import { ReasonChip, RiskRing, StatusChip } from '../shared/bits';
+import { Icon } from '../shared/icon';
+import { HIGH_RISK, RiskLevel, riskLevel } from '../shared/labels';
+import { Changes } from '../shared/pulse';
 import { CaseActionKind, CasesApi, CaseSummary } from './cases-api';
 import { problemMessage } from './problem-message';
 
@@ -10,17 +15,20 @@ import { problemMessage } from './problem-message';
  * The alert queue (US-13, US-14): held payments that still need review, highest risk first, as
  * the server sorts them. Select a row, write why, then clear or escalate: three clicks
  * (AC-US-13.3). Keyboard: j / k or the arrows move, c / e choose clear or escalate and jump to
- * the comment, Ctrl+Enter sends.
+ * the comment, Ctrl+Enter sends. The keys are shown as key caps on the screen, not explained.
+ * A violet two-person icon marks the actions that will wait for a second person (four-eyes).
  */
 @Component({
   selector: 'app-alert-queue',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, AgoPipe, Icon, ReasonChip, RiskRing, StatusChip],
   templateUrl: './alert-queue.html',
   styleUrl: './alert-queue.scss',
   host: { '(document:keydown)': 'onKey($event)' },
 })
 export class AlertQueue {
   private readonly api = inject(CasesApi);
+  private readonly router = inject(Router);
+  private readonly changes = inject(Changes);
   private readonly commentBox = viewChild<ElementRef<HTMLTextAreaElement>>('commentBox');
 
   protected readonly page = rxResource({ stream: () => this.api.queue(0, 50) });
@@ -28,15 +36,44 @@ export class AlertQueue {
     this.page.hasValue() ? this.page.value().items : [],
   );
   protected readonly selected = signal(0);
-  protected readonly current = computed(() => this.items()[this.selected()]);
+  protected readonly current = computed(
+    () => this.items()[Math.min(this.selected(), this.items().length - 1)],
+  );
   protected readonly action = signal<CaseActionKind>('CLEAR');
   protected readonly comment = signal('');
   protected readonly sending = signal(false);
-  protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  protected readonly message = signal<{
+    kind: 'ok' | 'error';
+    text: string;
+    pending?: boolean;
+  } | null>(null);
 
-  protected riskLevel(score: string): 'high' | 'medium' | 'low' {
-    const s = Number(score);
-    return s >= 0.9 ? 'high' : s >= 0.75 ? 'medium' : 'low';
+  protected readonly secondPerson = $localize`:@@alerts.secondPerson:Needs a second person`;
+
+  private readonly levelLabels: Record<RiskLevel, string> = {
+    high: $localize`:@@risk.high:High`,
+    medium: $localize`:@@risk.medium:Medium`,
+    low: $localize`:@@risk.low:Low`,
+  };
+
+  /** How many alerts of each risk level are on the screen, for the bar at the top. */
+  protected readonly mix = computed(() =>
+    (['high', 'medium', 'low'] as const)
+      .map((level) => ({
+        level,
+        label: this.levelLabels[level],
+        count: this.items().filter((i) => riskLevel(i.riskScore) === level).length,
+      }))
+      .filter((s) => s.count > 0),
+  );
+
+  /** Same rule as the server: escalating always, clearing only at high risk. */
+  protected needsSecond(item: CaseSummary, action: CaseActionKind): boolean {
+    return action === 'ESCALATE' || Number(item.riskScore) >= HIGH_RISK;
+  }
+
+  protected openCase(caseId: string): void {
+    void this.router.navigate(['/cases', caseId]);
   }
 
   protected select(index: number): void {
@@ -68,14 +105,16 @@ export class AlertQueue {
       next: (result) => {
         this.sending.set(false);
         this.comment.set('');
+        const pending = result.status === 'PENDING_APPROVAL';
         this.message.set({
           kind: 'ok',
-          text:
-            result.status === 'PENDING_APPROVAL'
-              ? $localize`:@@alerts.pending:Sent for approval: a supervisor must confirm this decision.`
-              : $localize`:@@alerts.cleared:Cleared. The payment can go ahead.`,
+          pending,
+          text: pending
+            ? $localize`:@@alerts.pending:Sent for approval: a supervisor must confirm this decision.`
+            : $localize`:@@alerts.cleared:Cleared. The payment can go ahead.`,
         });
         this.page.reload();
+        this.changes.bump();
       },
       error: (e: unknown) => {
         this.sending.set(false);

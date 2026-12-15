@@ -1,1 +1,546 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Rased design system. Every screen uses these tokens and building blocks, so components keep
+ * only their layout. Two themes (dark by default, light on request) share the same names.
+ *
+ * Colour carries meaning, everywhere the same:
+ *   danger (red)   = high risk, a match, something broken
+ *   warn (amber)   = medium risk, waiting for someone
+ *   ok (green)     = cleared, intact, done
+ *   accent (cyan)  = what you can act on now
+ *   violet         = a second person is involved (four-eyes)
+ */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #060a13;
+  --bg-glow-1: rgb(34 211 238 / 0.13);
+  --bg-glow-2: rgb(139 92 246 / 0.14);
+  --grid: rgb(148 163 184 / 0.05);
+  --surface: rgb(15 23 42 / 0.66);
+  --surface-2: rgb(30 41 59 / 0.55);
+  --surface-solid: #0d1526;
+  --border: rgb(148 163 184 / 0.16);
+  --border-strong: rgb(148 163 184 / 0.32);
+  --text: #e8eefc;
+  --text-2: #a9b4cc;
+  --text-3: #8b97b1;
+  --accent: #22d3ee;
+  --accent-2: #8b5cf6;
+  --accent-ink: #041016;
+  --accent-soft: rgb(34 211 238 / 0.14);
+  --danger: #ff6b86;
+  --danger-soft: rgb(255 107 134 / 0.14);
+  --warn: #ffc15e;
+  --warn-soft: rgb(255 193 94 / 0.14);
+  --ok: #4ade9f;
+  --ok-soft: rgb(74 222 159 / 0.13);
+  --violet: #b69cff;
+  --violet-soft: rgb(139 92 246 / 0.18);
+  --shadow: 0 20px 50px -20px rgb(0 0 0 / 0.7);
+  --glow: 0 0 0 1px rgb(34 211 238 / 0.35), 0 0 28px -6px rgb(34 211 238 / 0.55);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef2f8;
+  --bg-glow-1: rgb(6 182 212 / 0.14);
+  --bg-glow-2: rgb(124 58 237 / 0.1);
+  --grid: rgb(15 23 42 / 0.045);
+  --surface: rgb(255 255 255 / 0.82);
+  --surface-2: rgb(241 245 249 / 0.9);
+  --surface-solid: #ffffff;
+  --border: rgb(15 23 42 / 0.1);
+  --border-strong: rgb(15 23 42 / 0.22);
+  --text: #0b1324;
+  --text-2: #3c4a63;
+  --text-3: #55637d;
+  --accent: #0b7a91;
+  --accent-2: #6d3fd9;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(8 145 178 / 0.1);
+  --danger: #c0213f;
+  --danger-soft: rgb(225 29 72 / 0.09);
+  --warn: #8f5a00;
+  --warn-soft: rgb(217 119 6 / 0.12);
+  --ok: #0f7a4a;
+  --ok-soft: rgb(16 185 129 / 0.12);
+  --violet: #6236c9;
+  --violet-soft: rgb(124 58 237 / 0.1);
+  --shadow: 0 18px 40px -24px rgb(15 23 42 / 0.35);
+  --glow: 0 0 0 1px rgb(8 145 178 / 0.45), 0 0 24px -8px rgb(8 145 178 / 0.5);
+}
+
+:root {
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font:
+    'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Noto Sans',
+    'Noto Sans Arabic', sans-serif;
+  --mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background:
+    radial-gradient(1100px 600px at 8% -10%, var(--bg-glow-1), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, var(--bg-glow-2), transparent 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 44px 44px,
+    var(--bg);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 650;
+}
+
+h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+code,
+.mono,
+.num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92em;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* ---------- Page frame ---------- */
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-block-end: 1.5rem;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-block-end: 0.4rem;
+}
+
+/* ---------- Glass panel ---------- */
+
+.panel {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+.panel-pad {
+  padding: 1.25rem 1.4rem;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-block-end: 1rem;
+  color: var(--text);
+}
+
+.panel-title .icon {
+  color: var(--accent);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  --btn-bg: var(--surface-2);
+  --btn-fg: var(--text);
+  --btn-border: var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0.5rem 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--ease),
+    box-shadow 0.2s var(--ease),
+    background 0.2s var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  --btn-bg: linear-gradient(135deg, var(--accent), var(--accent-2));
+  --btn-fg: var(--accent-ink);
+  --btn-border: transparent;
+}
+
+.btn-primary:hover:not(:disabled) {
+  box-shadow: var(--glow);
+}
+
+.btn-ok {
+  --btn-bg: var(--ok-soft);
+  --btn-fg: var(--ok);
+  --btn-border: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+
+.btn-warn {
+  --btn-bg: var(--warn-soft);
+  --btn-fg: var(--warn);
+  --btn-border: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+.btn-danger {
+  --btn-bg: var(--danger-soft);
+  --btn-fg: var(--danger);
+  --btn-border: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+.btn-ghost {
+  --btn-bg: transparent;
+  --btn-border: transparent;
+  --btn-fg: var(--text-2);
+}
+
+.btn-icon {
+  min-height: 2.4rem;
+  width: 2.4rem;
+  padding: 0;
+}
+
+.btn-lg {
+  min-height: 3.1rem;
+  font-size: 1rem;
+  border-radius: 14px;
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  opacity: 0.75;
+}
+
+/* ---------- Chips ---------- */
+
+.chip {
+  --chip: var(--text-2);
+  --chip-bg: var(--surface-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.7rem;
+  padding: 0 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--chip);
+  background: var(--chip-bg);
+  border: 1px solid color-mix(in srgb, var(--chip) 30%, transparent);
+  border-radius: 999px;
+}
+
+.chip[data-tone='danger'] {
+  --chip: var(--danger);
+  --chip-bg: var(--danger-soft);
+}
+
+.chip[data-tone='warn'] {
+  --chip: var(--warn);
+  --chip-bg: var(--warn-soft);
+}
+
+.chip[data-tone='ok'] {
+  --chip: var(--ok);
+  --chip-bg: var(--ok-soft);
+}
+
+.chip[data-tone='accent'] {
+  --chip: var(--accent);
+  --chip-bg: var(--accent-soft);
+}
+
+.chip[data-tone='violet'] {
+  --chip: var(--violet);
+  --chip-bg: var(--violet-soft);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.pulse {
+  animation: pulse 1.8s var(--ease) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Forms ---------- */
+
+.field {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+textarea,
+input[type='text'] {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+  resize: vertical;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+textarea::placeholder {
+  color: var(--text-3);
+}
+
+textarea:focus,
+input[type='text']:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+
+/* ---------- Messages (toast-like banners) ---------- */
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 1rem;
+  margin-block-end: 1rem;
+  border-radius: 12px;
+  border: 1px solid;
+  font-weight: 500;
+  animation: rise 0.35s var(--ease);
+}
+
+.banner.ok {
+  color: var(--ok);
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+}
+
+.banner.error {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---------- Empty, loading and error states ---------- */
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 3.5rem 1rem;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.state .icon {
+  width: 3rem;
+  height: 3rem;
+  padding: 0.75rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.state.ok .icon {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.state.error,
+.state.error .icon {
+  color: var(--danger);
+}
+
+.skeleton {
+  height: 3.2rem;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2)) 0 0 / 200%
+    100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Tables ---------- */
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table th {
+  padding: 0 0.9rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: start;
+  color: var(--text-3);
+}
+
+.table td {
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+/* ---------- Small helpers ---------- */
+
+.muted {
+  color: var(--text-3);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

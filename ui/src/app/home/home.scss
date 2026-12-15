@@ -1,0 +1,157 @@
+.ok-dot {
+  color: var(--ok);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.25rem;
+}
+
+.tile {
+  --tone: var(--accent);
+  --tone-soft: var(--accent-soft);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 0.25rem 1rem;
+  min-height: 13rem;
+  padding: 1.5rem;
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    transform 0.25s var(--ease),
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.tile[data-tone='violet'] {
+  --tone: var(--violet);
+  --tone-soft: var(--violet-soft);
+}
+
+.tile[data-tone='ok'] {
+  --tone: var(--ok);
+  --tone-soft: var(--ok-soft);
+}
+
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: auto -30% -60% auto;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--tone-soft), transparent 70%);
+  pointer-events: none;
+}
+
+.tile:hover {
+  text-decoration: none;
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--tone) 50%, transparent);
+  box-shadow:
+    var(--shadow),
+    0 0 30px -10px var(--tone);
+}
+
+.glyph {
+  grid-column: 1;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-block-end: 1rem;
+  border-radius: 12px;
+  color: var(--tone);
+  background: var(--tone-soft);
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+}
+
+.title {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.big {
+  grid-column: 1 / -1;
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--tone);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--tone) 40%, transparent);
+}
+
+.unit {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  color: var(--text-3);
+}
+
+.tile .chips {
+  grid-column: 1 / -1;
+  margin-block-start: 0.6rem;
+}
+
+.go {
+  position: absolute;
+  top: 1.5rem;
+  inset-inline-end: 1.5rem;
+  color: var(--text-3);
+  transition:
+    transform 0.25s var(--ease),
+    color 0.25s;
+}
+
+.tile:hover .go {
+  color: var(--tone);
+  transform: translateX(4px);
+}
+
+.flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 2rem 0 0;
+  padding: 1rem 1.5rem;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.flow li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.flow li app-icon {
+  color: var(--accent);
+}
+
+.flow li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  min-width: 1rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
+}
+
+.flow .hold app-icon {
+  color: var(--warn);
+}
+
+.flow .four app-icon {
+  color: var(--violet);
+}
+
+.flow .done app-icon {
+  color: var(--ok);
+}

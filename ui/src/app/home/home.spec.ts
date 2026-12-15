@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CurrentUser, Role, User } from '../auth/current-user';
 import { Home } from './home';
+import { Pulse } from '../shared/pulse';
 
 describe('Home', () => {
   const user = signal<User | null>(null);
@@ -15,7 +16,18 @@ describe('Home', () => {
     user.set(u);
     await TestBed.configureTestingModule({
       imports: [Home],
-      providers: [provideRouter([]), { provide: CurrentUser, useValue: fake }],
+      providers: [
+        provideRouter([]),
+        { provide: CurrentUser, useValue: fake },
+        {
+          provide: Pulse,
+          useValue: {
+            openAlerts: signal(3),
+            waitingApprovals: signal(1),
+            listsInUse: signal(null),
+          },
+        },
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();

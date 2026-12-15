@@ -9,13 +9,13 @@ test('case screen shows an Arabic name right to left next to its Latin form', as
   const caseId = await caseFor(page, await sendPayment(ARABIC));
 
   await page.goto(`/cases/${caseId}`);
-  const name = page.locator('tr[data-party="DEBTOR"] .name bdi');
+  const name = page.locator('[data-party="DEBTOR"] .name bdi');
   await expect(name).toHaveText(ARABIC);
   await expect(name).toHaveAttribute('lang', 'ar');
   expect(await name.evaluate((el) => getComputedStyle(el).direction)).toBe('rtl');
-  await expect(page.locator('tr[data-party="DEBTOR"] .latin')).toHaveText('Mhmd Bn Aly');
+  await expect(page.locator('[data-party="DEBTOR"] .latin')).toHaveText('Mhmd Bn Aly');
   // FR-CAS-07: the full account only here.
-  await expect(page.locator('tr[data-party="DEBTOR"] .account')).toHaveText('TN5910005355001234567812');
+  await expect(page.locator('[data-party="DEBTOR"] .account')).toHaveText('TN5910005355001234567812');
   await expectAccessible(page);
 });
 
@@ -24,15 +24,15 @@ test('the French build shows the same case with French labels', async ({ page })
   await login(page, 'analyst1');
   const caseId = await caseFor(page, await sendPayment(ARABIC));
   await page.goto(`/cases/${caseId}`);
-  const amountEn = await page.locator('dl.facts dd.num').nth(1).textContent();
+  const amountEn = await page.locator('.amount .value').textContent();
 
   await login(page, 'analyst1', UI_FR);
   await page.goto(`${UI_FR}/cases/${caseId}`);
 
   await expect(page.getByRole('heading', { level: 2, name: 'Paiement' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Éléments de preuve' })).toBeVisible();
-  await expect(page.locator('dl.facts dd.num').nth(1)).toHaveText(amountEn ?? '');
-  await expect(page.locator('tr[data-party="DEBTOR"] .name bdi')).toHaveText(ARABIC);
+  await expect(page.locator('.amount .value')).toHaveText(amountEn ?? '');
+  await expect(page.locator('[data-party="DEBTOR"] .name bdi')).toHaveText(ARABIC);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expectAccessible(page);
 });

@@ -1,29 +1,70 @@
 @if (currentUser.user(); as user) {
-  <h1 i18n="@@home.welcome">Welcome, {{ user.name }}</h1>
-  <ul>
-    @if (currentUser.hasRole('analyst') || currentUser.hasRole('supervisor')) {
-      <li>
-        <a routerLink="/alerts" i18n="@@home.alerts">Alert queue: held payments to review.</a>
-      </li>
-    }
-    @if (currentUser.hasRole('supervisor')) {
-      <li>
-        <a routerLink="/approvals" i18n="@@home.approvals"
-          >Approvals: risky decisions waiting for a second person.</a
-        >
-      </li>
-    }
-    @if (currentUser.hasRole('admin')) {
-      <li>
-        <a routerLink="/admin" i18n="@@home.admin"
-          >Administration: sanctions list versions and the audit check.</a
-        >
-      </li>
-    }
-  </ul>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow"><span class="dot pulse ok-dot"></span>{{ today | date: 'fullDate' }}</p>
+      <h1 i18n="@@home.welcome">Welcome, {{ user.name }}</h1>
+    </div>
+    <div class="chips">
+      @for (r of user.roles; track r) {
+        <span class="chip" data-tone="accent"><app-icon name="fingerprint" />{{ r }}</span>
+      }
+    </div>
+  </header>
+
   @if (user.roles.length === 0) {
-    <p i18n="@@home.noRole">Your account has no Rased role yet. Ask an administrator.</p>
+    <div class="panel state">
+      <app-icon name="lock" />
+      <p i18n="@@home.noRole">Your account has no Rased role yet. Ask an administrator.</p>
+    </div>
+  } @else {
+    <div class="tiles">
+      @if (currentUser.hasRole('analyst') || currentUser.hasRole('supervisor')) {
+        <a class="tile panel" routerLink="/alerts" data-tone="accent">
+          <span class="glyph"><app-icon name="inbox" /></span>
+          <span class="title" i18n="@@home.alertsTitle">Alert queue</span>
+          <span class="big num">{{ pulse.openAlerts() ?? '–' }}</span>
+          <span class="unit" i18n="@@home.alertsUnit">held payments to review</span>
+          <span class="go"><app-icon name="arrowRight" /></span>
+        </a>
+      }
+      @if (currentUser.hasRole('supervisor')) {
+        <a class="tile panel" routerLink="/approvals" data-tone="violet">
+          <span class="glyph"><app-icon name="users" /></span>
+          <span class="title" i18n="@@home.approvalsTitle">Approvals</span>
+          <span class="big num">{{ pulse.waitingApprovals() ?? '–' }}</span>
+          <span class="unit" i18n="@@home.approvalsUnit">waiting for a second person</span>
+          <span class="go"><app-icon name="arrowRight" /></span>
+        </a>
+      }
+      @if (currentUser.hasRole('admin')) {
+        <a class="tile panel" routerLink="/admin" data-tone="ok">
+          <span class="glyph"><app-icon name="database" /></span>
+          <span class="title"
+            ><span class="visually-hidden" i18n="@@home.adminTitle">Administration</span
+            ><ng-container i18n="@@nav.admin">Lists &amp; audit</ng-container></span
+          >
+          <span class="big num">{{ pulse.listsInUse()?.length ?? '–' }}</span>
+          <span class="unit" i18n="@@home.adminUnit">sanctions lists in use</span>
+          <span class="chips">
+            @for (v of pulse.listsInUse() ?? []; track v.versionId) {
+              <span class="chip" data-tone="ok">{{ v.versionId }}</span>
+            }
+          </span>
+          <span class="go"><app-icon name="arrowRight" /></span>
+        </a>
+      }
+    </div>
+
+    <ol class="flow panel" i18n-aria-label="@@home.flow" aria-label="How a payment moves">
+      <li><app-icon name="send" /><span i18n="@@flow.received">Payment</span></li>
+      <li><app-icon name="radar" /><span i18n="@@flow.screened">Screened</span></li>
+      <li class="hold"><app-icon name="pause" /><span i18n="@@flow.held">Held</span></li>
+      <li><app-icon name="user" /><span i18n="@@flow.reviewed">Analyst</span></li>
+      <li class="four"><app-icon name="users" /><span i18n="@@flow.second">2nd person</span></li>
+      <li class="done"><app-icon name="shieldCheck" /><span i18n="@@flow.closed">Closed</span></li>
+    </ol>
   }
 } @else {
-  <p i18n="@@home.signingIn">Signing in…</p>
+  <div class="state"><span class="skeleton" style="width: 12rem"></span></div>
+  <p class="visually-hidden" role="status" i18n="@@home.signingIn">Signing in…</p>
 }
