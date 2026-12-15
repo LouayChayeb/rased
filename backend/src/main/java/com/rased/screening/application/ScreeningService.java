@@ -4,9 +4,13 @@ import com.rased.lists.api.ListVersionPublished;
 import com.rased.lists.api.ListVersionPublished.AddedEntry;
 import com.rased.lists.api.ListsApi;
 import com.rased.lists.api.PublishedListVersion;
+import com.rased.monitoring.api.MonitoringApi;
+import com.rased.monitoring.api.MonitoringResult;
+import com.rased.monitoring.api.PaymentActivity;
 import com.rased.screening.api.DecisionMade;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ListUpdateHit;
+import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
@@ -14,6 +18,8 @@ import com.rased.screening.api.ScreeningResult;
 import com.rased.screening.domain.Candidate;
 import com.rased.screening.domain.Decision;
 import com.rased.screening.domain.DecisionEngine;
+import com.rased.screening.domain.Evidence;
+import com.rased.screening.domain.HoldReason;
 import com.rased.screening.domain.MatchScorer;
 import com.rased.screening.domain.NameHit;
 import com.rased.screening.domain.Party;
@@ -42,10 +48,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * Screens one payment (US-10): current list versions → candidates per party → scores → decision →
- * stored with its evidence and versions.
+ * Screens one payment (US-10): behaviour rules (US-18) → current list versions → candidates per
+ * party → scores → decision → stored with its evidence and versions.
  *
- * <p>If anything before the decision fails (lists unreadable, Elasticsearch down), the payment is
+ * <p>If anything before the decision fails (Redis, lists unreadable, Elasticsearch down), the payment is
  * held with {@code SCREENING_UNAVAILABLE} (fail closed, ADR-0003). Timeouts and circuit breakers
  * around the calls come with US-11. Logs never contain names (NFR-SEC).
  */
@@ -58,6 +64,7 @@ public class ScreeningService implements ScreeningApi {
     private static final Logger LOG = LoggerFactory.getLogger(ScreeningService.class);
 
     private final ListsApi lists;
+    private final MonitoringApi monitoring;
     private final CandidateSearch search;
     private final MatchScorer scorer;
     private final DecisionEngine engine = new DecisionEngine();
@@ -70,6 +77,7 @@ public class ScreeningService implements ScreeningApi {
 
     public ScreeningService(
             ListsApi lists,
+            MonitoringApi monitoring,
             CandidateSearch search,
             MatchScorer scorer,
             DecisionStore store,
@@ -78,6 +86,7 @@ public class ScreeningService implements ScreeningApi {
             TransactionOperations tx,
             ApplicationEventPublisher events) {
         this.lists = lists;
+        this.monitoring = monitoring;
         this.search = search;
         this.scorer = scorer;
         this.store = store;
@@ -133,6 +142,11 @@ public class ScreeningService implements ScreeningApi {
     }
 
     @Override
+    public List<RuleHitDetails> ruleHitsFor(UUID paymentId) {
+        return store.ruleHitsForPayment(paymentId);
+    }
+
+    @Override
     public List<ListUpdateHit> matchNewNames(PartyToScreen given, ListVersionPublished published) {
         NormalizedName name = normalizer.normalize(given.name());
         if (name.nameTokens().isEmpty() || published.added().isEmpty()) {
@@ -167,9 +181,13 @@ public class ScreeningService implements ScreeningApi {
 
     private Decision decide(ScreeningRequest request) {
         List<PublishedListVersion> versionsUsed = List.of();
+        String monitoringVersion = Versions.NO_MONITORING;
         try {
+            // First, so the payment is counted even when the name check can't run.
+            MonitoringResult behaviour = monitoring.evaluate(activity(request));
+            monitoringVersion = behaviour.rulesVersion();
             versionsUsed = lists.currentVersions();
-            Versions versions = versions(versionsUsed);
+            Versions versions = versions(versionsUsed, monitoringVersion);
             if (versionsUsed.isEmpty()) {
                 LOG.warn("screening.unavailable payment={} reason=no list version published", request.paymentId());
                 return DecisionEngine.unavailable(versions);
@@ -177,14 +195,26 @@ public class ScreeningService implements ScreeningApi {
             var scored = new EnumMap<PartyRole, List<NameHit>>(PartyRole.class);
             scored.put(PartyRole.DEBTOR, score(request.debtor(), versionsUsed));
             scored.put(PartyRole.CREDITOR, score(request.creditor(), versionsUsed));
-            return engine.decide(scored, versions);
+            return engine.decide(scored, ruleHits(behaviour), versions);
         } catch (RuntimeException e) {
             LOG.error(
                     "screening.unavailable payment={} reason={}",
                     request.paymentId(),
                     e.getClass().getName());
-            return DecisionEngine.unavailable(versions(versionsUsed));
+            return DecisionEngine.unavailable(versions(versionsUsed, monitoringVersion));
         }
+    }
+
+    private static PaymentActivity activity(ScreeningRequest request) {
+        ScreeningRequest.Activity a = request.activity();
+        return new PaymentActivity(
+                request.paymentId(), a.customer(), a.amount(), a.currency(), a.creditorCountry(), a.receivedAt());
+    }
+
+    private static List<Evidence.RuleHit> ruleHits(MonitoringResult result) {
+        return result.hits().stream()
+                .map(h -> new Evidence.RuleHit(HoldReason.valueOf(h.rule()), h.detail()))
+                .toList();
     }
 
     private List<NameHit> score(PartyToScreen given, List<PublishedListVersion> versions) {
@@ -200,11 +230,12 @@ public class ScreeningService implements ScreeningApi {
         return hits;
     }
 
-    private Versions versions(List<PublishedListVersion> used) {
+    private Versions versions(List<PublishedListVersion> used, String monitoringVersion) {
         return new Versions(
                 used.stream().map(PublishedListVersion::id).toList(),
                 scorer.rules().version(),
-                Versions.NO_MODEL);
+                Versions.NO_MODEL,
+                monitoringVersion);
     }
 
     static DecisionMade event(UUID decisionId, UUID paymentId, Decision decision, Instant decidedAt) {
@@ -221,6 +252,7 @@ public class ScreeningService implements ScreeningApi {
                 decision.versions().lists().stream().map(Object::toString).toList(),
                 decision.versions().rules(),
                 decision.versions().model(),
+                decision.versions().monitoring(),
                 decidedAt,
                 decision.evidence().nameHits().stream()
                         .map(h -> new DecisionMade.EvidenceItem(
@@ -229,6 +261,9 @@ public class ScreeningService implements ScreeningApi {
                                 h.hit().entryRef(),
                                 h.hit().finalScore().toPlainString(),
                                 h.hit().hit()))
+                        .toList(),
+                decision.evidence().ruleHits().stream()
+                        .map(r -> new RuleHitDetails(r.reason().name(), r.detail()))
                         .toList());
     }
 

@@ -79,6 +79,7 @@ export interface CaseDetail {
     readonly listVersions: readonly string[];
     readonly ruleVersion: string;
     readonly modelVersion: string;
+    readonly monitoringVersion: string;
   } | null;
   readonly evidence: readonly {
     readonly party: 'DEBTOR' | 'CREDITOR';
@@ -91,6 +92,11 @@ export interface CaseDetail {
     readonly adjustments: readonly { kind: string; delta: string; detail: string }[];
     readonly finalScore: string;
     readonly hit: boolean;
+  }[];
+  /** Behaviour rules that fired (US-18); detail is in English, from the server. */
+  readonly ruleHits: readonly {
+    readonly rule: 'VELOCITY' | 'STRUCTURING' | 'NEW_HIGH_RISK_COUNTRY';
+    readonly detail: string;
   }[];
   readonly actions: readonly {
     readonly actionId: string;

@@ -70,7 +70,9 @@ class CaseDetailIT {
                 List.of("OFAC_SDN#1"),
                 "thresholds-v2",
                 "none",
+                "rules-v1",
                 now,
+                List.of(),
                 List.of())));
         UUID caseId = await().atMost(Duration.ofSeconds(10)).until(() -> caseFor(decisionId), id -> id != null);
 

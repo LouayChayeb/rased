@@ -1,6 +1,7 @@
 package com.rased.screening.adapter.out;
 
 import com.rased.screening.api.EvidenceDetails;
+import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningResult;
 import com.rased.screening.domain.Adjustment;
 import com.rased.screening.domain.Decision;
@@ -52,8 +53,8 @@ public class JdbcDecisionStore implements DecisionStore {
         };
         String outcome = decision instanceof Decision.Hold ? "HOLD" : "PASS";
         int inserted = jdbc.sql("insert into screening_decision (id, payment_id, outcome, hold_reasons, list_versions,"
-                        + " rule_version, model_version, risk_score, decided_at)"
-                        + " values (?, ?, ?, ?::text[], ?::text[], ?, ?, ?, ?)"
+                        + " rule_version, model_version, monitoring_version, risk_score, decided_at)"
+                        + " values (?, ?, ?, ?::text[], ?::text[], ?, ?, ?, ?, ?)"
                         + " on conflict (payment_id) do nothing")
                 .params(
                         decisionId,
@@ -65,6 +66,7 @@ public class JdbcDecisionStore implements DecisionStore {
                                 .toList()),
                         decision.versions().rules(),
                         decision.versions().model(),
+                        decision.versions().monitoring(),
                         decision.riskScore(),
                         Timestamp.from(decidedAt))
                 .update();
@@ -105,13 +107,33 @@ public class JdbcDecisionStore implements DecisionStore {
                             hit.hit())
                     .update();
         }
+        List<Evidence.RuleHit> rules = decision.evidence().ruleHits();
+        for (int i = 0; i < rules.size(); i++) {
+            jdbc.sql("insert into decision_rule_hit (decision_id, position, rule, detail) values (?, ?, ?, ?)")
+                    .params(
+                            decisionId,
+                            i,
+                            rules.get(i).reason().name(),
+                            rules.get(i).detail())
+                    .update();
+        }
         return true;
+    }
+
+    @Override
+    public List<RuleHitDetails> ruleHitsForPayment(UUID paymentId) {
+        return jdbc.sql("select r.rule, r.detail from decision_rule_hit r"
+                        + " join screening_decision d on d.id = r.decision_id"
+                        + " where d.payment_id = ? order by r.position")
+                .param(paymentId)
+                .query((rs, row) -> new RuleHitDetails(rs.getString("rule"), rs.getString("detail")))
+                .list();
     }
 
     @Override
     public Optional<ScreeningResult> findByPayment(UUID paymentId) {
         return jdbc.sql("select id, payment_id, outcome, hold_reasons, risk_score, list_versions, rule_version,"
-                        + " model_version, decided_at from screening_decision where payment_id = ?")
+                        + " model_version, monitoring_version, decided_at from screening_decision where payment_id = ?")
                 .param(paymentId)
                 .query(JdbcDecisionStore::toResult)
                 .optional();
@@ -164,6 +186,7 @@ public class JdbcDecisionStore implements DecisionStore {
                 strings(rs.getArray("list_versions")),
                 rs.getString("rule_version"),
                 rs.getString("model_version"),
+                rs.getString("monitoring_version"),
                 rs.getTimestamp("decided_at").toInstant());
     }
 
@@ -184,6 +207,7 @@ public class JdbcDecisionStore implements DecisionStore {
                 decision.versions().lists().stream().map(Object::toString).toList());
         versions.put("rules", decision.versions().rules());
         versions.put("model", decision.versions().model());
+        versions.put("monitoring", decision.versions().monitoring());
         var event = new LinkedHashMap<String, Object>();
         event.put("eventId", decisionId.toString());
         event.put("paymentId", paymentId.toString());

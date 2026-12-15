@@ -47,7 +47,7 @@ Field names follow ISO 20022 concepts (debtor, creditor, instructed amount, remi
   "outcome": "HOLD",
   "holdReasons": ["SANCTIONS_MATCH"],
   "riskScore": "0.9300",
-  "versions": { "lists": ["OFAC_SDN#3", "UN_CONSOLIDATED#118"], "rules": "thresholds-v2", "model": "none" },
+  "versions": { "lists": ["OFAC_SDN#3", "UN_CONSOLIDATED#118"], "rules": "thresholds-v2", "model": "none", "monitoring": "rules-v1" },
   "decidedAt": "2026-03-03T09:15:00.120Z"
 }
 ```

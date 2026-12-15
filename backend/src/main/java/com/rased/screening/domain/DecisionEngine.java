@@ -17,6 +17,8 @@ import java.util.Objects;
  *   <li>No list version available: {@code Hold(SCREENING_UNAVAILABLE)}. Screening against
  *       nothing must never pass a payment (fail closed, ADR-0003).
  *   <li>Any candidate at or above the threshold: {@code Hold(SANCTIONS_MATCH)}.
+ *   <li>Any behaviour rule fired (US-18): {@code Hold} with that rule's reason too, and a risk of
+ *       at least {@value #RULE_HIT_RISK}, so rule alerts rank below clear name matches.
  *   <li>Otherwise {@code Pass}.
  * </ul>
  *
@@ -27,13 +29,21 @@ public final class DecisionEngine {
 
     static final int CLOSEST_NON_HITS = 3;
 
+    /** Lowest risk score of a payment held by a behaviour rule. */
+    public static final String RULE_HIT_RISK = "0.6";
+
     private static final Comparator<NameHit> BEST_FIRST = Comparator.comparing(NameHit::finalScore)
             .reversed()
             .thenComparing(h -> h.listVersion().toString())
             .thenComparing(NameHit::entryRef);
 
     public Decision decide(Map<PartyRole, List<NameHit>> scored, Versions versions) {
+        return decide(scored, List.of(), versions);
+    }
+
+    public Decision decide(Map<PartyRole, List<NameHit>> scored, List<Evidence.RuleHit> ruleHits, Versions versions) {
         Objects.requireNonNull(scored, "scored");
+        Objects.requireNonNull(ruleHits, "ruleHits");
         Objects.requireNonNull(versions, "versions");
         if (versions.lists().isEmpty()) {
             return unavailable(versions);
@@ -58,10 +68,21 @@ public final class DecisionEngine {
             }
         }
 
+        var reasons = new ArrayList<HoldReason>();
         if (anyHit) {
-            return new Decision.Hold(List.of(HoldReason.SANCTIONS_MATCH), new Evidence(evidence), versions, risk);
+            reasons.add(HoldReason.SANCTIONS_MATCH);
         }
-        return new Decision.Pass(new Evidence(evidence), versions, risk);
+        for (Evidence.RuleHit rule : ruleHits) {
+            if (!reasons.contains(rule.reason())) {
+                reasons.add(rule.reason());
+            }
+            risk = risk.max(new BigDecimal(RULE_HIT_RISK));
+        }
+        var allEvidence = new Evidence(evidence, ruleHits);
+        if (!reasons.isEmpty()) {
+            return new Decision.Hold(reasons, allEvidence, versions, risk);
+        }
+        return new Decision.Pass(allEvidence, versions, risk);
     }
 
     /** Hold used whenever screening could not run (fail closed): risk 1 so it is reviewed first. */

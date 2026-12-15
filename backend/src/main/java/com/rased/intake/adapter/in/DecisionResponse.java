@@ -16,7 +16,7 @@ record DecisionResponse(
         Versions versions,
         Instant decidedAt) {
 
-    record Versions(List<String> lists, String rules, String model) {}
+    record Versions(List<String> lists, String rules, String model, String monitoring) {}
 
     static DecisionResponse of(ScreeningResult r) {
         return new DecisionResponse(
@@ -25,7 +25,7 @@ record DecisionResponse(
                 r.outcome().name(),
                 r.holdReasons(),
                 r.riskScore().setScale(4, RoundingMode.HALF_UP).toPlainString(),
-                new Versions(r.listVersions(), r.ruleVersion(), r.modelVersion()),
+                new Versions(r.listVersions(), r.ruleVersion(), r.modelVersion(), r.monitoringVersion()),
                 r.decidedAt());
     }
 }

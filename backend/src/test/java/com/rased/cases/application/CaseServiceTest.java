@@ -164,7 +164,9 @@ class CaseServiceTest {
                 List.of("OFAC_SDN#1"),
                 "thresholds-v2",
                 "none",
+                "rules-v1",
                 Instant.parse("2026-12-14T10:00:00Z"),
+                List.of(),
                 List.of());
     }
 

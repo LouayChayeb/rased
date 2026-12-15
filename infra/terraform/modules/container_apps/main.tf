@@ -1,4 +1,4 @@
-# Azure Container Apps (consumption plan): backend, UI and Elasticsearch as containers.
+# Azure Container Apps (consumption plan): backend (with Redis beside it), UI and Elasticsearch.
 # Kafka is not deployed: the demo uses the REST API only (KAFKA_LISTENER_ENABLED=false),
 # because Container Apps needs a paid virtual network for Kafka's TCP traffic.
 # Secrets are read from Key Vault through a managed identity; none are in this file.
@@ -168,6 +168,10 @@ resource "azurerm_container_app" "backend" {
         value = "false"
       }
       env {
+        name  = "REDIS_URL"
+        value = "redis://localhost:6379"
+      }
+      env {
         name  = "TZ"
         value = "UTC"
       }
@@ -185,8 +189,19 @@ resource "azurerm_container_app" "backend" {
         initial_delay = 60
       }
     }
+
+    container {
+      name   = "redis"
+      image  = "redis:8.12-alpine"
+      cpu    = 0.25
+      memory = "0.5Gi"
+      args   = ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    }
   }
 
+  # Redis runs next to the backend in the same app (a sidecar): containers of one app share
+  # localhost, so no TCP ingress or virtual network is needed. Its counters live as long as the
+  # replica, which is enough for a one-day demo.
   ingress {
     external_enabled = true
     target_port      = 8080

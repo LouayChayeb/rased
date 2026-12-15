@@ -17,8 +17,10 @@ import java.util.UUID;
  * @param listVersions list versions searched
  * @param ruleVersion scoring rules version
  * @param modelVersion anomaly model version
+ * @param monitoringVersion behaviour rules version
  * @param decidedAt when, UTC
  * @param evidence the scored list entries kept as evidence, best first
+ * @param ruleHits behaviour rules that fired (US-18)
  */
 public record DecisionMade(
         UUID decisionId,
@@ -29,13 +31,16 @@ public record DecisionMade(
         List<String> listVersions,
         String ruleVersion,
         String modelVersion,
+        String monitoringVersion,
         Instant decidedAt,
-        List<EvidenceItem> evidence) {
+        List<EvidenceItem> evidence,
+        List<RuleHitDetails> ruleHits) {
 
     public DecisionMade {
         holdReasons = List.copyOf(holdReasons);
         listVersions = List.copyOf(listVersions);
         evidence = List.copyOf(evidence);
+        ruleHits = List.copyOf(ruleHits);
     }
 
     /**

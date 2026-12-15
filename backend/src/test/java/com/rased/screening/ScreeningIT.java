@@ -15,6 +15,9 @@ import com.rased.screening.api.ScreeningRequest.PartyToScreen;
 import com.rased.screening.api.ScreeningResult;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +63,10 @@ class ScreeningIT {
     @Test
     void arabicSpellingOfAListedName_isHeld_withEvidence() {
         var request = new ScreeningRequest(
-                UUID.randomUUID(), PartyToScreen.named("Karim Mansour"), PartyToScreen.named("محمد بن علي تستمان"));
+                UUID.randomUUID(),
+                PartyToScreen.named("Karim Mansour"),
+                PartyToScreen.named("محمد بن علي تستمان"),
+                TestActivity.quiet());
 
         ScreeningResult result = screening.screen(request);
 
@@ -78,9 +84,34 @@ class ScreeningIT {
     }
 
     @Test
+    void fiveTransfersOf4900WithinAnHour_areHeldForStructuring() { // AC-US-18.1, TC-19
+        String customer = "customer:" + UUID.randomUUID();
+        Instant start = Instant.now();
+        ScreeningResult last = null;
+        for (int i = 0; i < 5; i++) {
+            last = screening.screen(new ScreeningRequest(
+                    UUID.randomUUID(),
+                    PartyToScreen.named("Karim Mansour"),
+                    PartyToScreen.named("Youssef Gharbi"),
+                    new ScreeningRequest.Activity(
+                            customer, new BigDecimal("4900"), "TND", "TN", start.plus(Duration.ofMinutes(10L * i)))));
+        }
+
+        assertThat(last.outcome()).isEqualTo(ScreeningResult.Outcome.HOLD);
+        assertThat(last.holdReasons()).containsExactly("STRUCTURING");
+        assertThat(last.monitoringVersion()).isEqualTo("rules-v1");
+        assertThat(screening.ruleHitsFor(last.paymentId()))
+                .singleElement()
+                .satisfies(hit -> assertThat(hit.detail()).startsWith("5 payments between 4,500 and 5,000 TND"));
+    }
+
+    @Test
     void unlistedNames_pass() {
         var request = new ScreeningRequest(
-                UUID.randomUUID(), PartyToScreen.named("Karim Mansour"), PartyToScreen.named("Youssef Gharbi"));
+                UUID.randomUUID(),
+                PartyToScreen.named("Karim Mansour"),
+                PartyToScreen.named("Youssef Gharbi"),
+                TestActivity.quiet());
 
         ScreeningResult result = screening.screen(request);
 

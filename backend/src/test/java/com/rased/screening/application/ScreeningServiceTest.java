@@ -5,7 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.rased.lists.api.ListVersionPublished;
 import com.rased.lists.api.ListVersionPublished.AddedEntry;
 import com.rased.lists.api.PublishedListVersion;
+import com.rased.monitoring.api.MonitoringApi;
+import com.rased.monitoring.api.MonitoringResult;
+import com.rased.monitoring.api.PaymentActivity;
 import com.rased.screening.api.EvidenceDetails;
+import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
 import com.rased.screening.api.ScreeningResult;
@@ -21,6 +25,7 @@ import com.rased.shared.ListVersionId;
 import com.rased.shared.name.NameNormalizer;
 import com.rased.shared.name.NormalizedName;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -46,8 +51,10 @@ class ScreeningServiceTest {
     private final FakeStore store = new FakeStore();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final List<Object> events = new ArrayList<>();
+    private final FakeMonitoring monitoring = new FakeMonitoring();
     private final ScreeningService service = new ScreeningService(
             () -> List.copyOf(published),
+            monitoring,
             search,
             new MatchScorer(new ScoringRules(
                     "thresholds-test",
@@ -63,7 +70,66 @@ class ScreeningServiceTest {
             events::add);
 
     private static ScreeningRequest request(String debtor, String creditor) {
-        return new ScreeningRequest(UUID.randomUUID(), PartyToScreen.named(debtor), PartyToScreen.named(creditor));
+        return new ScreeningRequest(
+                UUID.randomUUID(),
+                PartyToScreen.named(debtor),
+                PartyToScreen.named(creditor),
+                new ScreeningRequest.Activity("customer:C-1", new BigDecimal("4900"), "TND", "TN", NOW));
+    }
+
+    @Test
+    void behaviourRuleHit_holdsWithItsReason_andKeepsTheDetail() { // AC-US-18.1, AC-US-18.4
+        monitoring.result = new MonitoringResult(
+                "rules-v1", List.of(new MonitoringResult.RuleHit("STRUCTURING", "3 payments just under the limit")));
+
+        ScreeningRequest request = request("Amira Ben Salah", "Sami Trabelsi");
+        ScreeningResult result = service.screen(request);
+
+        assertThat(result.outcome()).isEqualTo(ScreeningResult.Outcome.HOLD);
+        assertThat(result.holdReasons()).containsExactly("STRUCTURING");
+        assertThat(result.monitoringVersion()).isEqualTo("rules-v1");
+        assertThat(result.riskScore()).isEqualByComparingTo("0.6");
+        assertThat(store.saved.get(request.paymentId()).evidence().ruleHits())
+                .extracting(r -> r.detail())
+                .containsExactly("3 payments just under the limit");
+        assertThat(monitoring.seen).singleElement().satisfies(a -> {
+            assertThat(a.paymentId()).isEqualTo(request.paymentId());
+            assertThat(a.customer()).isEqualTo("customer:C-1");
+            assertThat(a.creditorCountry()).isEqualTo("TN");
+        });
+    }
+
+    @Test
+    void behaviourRulesDown_holdsAsUnavailable() { // ADR-0003
+        monitoring.failure = new IllegalStateException("redis down");
+
+        ScreeningResult result = service.screen(request("Amira Ben Salah", "Sami Trabelsi"));
+
+        assertThat(result.holdReasons()).containsExactly("SCREENING_UNAVAILABLE");
+        assertThat(result.monitoringVersion()).isEqualTo("none");
+    }
+
+    @Test
+    void noRuleHit_passRecordsTheRulesVersion() {
+        ScreeningResult result = service.screen(request("Amira Ben Salah", "Sami Trabelsi"));
+
+        assertThat(result.outcome()).isEqualTo(ScreeningResult.Outcome.PASS);
+        assertThat(result.monitoringVersion()).isEqualTo("rules-v1");
+    }
+
+    static final class FakeMonitoring implements MonitoringApi {
+        MonitoringResult result = new MonitoringResult("rules-v1", List.of());
+        RuntimeException failure;
+        final List<PaymentActivity> seen = new ArrayList<>();
+
+        @Override
+        public MonitoringResult evaluate(PaymentActivity activity) {
+            seen.add(activity);
+            if (failure != null) {
+                throw failure;
+            }
+            return result;
+        }
     }
 
     @Test
@@ -196,6 +262,11 @@ class ScreeningServiceTest {
             return List.of();
         }
 
+        @Override
+        public List<RuleHitDetails> ruleHitsForPayment(UUID paymentId) {
+            return List.of();
+        }
+
         final Map<UUID, Decision> saved = new HashMap<>();
         final Map<UUID, ScreeningResult> results = new HashMap<>();
 
@@ -223,6 +294,7 @@ class ScreeningServiceTest {
                                     .toList(),
                             decision.versions().rules(),
                             decision.versions().model(),
+                            decision.versions().monitoring(),
                             decidedAt));
             return true;
         }

@@ -67,9 +67,10 @@ public class IntakeService implements PaymentLookup {
             }
             // Same payment again. Screening returns the stored decision, or screens now if a crash
             // stopped the first request between storing the payment and storing its decision.
-            return screening.screen(request(stored.id(), stored.debtor(), stored.creditor()));
+            // The stored payment has the same body (same hash); only its id and time are its own.
+            return screening.screen(request(stored.id(), payment));
         }
-        return screening.screen(request(payment.id(), payment.debtor(), payment.creditor()));
+        return screening.screen(request(payment.id(), payment));
     }
 
     @Override
@@ -87,8 +88,15 @@ public class IntakeService implements PaymentLookup {
         return screening.decisionFor(paymentId);
     }
 
-    private static ScreeningRequest request(UUID paymentId, PaymentParty debtor, PaymentParty creditor) {
-        return new ScreeningRequest(paymentId, party(debtor), party(creditor));
+    private static ScreeningRequest request(UUID paymentId, Payment payment) {
+        PaymentParty debtor = payment.debtor();
+        var activity = new ScreeningRequest.Activity(
+                debtor.customerId().map(id -> "customer:" + id).orElse("account:" + debtor.account()),
+                payment.instructedAmount().amount(),
+                payment.instructedAmount().currency().getCurrencyCode(),
+                payment.creditor().country(),
+                payment.receivedAt());
+        return new ScreeningRequest(paymentId, party(debtor), party(payment.creditor()), activity);
     }
 
     private static PartyToScreen party(PaymentParty p) {

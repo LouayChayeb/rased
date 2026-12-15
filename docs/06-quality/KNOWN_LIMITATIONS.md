@@ -35,6 +35,10 @@ Being honest about limits is part of quality. This content goes into the README'
 - **Keycloak runs in dev mode locally** (file database, plain HTTP on 127.0.0.1). The Azure demo uses Entra ID instead.
 - **Arabic transliteration is imperfect** for unvowelled names; the phonetic matcher and variant table reduce but don't remove misses. The case screen's "in Latin letters" column is the same machine transliteration ("محمد بن علي" shows as "Mhmd Bn Aly"), so it helps reading but is not a spelling to copy.
 - **Each language is a separate build** (Angular i18n, served under `/en/` and `/fr/`). In development `npm start` serves English only and `npm run start:fr` French only, so the language link works in the built app, not between the two dev servers.
+- **Behaviour rules add up money in one currency only** (TND in `rules-v1`). Rased has no exchange rates, so a customer splitting payments across currencies is only caught by the payment count. The 5,000 TND structuring limit is an example for the demo, not a statement of Tunisian law; the high-risk country list is FATF's "call for action" list on the day `rules-v1` was written.
+- **Redis keys are an unsalted SHA-256 of the customer id or account.** Redis is bound to localhost and holds no names, but someone with Redis access and a list of account numbers could test which ones paid recently. A keyed hash (HMAC) would close that.
+- **The rule explanation on the case screen is in English** in both languages; the rule's name is translated. The detail comes from the server, which doesn't know the reader's language.
+- **Counters are kept in arrival order.** A payment arriving long after its own time (a late retry) can see a slightly shorter history. The decision is stored once, so this never changes an existing decision.
 
 ## Hosting
 - **The live demo may not be hosted.** If Azure for Students credit isn't available, the project ships a 2-minute video, `docker compose up` instructions, and validated Terraform. Any Azure deployment is temporary and destroyed after recording (ADR-0012).

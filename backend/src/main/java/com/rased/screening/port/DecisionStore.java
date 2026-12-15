@@ -1,6 +1,7 @@
 package com.rased.screening.port;
 
 import com.rased.screening.api.EvidenceDetails;
+import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningResult;
 import com.rased.screening.domain.Decision;
 import java.time.Instant;
@@ -21,4 +22,7 @@ public interface DecisionStore {
 
     /** The evidence of the payment's decision, in stored order (best first). */
     List<EvidenceDetails> evidenceForPayment(UUID paymentId);
+
+    /** The behaviour rules that fired for the payment's decision, in stored order. */
+    List<RuleHitDetails> ruleHitsForPayment(UUID paymentId);
 }

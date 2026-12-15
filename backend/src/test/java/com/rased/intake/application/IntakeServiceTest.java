@@ -15,6 +15,7 @@ import com.rased.intake.port.PaymentStore;
 import com.rased.lists.api.ListVersionPublished;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ListUpdateHit;
+import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningResult;
@@ -150,6 +151,11 @@ class IntakeServiceTest {
             return List.of();
         }
 
+        @Override
+        public List<RuleHitDetails> ruleHitsFor(UUID paymentId) {
+            return List.of();
+        }
+
         final Map<UUID, ScreeningResult> decisions = new HashMap<>();
         final List<ScreeningRequest> requests = new ArrayList<>();
 
@@ -167,6 +173,7 @@ class IntakeServiceTest {
                             List.of("OFAC_SDN#1"),
                             "thresholds-v2",
                             "none",
+                            "rules-v1",
                             Instant.parse("2026-03-03T09:15:00Z")));
         }
 

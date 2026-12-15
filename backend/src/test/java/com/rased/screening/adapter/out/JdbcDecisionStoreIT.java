@@ -61,7 +61,7 @@ class JdbcDecisionStoreIT {
         return new Decision.Hold(
                 List.of(HoldReason.SANCTIONS_MATCH),
                 new Evidence(List.of(new Evidence.PartyHit(PartyRole.CREDITOR, hit))),
-                new Versions(List.of(OFAC, UN), "thresholds-v2", Versions.NO_MODEL),
+                new Versions(List.of(OFAC, UN), "thresholds-v2", Versions.NO_MODEL, "rules-v1"),
                 new BigDecimal("0.7840"));
     }
 

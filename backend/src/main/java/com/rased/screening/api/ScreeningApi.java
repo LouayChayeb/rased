@@ -21,6 +21,9 @@ public interface ScreeningApi {
     /** The evidence of a payment's stored decision, best first; empty if none was kept. */
     List<EvidenceDetails> evidenceFor(UUID paymentId);
 
+    /** The behaviour rules that fired for a payment's stored decision (US-18); empty if none. */
+    List<RuleHitDetails> ruleHitsFor(UUID paymentId);
+
     /**
      * Scores one party against only the names a list version added (US-03), with the same
      * normaliser, matchers and threshold as a payment. Returns the hits, best first; nothing is

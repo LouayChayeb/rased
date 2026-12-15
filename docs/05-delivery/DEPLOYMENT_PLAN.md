@@ -41,7 +41,7 @@ Open the UI at `http://localhost:4200`, log in with a seeded test user (see `.en
 | Resource | Notes |
 |---|---|
 | Resource group `rased-demo` | Everything inside, easy to destroy |
-| Azure Container Apps environment | app, ui, elasticsearch (container); redis and anomaly-svc are added when they exist. No Kafka: the demo uses the REST API only, because Kafka's TCP traffic needs a paid virtual network; LLM: Gemini free-tier adapter (an Ollama container is too heavy for the cheapest tier, recommendation) |
+| Azure Container Apps environment | app with redis beside it (same app, shares localhost), ui, elasticsearch (container); anomaly-svc is added when it exists. No Kafka: the demo uses the REST API only, because Kafka's TCP traffic needs a paid virtual network; LLM: Gemini free-tier adapter (an Ollama container is too heavy for the cheapest tier, recommendation) |
 | Azure Database for PostgreSQL Flexible Server (smallest burstable tier) | pgvector extension enabled; point-in-time restore available |
 | Azure Key Vault | Secrets; read via managed identity |
 | Microsoft Entra ID app registration | OIDC login instead of Keycloak |

@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 class DecisionEngineTest {
 
     private static final ListVersionId OFAC = new ListVersionId("OFAC_SDN", 3);
-    private static final Versions VERSIONS = new Versions(List.of(OFAC), "thresholds-v2", Versions.NO_MODEL);
+    private static final Versions VERSIONS =
+            new Versions(List.of(OFAC), "thresholds-v2", Versions.NO_MODEL, "rules-v1");
 
     private final DecisionEngine engine = new DecisionEngine();
 
@@ -47,7 +48,7 @@ class DecisionEngineTest {
 
     @Test
     void noListVersion_isAlwaysHeld_asScreeningUnavailable() { // fail closed, ADR-0003
-        Versions none = new Versions(List.of(), "thresholds-v2", Versions.NO_MODEL);
+        Versions none = new Versions(List.of(), "thresholds-v2", Versions.NO_MODEL, "rules-v1");
 
         Decision d = engine.decide(Map.of(), none);
 

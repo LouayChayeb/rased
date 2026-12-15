@@ -11,10 +11,10 @@ Playwright drives a real browser through the main analyst flows, and axe checks 
 
 ## Run locally
 
-The tests need Postgres, Keycloak, the backend on :8080, the English UI on :4200 and the French UI on :4201.
+The tests need Postgres, Redis, Keycloak, the backend on :8080, the English UI on :4200 and the French UI on :4201.
 
 ```bash
-docker compose --profile core up -d postgres keycloak
+docker compose --profile core up -d postgres redis keycloak
 (cd backend && ./mvnw spring-boot:run)          # with the env from .env
 (cd ui && npm start)                            # English on :4200
 (cd ui && npm run start:fr -- --port 4201)      # French on :4201
