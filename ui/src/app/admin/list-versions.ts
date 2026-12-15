@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { problemMessage } from '../alerts/problem-message';
+import { Icon } from '../ui/icon';
 import { AdminApi, ChainCheck } from './admin-api';
 
 /**
@@ -12,7 +13,7 @@ import { AdminApi, ChainCheck } from './admin-api';
  */
 @Component({
   selector: 'app-list-versions',
-  imports: [DatePipe],
+  imports: [DatePipe, Icon],
   templateUrl: './list-versions.html',
   styleUrl: './list-versions.scss',
 })
@@ -23,6 +24,14 @@ export class ListVersions {
   protected readonly check = signal<ChainCheck | null>(null);
   protected readonly checking = signal(false);
   protected readonly checkError = signal<string | null>(null);
+
+  /** The version of each list that screening uses now. */
+  protected readonly current = computed(() =>
+    this.versions.hasValue() ? this.versions.value().filter((v) => v.current) : [],
+  );
+
+  /** Which of the four drawn blocks turns red when the chain is broken (decorative). */
+  protected readonly broken = computed(() => (this.check()?.valid === false ? 3 : null));
 
   protected forbidden(): boolean {
     const e = this.versions.error() as { status?: number } | undefined;

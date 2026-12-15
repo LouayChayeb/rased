@@ -5,6 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CaseActionKind, CasesApi, CaseSummary } from './cases-api';
 import { problemMessage } from './problem-message';
+import { Meter, ReasonChip, StatusPill } from '../ui/chips';
+import { Icon } from '../ui/icon';
+import { FOUR_EYES_AT, riskLevel } from '../ui/labels';
 
 /**
  * The alert queue (US-13, US-14): held payments that still need review, highest risk first, as
@@ -14,7 +17,7 @@ import { problemMessage } from './problem-message';
  */
 @Component({
   selector: 'app-alert-queue',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, Icon, Meter, ReasonChip, StatusPill],
   templateUrl: './alert-queue.html',
   styleUrl: './alert-queue.scss',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -34,9 +37,11 @@ export class AlertQueue {
   protected readonly sending = signal(false);
   protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
-  protected riskLevel(score: string): 'high' | 'medium' | 'low' {
-    const s = Number(score);
-    return s >= 0.9 ? 'high' : s >= 0.75 ? 'medium' : 'low';
+  protected readonly riskLevel = riskLevel;
+
+  /** Clearing at this risk waits for a second person; the server has the final say. */
+  protected needsSecond(score: string): boolean {
+    return Number(score) >= FOUR_EYES_AT;
   }
 
   protected select(index: number): void {

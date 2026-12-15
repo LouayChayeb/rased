@@ -6,6 +6,9 @@ import { RouterLink } from '@angular/router';
 import { CurrentUser } from '../auth/current-user';
 import { CasesApi, PendingApproval } from '../alerts/cases-api';
 import { problemMessage } from '../alerts/problem-message';
+import { Meter, ReasonChip } from '../ui/chips';
+import { Icon } from '../ui/icon';
+import { riskLevel, statusLook } from '../ui/labels';
 
 /**
  * Four-eyes approvals for supervisors (US-15). A supervisor's own proposals are shown but can't
@@ -13,9 +16,9 @@ import { problemMessage } from '../alerts/problem-message';
  */
 @Component({
   selector: 'app-approvals',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, Icon, Meter, ReasonChip],
   templateUrl: './approvals.html',
-  styleUrl: '../alerts/alert-queue.scss',
+  styleUrl: './approvals.scss',
 })
 export class Approvals {
   private readonly api = inject(CasesApi);
@@ -24,6 +27,8 @@ export class Approvals {
   protected readonly pending = rxResource({ stream: () => this.api.pendingApprovals() });
   protected readonly comments = signal<Record<string, string>>({});
   protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  protected readonly level = riskLevel;
 
   protected isOwn(a: PendingApproval): boolean {
     return a.maker === this.currentUser.user()?.name;
@@ -46,7 +51,7 @@ export class Approvals {
       next: (r) => {
         this.message.set({
           kind: 'ok',
-          text: $localize`:@@approvals.done:Done. The case is now ${r.status}:status:.`,
+          text: $localize`:@@approvals.doneLabel:Done. The case is now: ${statusLook(r.status).label}:status:`,
         });
         this.pending.reload();
       },

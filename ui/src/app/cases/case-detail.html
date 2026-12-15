@@ -1,226 +1,332 @@
-<p><a routerLink="/alerts" i18n="@@case.back">← Back to the alert queue</a></p>
+<div class="page">
+  <a class="back" routerLink="/alerts"
+    ><app-icon name="arrowLeft" [size]="16" /><span i18n="@@case.backShort">Alert queue</span></a
+  >
 
-@if (detail.isLoading() && !detail.hasValue()) {
-  <p i18n="@@case.loading">Loading the case…</p>
-} @else if (detail.error()) {
-  <p role="alert" class="error" i18n="@@case.error">
-    This case could not be loaded. It may not exist, or the server is unavailable.
-  </p>
-} @else if (detail.value(); as c) {
-  <h1 i18n="@@case.title">Case {{ c.caseId.slice(0, 8) }}</h1>
+  @if (detail.isLoading() && !detail.hasValue()) {
+    <p class="loading" i18n="@@case.loading">Loading the case…</p>
+  } @else if (detail.error()) {
+    <p role="alert" class="toast error">
+      <app-icon name="alert" /><span i18n="@@case.error"
+        >This case could not be loaded. It may not exist, or the server is unavailable.</span
+      >
+    </p>
+  } @else if (detail.value(); as c) {
+    <header class="page-head">
+      <h1>
+        <span class="head-icon"><app-icon name="file" [size]="20" /></span>
+        <span i18n="@@case.title">Case {{ c.caseId.slice(0, 8) }}</span>
+      </h1>
+    </header>
 
-  <dl class="facts">
-    <dt i18n="@@case.status">Status</dt>
-    <dd>{{ c.status }}</dd>
-    <dt i18n="@@case.risk">Risk</dt>
-    <dd class="num">{{ c.riskScore }}</dd>
-    <dt i18n="@@case.reasons">Held because</dt>
-    <dd>{{ c.holdReasons.join(', ') }}</dd>
-    <dt i18n="@@case.opened">Opened</dt>
-    <dd>{{ c.openedAt | date: 'medium' : 'UTC' }} UTC</dd>
-  </dl>
+    <dl class="facts">
+      <div>
+        <dt i18n="@@case.status">Status</dt>
+        <dd><app-status [code]="c.status" /></dd>
+      </div>
+      <div>
+        <dt i18n="@@case.risk">Risk</dt>
+        <dd class="num risk" [attr.data-level]="level(c.riskScore)">
+          {{ c.riskScore }}<app-meter [score]="c.riskScore" [fourEyes]="true" />
+        </dd>
+      </div>
+      <div>
+        <dt i18n="@@case.reasons">Held because</dt>
+        <dd class="chips">
+          @for (r of c.holdReasons; track r) {
+            <app-reason [code]="r" />
+          }
+        </dd>
+      </div>
+      <div>
+        <dt i18n="@@case.opened">Opened</dt>
+        <dd>{{ c.openedAt | date: 'medium' : 'UTC' }} <span class="faint">UTC</span></dd>
+      </div>
+    </dl>
 
-  @if (c.listMatch; as m) {
-    <section class="list-match" aria-labelledby="list-match-title">
-      <h2 id="list-match-title" i18n="@@case.listMatchTitle">Found by a list update</h2>
-      <p i18n="@@case.listMatchText">
-        The {{ m.party === 'DEBTOR' ? payerLabel : payeeLabel }} of this payment matches a name that
-        list version {{ m.listVersion }} added (entry {{ m.entryRef }}). The payment itself was
-        already screened; this case asks whether the relationship needs action.
-      </p>
-    </section>
-  }
+    <ol class="lifecycle card" aria-label="Progress" i18n-aria-label="@@case.progress">
+      @for (s of steps(); track s.key) {
+        <li [attr.data-state]="s.state" [attr.data-tone]="s.tone">
+          <span class="dot"><app-icon [name]="s.icon" [size]="16" /></span>
+          <span class="step-label">{{ s.label }}</span>
+          @if (s.state === 'current') {
+            <span class="visually-hidden" i18n="@@case.now">(now)</span>
+          }
+        </li>
+      }
+    </ol>
 
-  <section aria-labelledby="payment-title">
-    <h2 id="payment-title" i18n="@@case.payment">Payment</h2>
-    @if (c.payment; as p) {
-      <dl class="facts">
-        <dt i18n="@@case.amount">Amount</dt>
-        <dd class="num">{{ p.amount }} {{ p.currency }}</dd>
-        <dt i18n="@@case.channel">Channel</dt>
-        <dd>{{ p.channel }}</dd>
-        <dt i18n="@@case.reference">Reference</dt>
-        <dd>{{ p.endToEndId }}</dd>
-        <dt i18n="@@case.received">Received</dt>
-        <dd>{{ p.receivedAt | date: 'medium' : 'UTC' }} UTC</dd>
-        @if (p.remittanceInfo) {
-          <dt i18n="@@case.message">Message</dt>
-          <dd>
-            <bdi dir="auto">{{ p.remittanceInfo }}</bdi>
-          </dd>
-        }
-      </dl>
+    @if (c.listMatch; as m) {
+      <section class="list-match toast" aria-labelledby="list-match-title">
+        <app-icon name="refresh" />
+        <div>
+          <h2 id="list-match-title" i18n="@@case.listMatchTitle">Found by a list update</h2>
+          <p class="chips">
+            <span class="chip" data-tone="danger">{{
+              m.party === 'DEBTOR' ? payerLabel : payeeLabel
+            }}</span>
+            <span class="chip mono" data-tone="neutral">{{ m.listVersion }}</span>
+            <span class="chip mono" data-tone="neutral">{{ m.entryRef }}</span>
+          </p>
+        </div>
+      </section>
+    }
 
-      <table class="parties">
-        <thead>
-          <tr>
-            <th scope="col"><span class="visually-hidden" i18n="@@case.role">Role</span></th>
-            <th scope="col" i18n="@@case.name">Name as written</th>
-            <th scope="col" i18n="@@case.latin">In Latin letters</th>
-            <th scope="col" i18n="@@case.account">Account</th>
-            <th scope="col" i18n="@@case.country">Country</th>
-            <th scope="col" i18n="@@case.birthYear">Birth year</th>
-            <th scope="col" i18n="@@case.nationality">Nationality</th>
-          </tr>
-        </thead>
-        <tbody>
+    <section class="card" aria-labelledby="payment-title">
+      <div class="card-head">
+        <h2 id="payment-title">
+          <app-icon name="payment" /><span i18n="@@case.payment">Payment</span>
+        </h2>
+      </div>
+      @if (c.payment; as p) {
+        <div class="money-flow">
           @for (
             row of [
               { role: 'DEBTOR', party: p.debtor },
               { role: 'CREDITOR', party: p.creditor },
             ];
-            track row.role
+            track row.role;
+            let first = $first
           ) {
-            <tr [attr.data-party]="row.role">
-              <th scope="row">
-                @if (row.role === 'DEBTOR') {
-                  <ng-container i18n="@@case.debtor">Payer</ng-container>
-                } @else {
-                  <ng-container i18n="@@case.creditor">Payee</ng-container>
+            @if (!first) {
+              <div class="transfer">
+                <dl class="facts compact">
+                  <div class="amount">
+                    <dt i18n="@@case.amount">Amount</dt>
+                    <dd class="num">{{ p.amount }} {{ p.currency }}</dd>
+                  </div>
+                </dl>
+                <span class="wire" aria-hidden="true"><span class="spark"></span></span>
+                <span class="chip" data-tone="neutral">{{ p.channel }}</span>
+                @if (p.remittanceInfo) {
+                  <span class="memo"
+                    ><app-icon name="message" [size]="14" /><bdi dir="auto">{{
+                      p.remittanceInfo
+                    }}</bdi></span
+                  >
                 }
-              </th>
-              <td class="name">
+              </div>
+            }
+            <article
+              class="party"
+              [attr.data-party]="row.role"
+              [class.flagged]="flagged(c, row.role)"
+            >
+              <header>
+                <span class="eyebrow">
+                  @if (row.role === 'DEBTOR') {
+                    <ng-container i18n="@@case.debtor">Payer</ng-container>
+                  } @else {
+                    <ng-container i18n="@@case.creditor">Payee</ng-container>
+                  }
+                </span>
+                @if (flagged(c, row.role)) {
+                  <span class="chip" data-tone="danger"
+                    ><app-icon name="shield" [size]="14" /><ng-container i18n="@@case.onList"
+                      >On a list</ng-container
+                    ></span
+                  >
+                }
+              </header>
+              <p class="name">
                 <bdi dir="auto" [attr.lang]="lang(row.party.name)">{{ row.party.name }}</bdi>
-              </td>
-              <td class="latin">
-                @if (showLatin(row.party)) {
+              </p>
+              @if (showLatin(row.party)) {
+                <p class="latin" [title]="latinTitle">
                   <bdi dir="ltr" lang="en">{{ row.party.nameLatin }}</bdi>
-                } @else {
-                  <span class="muted" i18n="@@case.sameAsWritten">same</span>
+                </p>
+              }
+              <p class="account num">{{ row.party.account ?? row.party.accountMasked }}</p>
+              <p class="chips">
+                <span class="chip" data-tone="neutral"
+                  ><app-icon name="globe" [size]="14" />{{ row.party.country }}</span
+                >
+                @if (row.party.birthYear) {
+                  <span class="chip" data-tone="neutral" [title]="birthYearTitle"
+                    ><app-icon name="user" [size]="14" />{{ row.party.birthYear }}</span
+                  >
                 }
-              </td>
-              <td class="num account">{{ row.party.account ?? row.party.accountMasked }}</td>
-              <td>{{ row.party.country }}</td>
-              <td>{{ row.party.birthYear ?? '—' }}</td>
-              <td>{{ row.party.nationality ?? '—' }}</td>
-            </tr>
+                @if (row.party.nationality) {
+                  <span class="chip" data-tone="neutral" [title]="nationalityTitle"
+                    ><app-icon name="flag" [size]="14" />{{ row.party.nationality }}</span
+                  >
+                }
+              </p>
+            </article>
           }
-        </tbody>
-      </table>
-    } @else {
-      <p class="muted" i18n="@@case.noPayment">The payment is no longer stored (retention).</p>
-    }
-  </section>
+        </div>
+        <p class="meta faint">
+          <span class="mono">{{ p.endToEndId }}</span> ·
+          {{ p.receivedAt | date: 'medium' : 'UTC' }} UTC
+        </p>
+      } @else {
+        <p class="muted" i18n="@@case.noPayment">The payment is no longer stored (retention).</p>
+      }
+    </section>
 
-  @if (c.ruleHits.length > 0) {
-    <section aria-labelledby="rules-title">
-      <h2 id="rules-title" i18n="@@case.rulesTitle">Behaviour rules</h2>
-      <ul class="rule-hits">
-        @for (r of c.ruleHits; track $index) {
-          <li>
-            <strong>{{ ruleLabel(r.rule) }}</strong>: <span lang="en">{{ r.detail }}</span>
-          </li>
+    @if (c.ruleHits.length > 0) {
+      <section class="card" aria-labelledby="rules-title">
+        <div class="card-head">
+          <h2 id="rules-title">
+            <app-icon name="activity" /><span i18n="@@case.rulesTitle">Behaviour rules</span>
+          </h2>
+        </div>
+        <ul class="rule-hits">
+          @for (r of c.ruleHits; track $index) {
+            <li>
+              <span class="rule-icon"><app-icon [name]="ruleIcon(r.rule)" /></span>
+              <strong>{{ ruleLabel(r.rule) }}</strong>
+              <span lang="en" class="muted">{{ r.detail }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="card" aria-labelledby="evidence-title">
+      <div class="card-head">
+        <h2 id="evidence-title">
+          <app-icon name="shield" /><span i18n="@@case.evidence">Evidence</span>
+        </h2>
+        <span class="spacer"></span>
+        @if (c.evidence.length > 0) {
+          <span class="chip" data-tone="neutral" i18n="@@case.compared"
+            >{{ c.evidence.length }} list names compared</span
+          >
         }
-      </ul>
+      </div>
+      @if (c.evidence.length === 0) {
+        <p class="muted" i18n="@@case.noEvidence">
+          No list entry scored. The payment was held for another reason.
+        </p>
+      } @else {
+        <div class="evidence">
+          @for (e of c.evidence; track $index) {
+            <article class="evidence-item" [class.hit]="e.hit">
+              <div class="compare">
+                <span class="chip" data-tone="neutral">
+                  @if (e.party === 'DEBTOR') {
+                    <ng-container i18n="@@case.debtor">Payer</ng-container>
+                  } @else {
+                    <ng-container i18n="@@case.creditor">Payee</ng-container>
+                  }
+                </span>
+                <app-icon name="arrowRight" [size]="16" class="faint" />
+                <span class="matched">
+                  <strong>{{ e.matchedName }}</strong>
+                  <span class="mono faint">{{ e.listVersion }} · {{ e.entryRef }}</span>
+                </span>
+              </div>
+              <div class="tokens chips" [title]="tokensTitle">
+                @for (t of e.matchedTokens; track $index) {
+                  <span class="chip mono" data-tone="info">{{ t }}</span>
+                }
+              </div>
+              <ul class="matchers">
+                @for (s of scores(e.matcherScores); track s.name) {
+                  <li>
+                    <span class="faint">{{ s.name }}</span>
+                    <app-meter [score]="s.score" tone="plain" />
+                    <span class="num">{{ s.score }}</span>
+                  </li>
+                }
+              </ul>
+              @if (e.adjustments.length > 0) {
+                <div class="chips">
+                  @for (a of e.adjustments; track $index) {
+                    <span
+                      class="chip mono"
+                      [attr.data-tone]="a.delta.startsWith('-') ? 'ok' : 'warn'"
+                      [title]="a.detail"
+                      >{{ a.delta }} {{ a.kind }}</span
+                    >
+                  }
+                </div>
+              }
+              <div class="final">
+                <span class="risk num" [attr.data-level]="level(e.finalScore)">{{
+                  e.finalScore
+                }}</span>
+                @if (e.hit) {
+                  <strong class="chip" data-tone="danger" i18n="@@case.hit">match</strong>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+      @if (c.decision; as d) {
+        <p class="versions chips">
+          <span class="faint" i18n="@@case.versions">Decided with</span>
+          @for (v of d.listVersions; track v) {
+            <span class="chip mono" data-tone="neutral">{{ v }}</span>
+          }
+          <span class="chip mono" data-tone="neutral">{{ d.ruleVersion }}</span>
+          <span class="chip mono" data-tone="neutral">{{ d.monitoringVersion }}</span>
+          <span class="chip mono" data-tone="neutral">{{ d.modelVersion }}</span>
+          <span class="faint">{{ d.decidedAt | date: 'medium' : 'UTC' }} UTC</span>
+        </p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="history-title">
+      <div class="card-head">
+        <h2 id="history-title">
+          <app-icon name="clock" /><span i18n="@@case.history">History</span>
+        </h2>
+      </div>
+      @if (c.actions.length === 0) {
+        <p class="muted" i18n="@@case.noHistory">Nobody has acted on this case yet.</p>
+      } @else {
+        <ol class="history">
+          @for (a of c.actions; track a.actionId) {
+            <li [attr.data-action]="a.action">
+              <span class="when faint">{{ a.at | date: 'short' : 'UTC' }} UTC</span>
+              <span class="who"
+                ><strong>{{ a.actor }}</strong>
+                <span class="chip" [attr.data-tone]="a.action === 'CLEAR' ? 'ok' : 'warn'">{{
+                  actionLabel(a.action)
+                }}</span></span
+              >
+              <q
+                ><bdi dir="auto">{{ a.comment }}</bdi></q
+              >
+            </li>
+          }
+          @for (ap of c.approvals; track ap.approvalId) {
+            @if (ap.checker) {
+              <li [attr.data-action]="ap.result">
+                <span class="when faint">{{ ap.decidedAt | date: 'short' : 'UTC' }} UTC</span>
+                <span class="who"
+                  ><strong>{{ ap.checker }}</strong>
+                  <span
+                    class="chip"
+                    [attr.data-tone]="ap.result === 'APPROVE' ? 'violet' : 'danger'"
+                    >{{ ap.result === 'APPROVE' ? approvedLabel : rejectedLabel }}
+                    {{ actionLabel(ap.proposed) }}</span
+                  >
+                  <span class="faint"
+                    ><ng-container i18n="@@case.by">by</ng-container> {{ ap.maker }}</span
+                  ></span
+                >
+                <q
+                  ><bdi dir="auto">{{ ap.comment }}</bdi></q
+                >
+              </li>
+            } @else {
+              <li class="pending" data-action="PENDING">
+                <span class="who"
+                  ><app-icon name="users" [size]="16" /><ng-container i18n="@@case.awaiting"
+                    >Waiting for a supervisor to approve</ng-container
+                  >
+                  <span class="chip" data-tone="violet">{{ actionLabel(ap.proposed) }}</span>
+                  <span class="faint">{{ ap.maker }}</span></span
+                >
+              </li>
+            }
+          }
+        </ol>
+      }
     </section>
   }
-
-  <section aria-labelledby="evidence-title">
-    <h2 id="evidence-title" i18n="@@case.evidence">Evidence</h2>
-    @if (c.evidence.length === 0) {
-      <p class="muted" i18n="@@case.noEvidence">
-        No list entry scored. The payment was held for another reason.
-      </p>
-    } @else {
-      <table class="evidence">
-        <thead>
-          <tr>
-            <th scope="col" i18n="@@case.party">Party</th>
-            <th scope="col" i18n="@@case.listEntry">List entry</th>
-            <th scope="col" i18n="@@case.matchedName">Matched name</th>
-            <th scope="col" i18n="@@case.matchers">Matcher scores</th>
-            <th scope="col" i18n="@@case.adjustments">Adjustments</th>
-            <th scope="col" i18n="@@case.final">Final</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of c.evidence; track $index) {
-            <tr [class.hit]="e.hit">
-              <td>
-                @if (e.party === 'DEBTOR') {
-                  <ng-container i18n="@@case.debtor">Payer</ng-container>
-                } @else {
-                  <ng-container i18n="@@case.creditor">Payee</ng-container>
-                }
-              </td>
-              <td>{{ e.listVersion }} · {{ e.entryRef }}</td>
-              <td>
-                {{ e.matchedName }}
-                <span class="muted">({{ e.matchedTokens.join(', ') }})</span>
-              </td>
-              <td>
-                <ul class="plain">
-                  @for (s of scores(e.matcherScores); track s.name) {
-                    <li>
-                      {{ s.name }}: <span class="num">{{ s.score }}</span>
-                    </li>
-                  }
-                </ul>
-              </td>
-              <td>
-                @for (a of e.adjustments; track $index) {
-                  <div>
-                    {{ a.kind }} <span class="num">{{ a.delta }}</span> ({{ a.detail }})
-                  </div>
-                } @empty {
-                  —
-                }
-              </td>
-              <td class="num">
-                {{ e.finalScore }}
-                @if (e.hit) {
-                  <strong class="hit-label" i18n="@@case.hit">match</strong>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    }
-    @if (c.decision; as d) {
-      <p class="versions">
-        <ng-container i18n="@@case.versions">Decided with</ng-container>
-        {{ d.listVersions.join(', ') }} · {{ d.ruleVersion }} · {{ d.monitoringVersion }} ·
-        {{ d.modelVersion }} · {{ d.decidedAt | date: 'medium' : 'UTC' }} UTC
-      </p>
-    }
-  </section>
-
-  <section aria-labelledby="history-title">
-    <h2 id="history-title" i18n="@@case.history">History</h2>
-    @if (c.actions.length === 0) {
-      <p class="muted" i18n="@@case.noHistory">Nobody has acted on this case yet.</p>
-    } @else {
-      <ol class="history">
-        @for (a of c.actions; track a.actionId) {
-          <li>
-            <span class="when">{{ a.at | date: 'short' : 'UTC' }} UTC</span>
-            <strong>{{ a.actor }}</strong> · {{ a.action }}
-            <q
-              ><bdi dir="auto">{{ a.comment }}</bdi></q
-            >
-          </li>
-        }
-        @for (ap of c.approvals; track ap.approvalId) {
-          @if (ap.checker) {
-            <li>
-              <span class="when">{{ ap.decidedAt | date: 'short' : 'UTC' }} UTC</span>
-              <strong>{{ ap.checker }}</strong> · {{ ap.result }} ({{ ap.proposed }}
-              <ng-container i18n="@@case.by">by</ng-container> {{ ap.maker }})
-              <q
-                ><bdi dir="auto">{{ ap.comment }}</bdi></q
-              >
-            </li>
-          } @else {
-            <li class="pending">
-              <ng-container i18n="@@case.awaiting"
-                >Waiting for a supervisor to approve</ng-container
-              >
-              {{ ap.proposed }} ({{ ap.maker }})
-            </li>
-          }
-        }
-      </ol>
-    }
-  </section>
-}
+</div>

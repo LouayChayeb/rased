@@ -1,88 +1,193 @@
-<h1 i18n="@@alerts.title">Alert queue</h1>
-
-@if (message(); as m) {
-  <p [attr.role]="m.kind === 'error' ? 'alert' : 'status'" [class]="m.kind">{{ m.text }}</p>
-}
-
-@if (page.isLoading() && !page.hasValue()) {
-  <p i18n="@@alerts.loading">Loading alerts…</p>
-} @else if (page.error()) {
-  <p role="alert" class="error" i18n="@@alerts.error">
-    The alerts could not be loaded. Try again in a moment.
-  </p>
-} @else if (items().length === 0) {
-  <p i18n="@@alerts.empty">No open alerts. Every held payment has been reviewed.</p>
-} @else {
-  <p class="count" i18n="@@alerts.count">
-    {{ page.value()?.total }} open alerts, highest risk first. Keys: j / k to move, c to clear, e to
-    escalate, Ctrl+Enter to send.
-  </p>
-  <table>
-    <thead>
-      <tr>
-        <th scope="col" i18n="@@alerts.risk">Risk</th>
-        <th scope="col" i18n="@@alerts.reasons">Reasons</th>
-        <th scope="col" i18n="@@alerts.opened">Opened</th>
-        <th scope="col" i18n="@@alerts.status">Status</th>
-        <th scope="col"><span class="visually-hidden" i18n="@@alerts.details">Details</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (item of items(); track item.caseId; let i = $index) {
-        <tr
-          [class.selected]="i === selected()"
-          [attr.aria-selected]="i === selected()"
-          (click)="select(i)"
+<div class="page">
+  <header class="page-head">
+    <h1>
+      <span class="head-icon"><app-icon name="inbox" [size]="20" /></span>
+      <span i18n="@@alerts.title">Alert queue</span>
+    </h1>
+    @if (page.hasValue() && items().length > 0) {
+      <span class="chip" data-tone="danger" i18n="@@alerts.openCount"
+        >{{ page.value().total }} open alerts</span
+      >
+      <span class="chip" data-tone="neutral"
+        ><app-icon name="sort" [size]="14" /><span i18n="@@alerts.sorted"
+          >Highest risk first</span
+        ></span
+      >
+    }
+    <span class="spacer"></span>
+    @if (items().length > 0) {
+      <span class="keys" aria-hidden="true">
+        <span
+          ><kbd>J</kbd><kbd>K</kbd> <ng-container i18n="@@alerts.keyMove">move</ng-container></span
         >
-          <td>
-            <span class="risk" [attr.data-level]="riskLevel(item.riskScore)">{{
+        <span><kbd>C</kbd> <ng-container i18n="@@alerts.keyClear">clear</ng-container></span>
+        <span><kbd>E</kbd> <ng-container i18n="@@alerts.keyEscalate">escalate</ng-container></span>
+        <span
+          ><kbd>Ctrl</kbd><kbd>↵</kbd>
+          <ng-container i18n="@@alerts.keySend">send</ng-container></span
+        >
+      </span>
+    }
+  </header>
+
+  @if (message(); as m) {
+    <p [attr.role]="m.kind === 'error' ? 'alert' : 'status'" class="toast" [class]="m.kind">
+      <app-icon [name]="m.kind === 'error' ? 'alert' : 'check'" />{{ m.text }}
+    </p>
+  }
+
+  @if (page.isLoading() && !page.hasValue()) {
+    <p class="loading" i18n="@@alerts.loading">Loading alerts…</p>
+  } @else if (page.error()) {
+    <p role="alert" class="toast error">
+      <app-icon name="alert" /><span i18n="@@alerts.error"
+        >The alerts could not be loaded. Try again in a moment.</span
+      >
+    </p>
+  } @else if (items().length === 0) {
+    <div class="card empty">
+      <span class="empty-icon"><app-icon name="checkCheck" [size]="28" /></span>
+      <strong i18n="@@alerts.empty">No open alerts</strong>
+      <span i18n="@@alerts.emptyHint">Every held payment has been reviewed.</span>
+    </div>
+  } @else {
+    <div class="split">
+      <div class="card list">
+        <table class="data">
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@alerts.risk">Risk</th>
+              <th scope="col" i18n="@@alerts.reasons">Held because</th>
+              <th scope="col" i18n="@@alerts.opened">Opened</th>
+              <th scope="col" i18n="@@alerts.status">Status</th>
+              <th scope="col">
+                <span class="visually-hidden" i18n="@@alerts.details">Details</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item.caseId; let i = $index) {
+              <tr
+                [class.selected]="i === selected()"
+                [attr.aria-selected]="i === selected()"
+                (click)="select(i)"
+              >
+                <td class="risk-cell">
+                  <span class="risk" [attr.data-level]="riskLevel(item.riskScore)">{{
+                    item.riskScore
+                  }}</span>
+                  <app-meter [score]="item.riskScore" />
+                </td>
+                <td>
+                  <span class="chips">
+                    @for (r of item.holdReasons; track r) {
+                      <app-reason [code]="r" />
+                    }
+                  </span>
+                </td>
+                <td class="when">
+                  <span class="num">{{ item.openedAt | date: 'MMM d, HH:mm' : 'UTC' }}</span>
+                  <span class="faint"> UTC</span>
+                </td>
+                <td><app-status [code]="item.status" /></td>
+                <td class="go">
+                  <a [routerLink]="['/cases', item.caseId]"
+                    ><span i18n="@@alerts.open">Open</span><app-icon name="arrowRight" [size]="16"
+                  /></a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (current(); as item) {
+        <section class="card decide" aria-labelledby="decide-title">
+          <h2 id="decide-title" class="eyebrow" i18n="@@alerts.decideTitle">Your decision</h2>
+
+          <div class="selected-risk">
+            <span class="risk big" [attr.data-level]="riskLevel(item.riskScore)">{{
               item.riskScore
             }}</span>
-          </td>
-          <td>{{ item.holdReasons.join(', ') }}</td>
-          <td>{{ item.openedAt | date: 'short' : 'UTC' }} UTC</td>
-          <td>{{ item.status }}</td>
-          <td><a [routerLink]="['/cases', item.caseId]" i18n="@@alerts.open">Open</a></td>
-        </tr>
-      }
-    </tbody>
-  </table>
+            <span class="scale">
+              <app-meter [score]="item.riskScore" [fourEyes]="true" />
+              <span class="scale-legend">
+                <span class="mark-label"
+                  ><app-icon name="users" [size]="12" /><ng-container i18n="@@alerts.fourEyesMark"
+                    >2nd approval</ng-container
+                  ></span
+                >
+              </span>
+            </span>
+          </div>
 
-  @if (current(); as item) {
-    <section class="decide" aria-labelledby="decide-title">
-      <h2 id="decide-title" i18n="@@alerts.decideTitle">Decide on the selected alert</h2>
-      <label for="comment" i18n="@@alerts.commentLabel">Why (required)</label>
-      <textarea
-        id="comment"
-        #commentBox
-        rows="3"
-        maxlength="2000"
-        [ngModel]="comment()"
-        (ngModelChange)="comment.set($event)"
-      ></textarea>
-      <div class="buttons">
-        <button
-          type="button"
-          class="clear"
-          [disabled]="sending()"
-          (click)="send('CLEAR')"
-          i18n="@@alerts.clear"
-        >
-          Clear
-        </button>
-        <button
-          type="button"
-          class="escalate"
-          [disabled]="sending()"
-          (click)="send('ESCALATE')"
-          i18n="@@alerts.escalate"
-        >
-          Escalate
-        </button>
-      </div>
-      <p class="hint" i18n="@@alerts.riskyHint">
-        Escalations, and clearing a high-risk alert, wait for a supervisor's approval.
-      </p>
-    </section>
+          <span class="chips">
+            @for (r of item.holdReasons; track r) {
+              <app-reason [code]="r" />
+            }
+          </span>
+
+          <a class="case-link" [routerLink]="['/cases', item.caseId]"
+            ><app-icon name="file" [size]="16" /><span i18n="@@alerts.seeEvidence"
+              >See evidence</span
+            ></a
+          >
+
+          <label for="comment" i18n="@@alerts.commentLabel">Why (required)</label>
+          <textarea
+            id="comment"
+            #commentBox
+            rows="3"
+            maxlength="2000"
+            [ngModel]="comment()"
+            (ngModelChange)="comment.set($event)"
+          ></textarea>
+
+          <div class="choices">
+            <div class="choice">
+              <button
+                type="button"
+                class="btn btn-ok clear"
+                [disabled]="sending()"
+                (click)="send('CLEAR')"
+              >
+                <app-icon name="check" /><span i18n="@@alerts.clear">Clear</span
+                ><kbd aria-hidden="true">C</kbd>
+              </button>
+              @if (needsSecond(item.riskScore)) {
+                <span class="route" data-tone="violet"
+                  ><app-icon name="users" [size]="14" /><ng-container i18n="@@alerts.routeSecond"
+                    >Then 2nd approval</ng-container
+                  ></span
+                >
+              } @else {
+                <span class="route" data-tone="ok"
+                  ><app-icon name="arrowRight" [size]="14" /><ng-container
+                    i18n="@@alerts.routeRelease"
+                    >Payment released</ng-container
+                  ></span
+                >
+              }
+            </div>
+            <div class="choice">
+              <button
+                type="button"
+                class="btn btn-warn escalate"
+                [disabled]="sending()"
+                (click)="send('ESCALATE')"
+              >
+                <app-icon name="arrowUp" /><span i18n="@@alerts.escalate">Escalate</span
+                ><kbd aria-hidden="true">E</kbd>
+              </button>
+              <span class="route" data-tone="violet"
+                ><app-icon name="users" [size]="14" /><ng-container i18n="@@alerts.routeSecond"
+                  >Then 2nd approval</ng-container
+                ></span
+              >
+            </div>
+          </div>
+        </section>
+      }
+    </div>
   }
-}
+</div>

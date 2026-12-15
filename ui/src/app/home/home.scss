@@ -1,0 +1,240 @@
+.hero {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.hero h1 {
+  font-size: 2.25rem;
+  background: linear-gradient(90deg, var(--text), #c7d2fe 60%, var(--cyan));
+  background-clip: text;
+  color: transparent;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.tile {
+  --tone: var(--cyan);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'icon title go'
+    'value value value'
+    'unit unit unit';
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  color: var(--text);
+  overflow: hidden;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.tile[data-tone='danger'] {
+  --tone: var(--danger);
+}
+
+.tile[data-tone='violet'] {
+  --tone: var(--violet);
+}
+
+.tile[data-tone='info'] {
+  --tone: var(--cyan);
+}
+
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: auto -30% -60% auto;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--tone) 22%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.tile:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+  box-shadow:
+    var(--shadow),
+    0 0 30px -10px var(--tone);
+}
+
+.tile-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 12px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 30%, transparent);
+}
+
+.tile-title {
+  grid-area: title;
+  font-weight: 600;
+}
+
+.tile-go {
+  grid-area: go;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.tile:hover .tile-go {
+  transform: translateX(3px);
+  color: var(--tone);
+}
+
+.tile-value {
+  grid-area: value;
+  margin-top: 0.75rem;
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tile-unit {
+  grid-area: unit;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
+  margin: 0;
+  padding: 0.5rem 0 0;
+  list-style: none;
+}
+
+/* The wire between the nodes, with a pulse running along it. */
+.steps::before {
+  content: '';
+  position: absolute;
+  top: calc(0.5rem + 1.6rem);
+  inset-inline: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, rgb(103 232 249 / 50%), rgb(192 132 252 / 50%));
+}
+
+.steps::after {
+  content: '';
+  position: absolute;
+  top: calc(0.5rem + 1.6rem - 3px);
+  inset-inline-start: 10%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 12px 2px var(--cyan);
+  animation: travel 5s linear infinite;
+}
+
+@keyframes travel {
+  from {
+    inset-inline-start: 10%;
+  }
+
+  to {
+    inset-inline-start: 90%;
+  }
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.steps strong {
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+}
+
+.step-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.step-no {
+  position: absolute;
+  top: -0.3rem;
+  inset-inline-end: -0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  color: var(--text);
+  background: var(--surface-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.mine .step-node {
+  color: #050b16;
+  background: var(--accent-grad);
+  box-shadow:
+    0 0 0 4px rgb(103 232 249 / 15%),
+    0 0 26px -2px rgb(103 232 249 / 70%);
+}
+
+.you-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--accent-grad);
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+@media (width < 760px) {
+  .steps {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .steps::before,
+  .steps::after {
+    display: none;
+  }
+
+  .steps li {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    text-align: start;
+    column-gap: 0.75rem;
+  }
+
+  .step-node {
+    grid-row: span 2;
+  }
+
+  .steps strong {
+    margin: 0;
+  }
+}

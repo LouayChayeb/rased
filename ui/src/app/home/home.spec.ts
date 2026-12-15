@@ -1,4 +1,6 @@
 import { signal } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CurrentUser, Role, User } from '../auth/current-user';
@@ -15,9 +17,21 @@ describe('Home', () => {
     user.set(u);
     await TestBed.configureTestingModule({
       imports: [Home],
-      providers: [provideRouter([]), { provide: CurrentUser, useValue: fake }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CurrentUser, useValue: fake },
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    // Answer the live counts so the page settles: the queue, then lists for an admin.
+    for (const req of TestBed.inject(HttpTestingController).match(() => true)) {
+      req.flush(
+        req.request.url === '/api/v1/cases' ? { items: [], page: 0, size: 1, total: 7 } : [],
+      );
+    }
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -26,6 +40,7 @@ describe('Home', () => {
     const page = await render({ name: 'analyst1', roles: ['analyst'] });
 
     expect(page.textContent).toContain('Alert queue');
+    expect(page.querySelector('.tile-value')?.textContent).toBe('7');
     expect(page.textContent).not.toContain('Approvals');
     expect(page.textContent).not.toContain('Administration');
   });

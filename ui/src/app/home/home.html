@@ -1,29 +1,76 @@
 @if (currentUser.user(); as user) {
-  <h1 i18n="@@home.welcome">Welcome, {{ user.name }}</h1>
-  <ul>
-    @if (currentUser.hasRole('analyst') || currentUser.hasRole('supervisor')) {
-      <li>
-        <a routerLink="/alerts" i18n="@@home.alerts">Alert queue: held payments to review.</a>
-      </li>
-    }
-    @if (currentUser.hasRole('supervisor')) {
-      <li>
-        <a routerLink="/approvals" i18n="@@home.approvals"
-          >Approvals: risky decisions waiting for a second person.</a
+  <div class="page">
+    <header class="hero">
+      <span class="eyebrow" i18n="@@home.eyebrow">Payment screening</span>
+      <h1 i18n="@@home.welcome">Welcome, {{ user.name }}</h1>
+    </header>
+
+    @if (user.roles.length === 0) {
+      <div class="card empty">
+        <span class="empty-icon lockd"><app-icon name="lock" [size]="26" /></span>
+        <strong i18n="@@home.noRole"
+          >Your account has no Rased role yet. Ask an administrator.</strong
         >
-      </li>
+      </div>
+    } @else {
+      <div class="tiles">
+        @if (currentUser.hasRole('analyst') || currentUser.hasRole('supervisor')) {
+          <a class="tile card" routerLink="/alerts" data-tone="danger">
+            <span class="tile-icon"><app-icon name="inbox" [size]="22" /></span>
+            <span class="tile-title" i18n="@@home.tile.alerts">Alert queue</span>
+            <span class="tile-value num">{{ open.hasValue() ? open.value().total : '–' }}</span>
+            <span class="tile-unit" i18n="@@home.tile.alertsUnit">held payments to review</span>
+            <app-icon class="tile-go" name="arrowRight" />
+          </a>
+        }
+        @if (currentUser.hasRole('supervisor')) {
+          <a class="tile card" routerLink="/approvals" data-tone="violet">
+            <span class="tile-icon"><app-icon name="users" [size]="22" /></span>
+            <span class="tile-title" i18n="@@home.tile.approvals">Approvals</span>
+            <span class="tile-value num">{{
+              waiting.hasValue() ? waiting.value().length : '–'
+            }}</span>
+            <span class="tile-unit" i18n="@@home.tile.approvalsUnit"
+              >decisions waiting for you</span
+            >
+            <app-icon class="tile-go" name="arrowRight" />
+          </a>
+        }
+        @if (currentUser.hasRole('admin')) {
+          <a class="tile card" routerLink="/admin" data-tone="info">
+            <span class="tile-icon"><app-icon name="database" [size]="22" /></span>
+            <span class="tile-title" i18n="@@home.tile.admin">Administration</span>
+            <span class="tile-value num">{{ listsInUse() ?? '–' }}</span>
+            <span class="tile-unit" i18n="@@home.tile.adminUnit">sanctions lists in use</span>
+            <app-icon class="tile-go" name="arrowRight" />
+          </a>
+        }
+      </div>
     }
-    @if (currentUser.hasRole('admin')) {
-      <li>
-        <a routerLink="/admin" i18n="@@home.admin"
-          >Administration: sanctions list versions and the audit check.</a
+
+    <section class="card flow" aria-labelledby="flow-title">
+      <div class="card-head">
+        <h2 id="flow-title" i18n="@@home.flowTitle">The path of every payment</h2>
+        <span class="spacer"></span>
+        <span class="chip" data-tone="info"
+          ><span class="you-dot" aria-hidden="true"></span
+          ><span i18n="@@home.yourPart">Your part</span></span
         >
-      </li>
-    }
-  </ul>
-  @if (user.roles.length === 0) {
-    <p i18n="@@home.noRole">Your account has no Rased role yet. Ask an administrator.</p>
-  }
+      </div>
+      <ol class="steps">
+        @for (step of steps; track step.title; let i = $index) {
+          <li [class.mine]="mine(step)">
+            <span class="step-node">
+              <app-icon [name]="step.icon" [size]="20" />
+              <span class="step-no num" aria-hidden="true">{{ i + 1 }}</span>
+            </span>
+            <strong>{{ step.title }}</strong>
+            <span class="muted">{{ step.caption }}</span>
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
 } @else {
-  <p i18n="@@home.signingIn">Signing in…</p>
+  <p class="loading" i18n="@@home.signingIn">Signing in…</p>
 }

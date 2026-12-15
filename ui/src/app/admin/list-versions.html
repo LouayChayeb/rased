@@ -1,81 +1,156 @@
-<h1 i18n="@@admin.title">Administration</h1>
+<div class="page">
+  <header class="page-head">
+    <h1>
+      <span class="head-icon"><app-icon name="database" [size]="20" /></span>
+      <span i18n="@@admin.title">Administration</span>
+    </h1>
+  </header>
 
-<section aria-labelledby="lists-title">
-  <h2 id="lists-title" i18n="@@admin.listsTitle">Sanctions list versions</h2>
-  @if (versions.isLoading() && !versions.hasValue()) {
-    <p i18n="@@admin.loading">Loading list versions…</p>
-  } @else if (forbidden()) {
-    <p role="alert" class="error" i18n="@@admin.forbidden">
-      Only administrators can see this page.
+  @if (forbidden()) {
+    <p role="alert" class="toast error">
+      <app-icon name="lock" /><span i18n="@@admin.forbidden"
+        >Only administrators can see this page.</span
+      >
     </p>
-  } @else if (versions.error()) {
-    <p role="alert" class="error" i18n="@@admin.error">
-      The list versions could not be loaded. Try again in a moment.
-    </p>
-  } @else if ((versions.value() ?? []).length === 0) {
-    <p i18n="@@admin.empty">No list has been downloaded yet.</p>
   } @else {
-    <table>
-      <thead>
-        <tr>
-          <th scope="col" i18n="@@admin.version">Version</th>
-          <th scope="col" i18n="@@admin.downloaded">Downloaded</th>
-          <th scope="col" i18n="@@admin.entries">Entries</th>
-          <th scope="col" i18n="@@admin.added">Added</th>
-          <th scope="col" i18n="@@admin.removed">Removed</th>
-          <th scope="col" i18n="@@admin.checksum">Checksum (SHA-256)</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (v of versions.value() ?? []; track v.versionId) {
-          <tr [class.current]="v.current">
-            <td>
-              {{ v.versionId }}
-              @if (v.current) {
-                <strong class="badge" i18n="@@admin.inUse">in use</strong>
-              }
-            </td>
-            <td>{{ v.downloadedAt | date: 'medium' : 'UTC' }} UTC</td>
-            <td class="num">{{ v.entryCount }}</td>
-            <td class="num">+{{ v.added }}</td>
-            <td class="num">−{{ v.removed }}</td>
-            <td>
-              <code [title]="v.checksumSha256">{{ v.checksumSha256.slice(0, 12) }}…</code>
-            </td>
-          </tr>
+    @if (current().length > 0) {
+      <div class="sources">
+        @for (v of current(); track v.versionId) {
+          <div class="card source">
+            <span class="eyebrow">{{ v.source }}</span>
+            <span class="big num">{{ v.entryCount }}</span>
+            <span class="muted" i18n="@@admin.namesWatched">names watched</span>
+            <span class="chips">
+              <span class="chip mono" data-tone="info"
+                ><app-icon name="check" [size]="14" />{{ v.versionId }}</span
+              >
+              <span class="chip" data-tone="neutral"
+                ><app-icon name="clock" [size]="14" />{{
+                  v.downloadedAt | date: 'MMM d, HH:mm' : 'UTC'
+                }}
+                UTC</span
+              >
+            </span>
+          </div>
         }
-      </tbody>
-    </table>
-  }
-</section>
+      </div>
+    }
 
-@if (!forbidden()) {
-  <section aria-labelledby="audit-title">
-    <h2 id="audit-title" i18n="@@admin.auditTitle">Audit log</h2>
-    <p i18n="@@admin.auditHelp">
-      Every decision and action is chained by hashes. The check re-computes the whole chain and
-      reports the first entry that was changed or removed. It also runs every night.
-    </p>
-    <button type="button" [disabled]="checking()" (click)="verify()" i18n="@@admin.verify">
-      Check the audit chain now
-    </button>
-    @if (checking()) {
-      <p role="status" i18n="@@admin.checking">Checking…</p>
-    }
-    @if (check(); as r) {
-      @if (r.valid) {
-        <p role="status" class="ok" i18n="@@admin.chainOk">
-          Intact: {{ r.checked }} entries checked, none changed.
+    <section class="card" aria-labelledby="lists-title">
+      <div class="card-head">
+        <h2 id="lists-title">
+          <app-icon name="shield" /><span i18n="@@admin.listsTitle">Sanctions list versions</span>
+        </h2>
+      </div>
+      @if (versions.isLoading() && !versions.hasValue()) {
+        <p class="loading" i18n="@@admin.loading">Loading list versions…</p>
+      } @else if (versions.error()) {
+        <p role="alert" class="toast error">
+          <app-icon name="alert" /><span i18n="@@admin.error"
+            >The list versions could not be loaded. Try again in a moment.</span
+          >
         </p>
+      } @else if ((versions.value() ?? []).length === 0) {
+        <div class="empty">
+          <span class="empty-icon"><app-icon name="database" [size]="26" /></span>
+          <strong i18n="@@admin.empty">No list has been downloaded yet.</strong>
+        </div>
       } @else {
-        <p role="alert" class="error" i18n="@@admin.chainBroken">
-          Broken at entry {{ r.firstBrokenSeq }} ({{ r.problem }}), after {{ r.checked }} good
-          entries.
-        </p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th scope="col" i18n="@@admin.version">Version</th>
+                <th scope="col" i18n="@@admin.downloaded">Downloaded</th>
+                <th scope="col" i18n="@@admin.entries">Entries</th>
+                <th scope="col" i18n="@@admin.changes">Changes</th>
+                <th scope="col" i18n="@@admin.checksum">Checksum (SHA-256)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of versions.value() ?? []; track v.versionId) {
+                <tr [class.current]="v.current">
+                  <td>
+                    <span class="mono">{{ v.versionId }}</span>
+                    @if (v.current) {
+                      <strong class="chip" data-tone="ok" i18n="@@admin.inUse">in use</strong>
+                    }
+                  </td>
+                  <td class="faint">{{ v.downloadedAt | date: 'medium' : 'UTC' }} UTC</td>
+                  <td class="num">{{ v.entryCount }}</td>
+                  <td class="num">
+                    <span class="changes"
+                      ><span class="added">+{{ v.added }}</span
+                      ><span class="removed">−{{ v.removed }}</span></span
+                    >
+                  </td>
+                  <td>
+                    <code [title]="v.checksumSha256">{{ v.checksumSha256.slice(0, 12) }}…</code>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
-    }
-    @if (checkError(); as e) {
-      <p role="alert" class="error">{{ e }}</p>
-    }
-  </section>
-}
+    </section>
+
+    <section class="card audit" aria-labelledby="audit-title">
+      <div class="card-head">
+        <h2 id="audit-title">
+          <app-icon name="link" /><span i18n="@@admin.auditTitle">Audit log</span>
+        </h2>
+        <span class="spacer"></span>
+        <span class="chip" data-tone="neutral"
+          ><app-icon name="clock" [size]="14" /><ng-container i18n="@@admin.nightly"
+            >Every night 02:30 UTC</ng-container
+          ></span
+        >
+      </div>
+
+      <div class="chain" aria-hidden="true">
+        @for (b of [1, 2, 3, 4]; track b) {
+          <span class="block" [class.broken]="broken() === b"
+            ><span class="num">#{{ b }}</span
+            ><span class="hash"></span
+          ></span>
+          @if (b < 4) {
+            <span class="joint"><app-icon name="link" [size]="14" /></span>
+          }
+        }
+        <span class="more">…</span>
+      </div>
+      <p class="muted caption" i18n="@@admin.chainCaption">
+        Each entry seals the one before it. Change one, and the chain breaks there.
+      </p>
+
+      <div class="verify">
+        <button type="button" class="btn btn-primary" [disabled]="checking()" (click)="verify()">
+          <app-icon name="scan" /><span i18n="@@admin.verify">Check the audit chain now</span>
+        </button>
+        @if (checking()) {
+          <p role="status" class="loading" i18n="@@admin.checking">Checking…</p>
+        }
+        @if (check(); as r) {
+          @if (r.valid) {
+            <p role="status" class="toast ok">
+              <app-icon name="checkCheck" /><span i18n="@@admin.chainOk"
+                >Intact: {{ r.checked }} entries checked, none changed.</span
+              >
+            </p>
+          } @else {
+            <p role="alert" class="toast error">
+              <app-icon name="alert" /><span i18n="@@admin.chainBroken"
+                >Broken at entry {{ r.firstBrokenSeq }} ({{ r.problem }}), after
+                {{ r.checked }} good entries.</span
+              >
+            </p>
+          }
+        }
+        @if (checkError(); as e) {
+          <p role="alert" class="toast error"><app-icon name="alert" />{{ e }}</p>
+        }
+      </div>
+    </section>
+  }
+</div>
