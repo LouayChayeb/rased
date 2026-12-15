@@ -182,12 +182,14 @@ public class ScreeningService implements ScreeningApi {
     private Decision decide(ScreeningRequest request) {
         List<PublishedListVersion> versionsUsed = List.of();
         String monitoringVersion = Versions.NO_MONITORING;
+        String modelVersion = Versions.NO_MODEL;
         try {
             // First, so the payment is counted even when the name check can't run.
             MonitoringResult behaviour = monitoring.evaluate(activity(request));
             monitoringVersion = behaviour.rulesVersion();
+            modelVersion = behaviour.modelVersion();
             versionsUsed = lists.currentVersions();
-            Versions versions = versions(versionsUsed, monitoringVersion);
+            Versions versions = versions(versionsUsed, modelVersion, monitoringVersion);
             if (versionsUsed.isEmpty()) {
                 LOG.warn("screening.unavailable payment={} reason=no list version published", request.paymentId());
                 return DecisionEngine.unavailable(versions);
@@ -201,7 +203,7 @@ public class ScreeningService implements ScreeningApi {
                     "screening.unavailable payment={} reason={}",
                     request.paymentId(),
                     e.getClass().getName());
-            return DecisionEngine.unavailable(versions(versionsUsed, monitoringVersion));
+            return DecisionEngine.unavailable(versions(versionsUsed, modelVersion, monitoringVersion));
         }
     }
 
@@ -230,11 +232,11 @@ public class ScreeningService implements ScreeningApi {
         return hits;
     }
 
-    private Versions versions(List<PublishedListVersion> used, String monitoringVersion) {
+    private Versions versions(List<PublishedListVersion> used, String modelVersion, String monitoringVersion) {
         return new Versions(
                 used.stream().map(PublishedListVersion::id).toList(),
                 scorer.rules().version(),
-                Versions.NO_MODEL,
+                modelVersion,
                 monitoringVersion);
     }
 

@@ -36,6 +36,7 @@ export class CaseDetailPage {
     VELOCITY: $localize`:@@case.rule.velocity:Too many payments or too much money in a short time`,
     STRUCTURING: $localize`:@@case.rule.structuring:Payments split just under a reporting limit`,
     NEW_HIGH_RISK_COUNTRY: $localize`:@@case.rule.country:First payment to a high-risk country`,
+    ANOMALY: $localize`:@@case.rule.anomaly:Unusual for this customer (anomaly model)`,
   };
 
   protected ruleLabel(rule: string): string {

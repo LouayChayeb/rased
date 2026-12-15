@@ -151,6 +151,8 @@ jobs:
         run: pytest
       - name: The generator runs
         run: python -m rased_ml.generate --seed 42 --out "$RUNNER_TEMP/payments.csv"
+      - name: The service image builds (and trains the model)
+        run: docker build -t rased-anomaly:ci .
 
   terraform:
     name: Terraform (format, validate)

@@ -95,7 +95,7 @@ export interface CaseDetail {
   }[];
   /** Behaviour rules that fired (US-18); detail is in English, from the server. */
   readonly ruleHits: readonly {
-    readonly rule: 'VELOCITY' | 'STRUCTURING' | 'NEW_HIGH_RISK_COUNTRY';
+    readonly rule: 'VELOCITY' | 'STRUCTURING' | 'NEW_HIGH_RISK_COUNTRY' | 'ANOMALY';
     readonly detail: string;
   }[];
   readonly actions: readonly {

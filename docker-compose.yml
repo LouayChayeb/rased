@@ -116,6 +116,19 @@ services:
       timeout: 3s
       retries: 20
 
+  anomaly:
+    profiles: [core]
+    # Anomaly model (US-19, ADR-0011), built from ml/. The model is trained at build time from
+    # the seeded fake data, so it needs no download and no volume.
+    build: ./ml
+    image: rased-anomaly:local
+    ports:
+      - "127.0.0.1:8090:8000"
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+
   keycloak:
     profiles: [core]
     # Login (OpenID Connect, SECURITY_DESIGN.md). Dev mode: built-in file database, plain

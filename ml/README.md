@@ -1,6 +1,6 @@
 # ml: fake data and the anomaly model
 
-Python side of Rased (US-19, [ADR-0011](../docs/adr/ADR-0011-anomaly-model-service.md)). This folder holds the seeded fake-data generator (T-4.3). The anomaly service and its evaluation report arrive in T-4.4 and T-4.5.
+Python side of Rased (US-19, [ADR-0011](../docs/adr/ADR-0011-anomaly-model-service.md)): the seeded fake-data generator (T-4.3) and the anomaly model service (T-4.4). The evaluation report against the rules comes with T-4.5.
 
 ## Fake, labelled payments
 
@@ -26,9 +26,37 @@ The two scenarios the rules miss are on purpose: the anomaly model is only kept 
 - `data/payments.csv` is for the model. `data/payments.jsonl` holds `POST /api/v1/payments` bodies without the labels, each with an idempotency key, for seeding a running backend.
 - Everything is invented. Names come from short tables of common names, and accounts are random digits. `data/` is gitignored.
 
+## The anomaly model
+
+An Isolation Forest learns what ordinary payments look like from the fake data, without using the labels. It scores each payment from 7 features, defined once in `rased_ml/features.py`; the backend computes the same ones from its Redis counters.
+
+| Feature | Meaning |
+|---|---|
+| `logAmount` | Log of the amount |
+| `amountVsUsual` | How far the amount is above the customer's usual amount (log scale; 0 with fewer than 3 earlier payments) |
+| `isNight` | 1 between 00:00 and 05:00 UTC |
+| `txCount1h`, `txCount24h` | The customer's payments in the last hour / day |
+| `nearLimitCount6h` | Payments of 4,500 to 5,000 TND in the last 6 hours |
+| `newCountry` | 1 for the first payment to that country |
+
+The answer has three parts (AC-US-19.1):
+
+- **Score**: 0 to 1. It is the share of training payments that look less unusual. 0.99 means "more unusual than 99% of what the model has seen".
+- **Top reasons**: up to 3 features that are furthest above their typical value, with their share of the total.
+- **Model version**: e.g. `anomaly-iforest-1.0.0+seed42`. It is stored with every decision.
+
+```bash
+python3 -m rased_ml.train                                  # data/payments.csv -> data/model.pkl
+MODEL_PATH=data/model.pkl uvicorn rased_ml.service:app --port 8090
+curl -s localhost:8090/score -H 'content-type: application/json' -d '{"features": {"logAmount": 9.3,
+  "amountVsUsual": 3.4, "isNight": 1, "txCount1h": 1, "txCount24h": 1, "nearLimitCount6h": 0, "newCountry": 0}}'
+```
+
+In `docker compose` it is the `anomaly` service on port 8090. Its image trains the model while it is built, so the same commit always serves the same model. A call takes about 15 ms.
+
 ## Tests
 
-The generator uses only the Python standard library. The tests need pytest and ruff:
+The generator uses only the standard library; the model needs numpy, scikit-learn and FastAPI (pinned in `pyproject.toml`).
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'

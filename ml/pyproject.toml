@@ -7,10 +7,15 @@ name = "rased-ml"
 version = "0.1.0"
 description = "Fake data, anomaly model and evaluation for Rased (US-19)"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy==2.5.5",
+    "scikit-learn==1.10.0",
+    "fastapi==0.168.1",
+    "uvicorn==0.57.0",
+]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "ruff==0.17.7"]
+dev = ["pytest==9.2.0", "ruff==0.17.7", "httpx==0.29.0"]
 
 [tool.setuptools]
 packages = ["rased_ml"]

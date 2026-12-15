@@ -1,6 +1,7 @@
 package com.rased.monitoring.adapter.out;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import com.rased.monitoring.domain.CustomerHistory;
 import com.rased.monitoring.domain.RecordedPayment;
@@ -84,6 +85,26 @@ class RedisCounterStoreIT {
         assertThat(store().recordAndRead(customer, payment("100", T0.plusSeconds(60)), "IR", DAY)
                         .firstPaymentToCountry())
                 .isFalse();
+    }
+
+    @Test
+    void longTermStats_areReadBeforeThePayment_andCountedOnce() {
+        String customer = "customer:" + UUID.randomUUID();
+        store().recordAndRead(customer, payment("100", T0), "TN", DAY);
+        store().recordAndRead(customer, payment("1000", T0.plusSeconds(60)), "TN", DAY);
+        RecordedPayment third = payment("10", T0.plusSeconds(120));
+
+        CustomerHistory once = store().recordAndRead(customer, third, "TN", DAY);
+        CustomerHistory again = store().recordAndRead(customer, third, "TN", DAY);
+
+        assertThat(once.priorCount()).isEqualTo(2);
+        assertThat(once.priorSumLog()).isCloseTo(Math.log(100) + Math.log(1000), within(1e-9));
+        assertThat(again.priorCount()).isEqualTo(2);
+        assertThat(again.priorSumLog()).isCloseTo(once.priorSumLog(), within(1e-9));
+        // Stats outlive the 24-hour window.
+        assertThat(store().recordAndRead(customer, payment("10", T0.plus(Duration.ofDays(5))), "TN", DAY)
+                        .priorCount())
+                .isEqualTo(3);
     }
 
     @Test

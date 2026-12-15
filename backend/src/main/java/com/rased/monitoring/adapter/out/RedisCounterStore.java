@@ -27,6 +27,9 @@ import org.springframework.data.redis.core.script.RedisScript;
  *   <li>{@code rased:mon:{h}:countries}: a hash from country to the first payment id sent there.
  *       A payment is "first to this country" when it is the one stored, which stays true if the
  *       same payment is evaluated again.
+ *   <li>{@code rased:mon:{h}:stats}: how many payments the customer made and the sum of the logs
+ *       of their amounts, for the anomaly model's "usual amount". Read before the current payment
+ *       is added; a payment evaluated again is taken out of the answer, so it is counted once.
  * </ul>
  *
  * <p>{@code h} is a SHA-256 hash of the customer, so Redis never holds a customer id or account
@@ -39,14 +42,25 @@ public class RedisCounterStore implements CounterStore {
     static final Duration COUNTRY_MEMORY = Duration.ofDays(400);
 
     private static final RedisScript<List> SCRIPT = new DefaultRedisScript<>("""
-            redis.call('ZADD', KEYS[1], ARGV[1], ARGV[2])
+            local added = redis.call('ZADD', KEYS[1], ARGV[1], ARGV[2])
             redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', ARGV[3])
             redis.call('PEXPIRE', KEYS[1], ARGV[4])
             redis.call('HSETNX', KEYS[2], ARGV[5], ARGV[6])
             redis.call('PEXPIRE', KEYS[2], ARGV[7])
             local first = 0
             if redis.call('HGET', KEYS[2], ARGV[5]) == ARGV[6] then first = 1 end
-            return {first, redis.call('ZRANGEBYSCORE', KEYS[1], '(' .. ARGV[3], ARGV[1], 'WITHSCORES')}
+            local n = tonumber(redis.call('HGET', KEYS[3], 'n') or '0')
+            local sumLog = tonumber(redis.call('HGET', KEYS[3], 'sumLog') or '0')
+            if added == 1 then
+              redis.call('HINCRBY', KEYS[3], 'n', 1)
+              redis.call('HINCRBYFLOAT', KEYS[3], 'sumLog', ARGV[8])
+            else
+              n = n - 1
+              sumLog = sumLog - tonumber(ARGV[8])
+            end
+            redis.call('PEXPIRE', KEYS[3], ARGV[7])
+            return {first, redis.call('ZRANGEBYSCORE', KEYS[1], '(' .. ARGV[3], ARGV[1], 'WITHSCORES'),
+                    tostring(n), tostring(sumLog)}
             """, List.class);
 
     private final StringRedisTemplate redis;
@@ -64,15 +78,19 @@ public class RedisCounterStore implements CounterStore {
                 + payment.amount().stripTrailingZeros().toPlainString() + "|" + payment.currency();
         List<?> result = redis.execute(
                 SCRIPT,
-                List.of("rased:mon:{" + h + "}:payments", "rased:mon:{" + h + "}:countries"),
+                List.of(
+                        "rased:mon:{" + h + "}:payments",
+                        "rased:mon:{" + h + "}:countries",
+                        "rased:mon:{" + h + "}:stats"),
                 Long.toString(at),
                 member,
                 Long.toString(at - lookback.toMillis()),
                 Long.toString(lookback.plusHours(1).toMillis()),
                 creditorCountry,
                 payment.paymentId().toString(),
-                Long.toString(COUNTRY_MEMORY.toMillis()));
-        if (result == null || result.size() != 2) {
+                Long.toString(COUNTRY_MEMORY.toMillis()),
+                Double.toString(Math.log(payment.amount().doubleValue())));
+        if (result == null || result.size() != 4) {
             throw new IllegalStateException("unexpected answer from the counter script");
         }
         boolean first = ((Number) result.get(0)).longValue() == 1;
@@ -82,7 +100,11 @@ public class RedisCounterStore implements CounterStore {
         for (int i = 0; i + 1 < flat.size(); i += 2) {
             recent.add(parse(flat.get(i).toString(), flat.get(i + 1).toString()));
         }
-        return new CustomerHistory(recent, first);
+        long priorCount =
+                Math.max(0, Math.round(Double.parseDouble(result.get(2).toString())));
+        double priorSumLog =
+                priorCount == 0 ? 0.0 : Double.parseDouble(result.get(3).toString());
+        return new CustomerHistory(recent, first, priorCount, priorSumLog);
     }
 
     private static RecordedPayment parse(String member, String score) {
