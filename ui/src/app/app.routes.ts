@@ -70,6 +70,11 @@ export const routes: Routes = [
     loadComponent: () => import('./audit/audit-trail').then((m) => m.AuditTrail),
   },
   {
+    path: 'system',
+    canActivate: guard,
+    loadComponent: () => import('./system/system-monitoring').then((m) => m.SystemMonitoring),
+  },
+  {
     path: 'settings',
     canActivate: guard,
     loadComponent: () => import('./settings/settings').then((m) => m.Settings),

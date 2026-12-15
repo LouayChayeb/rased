@@ -1,0 +1,86 @@
+<div class="page">
+  <app-page-header i18n-heading="@@system.title" heading="System Monitoring" [subtitle]="''">
+    @if (h(); as x) {
+      <span class="dim small num" i18n="@@system.checked">Checked {{ x.checkedAt | ago }}</span>
+    }
+    <button type="button" class="btn" (click)="health.reload()" [disabled]="health.isLoading()">
+      <app-icon name="refresh" /><ng-container i18n="@@common.refresh">Refresh</ng-container>
+    </button>
+  </app-page-header>
+
+  @if (forbidden()) {
+    <div class="panel">
+      <app-state
+        kind="error"
+        icon="lock"
+        i18n-text="@@admin.forbidden"
+        text="Only administrators can see this page."
+      />
+    </div>
+  } @else if (health.error() && !h()) {
+    <app-state
+      kind="error"
+      icon="cloudOff"
+      i18n-text="@@system.error"
+      text="The server did not answer. It may be down or restarting."
+    />
+  } @else if (!h()) {
+    <app-state kind="loading" i18n-text="@@system.loading" text="Running the checks…" />
+  } @else {
+    <section class="panel overall" [attr.data-up]="failing() === 0" role="status">
+      <span class="pulse" aria-hidden="true"></span>
+      @if (failing() === 0) {
+        <h2 i18n="@@system.allUp">All {{ components().length }} checks pass</h2>
+      } @else {
+        <h2 i18n="@@system.someDown">
+          {{ failing() }} of {{ components().length }} checks failing
+        </h2>
+      }
+    </section>
+
+    <ul class="tiles">
+      @for (c of components(); track c.name) {
+        <li class="panel tile" [attr.data-up]="c.up">
+          <app-icon [name]="c.icon" class="icon" />
+          <span class="name">{{ c.label }}</span>
+          <span class="badge" [attr.data-tone]="c.up ? 'success' : 'critical'">
+            <app-icon [name]="c.up ? 'check' : 'x'" />{{ c.status.toLowerCase() }}
+          </span>
+          <span class="ms num dim">{{ c.millis }} ms</span>
+        </li>
+      }
+    </ul>
+
+    <section class="panel">
+      <div class="panel-head">
+        <app-icon name="database" />
+        <h2 i18n="@@dash.lists">Lists screening payments now</h2>
+      </div>
+      <div class="panel-body">
+        @if (current().length === 0) {
+          <app-state
+            kind="empty"
+            icon="database"
+            i18n-text="@@dash.noLists"
+            text="No list is in use yet."
+          />
+        } @else {
+          <dl class="kv">
+            @for (v of current(); track v.versionId) {
+              <dt class="mono">{{ v.versionId }}</dt>
+              <dd class="num">
+                {{ v.downloadedAt | date: 'dd MMM yyyy, HH:mm' }}
+                <span class="dim"
+                  >· {{ v.downloadedAt | ago }} ·
+                  <ng-container i18n="@@system.entries"
+                    >{{ v.entryCount }} entries</ng-container
+                  ></span
+                >
+              </dd>
+            }
+          </dl>
+        }
+      </div>
+    </section>
+  }
+</div>

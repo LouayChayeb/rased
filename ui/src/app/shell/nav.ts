@@ -116,6 +116,7 @@ export const NAV: readonly NavItem[] = [
     icon: 'server',
     group: 'governance',
     roles: ADMIN,
+    ready: true,
   },
   {
     path: '/settings',
