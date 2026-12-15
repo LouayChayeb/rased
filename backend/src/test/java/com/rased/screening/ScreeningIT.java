@@ -5,6 +5,7 @@ import static org.mockito.Mockito.when;
 
 import com.rased.ElasticsearchTestcontainer;
 import com.rased.PostgresTestcontainer;
+import com.rased.lists.api.ListsApi;
 import com.rased.lists.application.ListRefreshService;
 import com.rased.lists.domain.ListSource;
 import com.rased.lists.port.ListFileFetcher;
@@ -45,6 +46,9 @@ class ScreeningIT {
     ListRefreshService refresh;
 
     @Autowired
+    ListsApi lists;
+
+    @Autowired
     JdbcClient jdbc;
 
     @MockitoBean
@@ -72,7 +76,12 @@ class ScreeningIT {
 
         assertThat(result.outcome()).isEqualTo(ScreeningResult.Outcome.HOLD);
         assertThat(result.holdReasons()).containsExactly("SANCTIONS_MATCH");
-        assertThat(result.listVersions()).containsExactlyInAnyOrder("OFAC_SDN#1", "UN_CONSOLIDATED#1");
+        // The current versions, whatever number they have: other tests (ReplayIT) publish versions too.
+        assertThat(result.listVersions())
+                .containsExactlyInAnyOrderElementsOf(lists.currentVersions().stream()
+                        .map(v -> v.id().toString())
+                        .toList())
+                .hasSize(2);
         assertThat(result.ruleVersion()).startsWith("thresholds-v");
         assertThat(jdbc.sql("select count(*) from decision_evidence where decision_id = ? and hit"
                                 + " and list_entry_ref = '900001' and party = 'CREDITOR'")
