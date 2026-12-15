@@ -66,6 +66,8 @@ class SecurityRulesIT {
     static final Call APPROVE = new Call("POST", "/api/v1/approvals/" + UUID.randomUUID());
     static final Call LIST_VERSIONS = new Call("GET", "/api/v1/lists/versions");
     static final Call LIST_REFRESH = new Call("POST", "/api/v1/lists/refresh");
+    static final Call AUDIT_ENTRIES = new Call("GET", "/api/v1/audit/entries");
+    static final Call AUDIT_TYPES = new Call("GET", "/api/v1/audit/event-types");
     static final Call AUDIT_VERIFY = new Call("POST", "/api/v1/audit/verify");
     static final Call LABELS = new Call("GET", "/api/v1/cases/export/labels");
     static final Call REPLAY = new Call("POST", "/api/v1/decisions/" + UUID.randomUUID() + "/replay");
@@ -84,6 +86,8 @@ class SecurityRulesIT {
                         row(LIST_VERSIONS, "401", "403", "403", ALLOWED, "403"),
                         row(LIST_REFRESH, "401", "403", "403", ALLOWED, "403"),
                         row(AUDIT_VERIFY, "401", "403", "403", ALLOWED, "403"),
+                        row(AUDIT_ENTRIES, "401", "403", "403", ALLOWED, "403"),
+                        row(AUDIT_TYPES, "401", "403", "403", ALLOWED, "403"),
                         row(REPLAY, "401", "403", "403", ALLOWED, "403"),
                         row(LABELS, "401", "403", "403", ALLOWED, "403"),
                         row(UNKNOWN, "401", "403", "403", "403", "403"))
