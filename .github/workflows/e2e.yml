@@ -63,6 +63,9 @@ jobs:
           KAFKA_LISTENER_ENABLED: 'false'
           OUTBOX_RELAY_ENABLED: 'false'
           LIST_SCHEDULER_ENABLED: 'false'
+          # The anomaly model is tested in the ML job (ci.yml); here a cold first call over its
+          # 50 ms limit would hold a payment for the wrong reason.
+          ANOMALY_ENABLED: 'false'
         run: |
           ./mvnw -B -ntp -q package -DskipTests -Dspotless.check.skip -Dcheckstyle.skip -Djacoco.skip
           nohup java -jar target/rased-backend-*.jar > backend.log 2>&1 &

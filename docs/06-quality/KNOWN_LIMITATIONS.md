@@ -24,7 +24,7 @@ Being honest about limits is part of quality. This content goes into the README'
 - **Fail closed delays innocent payments** during outages (ADR-0003).
 - **A single audit chain** serialises writes; throughput is bounded by the lock (ADR-0009).
 - **Replay works while the payment is retained.** After retention deletes test data (default 90 days), the audit chain still proves a decision was made with given versions, but it can't be re-run (ADR-0005).
-- **The anomaly model may be disabled** if it doesn't beat the plain rules; that is reported, not hidden (ADR-0011).
+- **The anomaly model is judged on fake data.** It is on because it beat the rules on the generator's injected patterns (`ml/reports/evaluation.md`), which says the method works, not that it would on a bank's payments. It never catches a payment to a new high-risk country (the rules do), and it adds about 2 holds per 1,000 ordinary payments. It is left out of the Azure demo to save credit (`docs/MODEL_CARD.md`, ADR-0011).
 - **Payments received before US-17 have no full account number**, so the case screen shows them masked.
 - **One account key, no rotation yet.** The stored format has a version byte so a second key can be added later; today, changing `ACCOUNT_ENCRYPTION_KEY` makes older full numbers unreadable (the screen falls back to the masked form).
 - **The audit chain can't yet detect its last entries being deleted**, or the whole chain being rewritten by a database superuser. Edits and deletions in the middle are caught. The fix (ADR-0009 hardening: keep the latest hash outside the database) is not built yet; the verifier already returns `lastHash` for it.

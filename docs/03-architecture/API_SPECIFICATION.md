@@ -144,6 +144,6 @@ Error details never contain names or account numbers. The full error catalogue i
 
 ## Internal API: anomaly service
 
-`POST http://anomaly:8000/score`: `{ "features": { "logAmount": 8.5, "amountVsUsual": 0.2, "isNight": 0, "txCount1h": 5, "txCount24h": 6, "nearLimitCount6h": 5, "newCountry": 0 } }` → `{ "score": 0.993, "topReasons": [{"feature": "nearLimitCount6h", "contribution": 0.61}, ...], "modelVersion": "anomaly-iforest-1.0.0+seed42" }`. Every feature is required and unknown fields are refused (422); definitions in `ml/rased_ml/features.py`. `GET /health` gives the status and model version. Timeout 50 ms (recommendation); failure → fail closed.
+`POST http://anomaly:8000/score`: `{ "features": { "logAmount": 8.5, "amountVsUsual": 0.2, "isNight": 0, "txCount1h": 5, "txCount24h": 6, "nearLimitCount6h": 5, "newCountry": 0 } }` → `{ "score": 0.993, "topReasons": [{"feature": "nearLimitCount6h", "contribution": 0.61}, ...], "modelVersion": "anomaly-iforest-1.1.0+seed42" }`. Every feature is required and unknown fields are refused (422); definitions in `ml/rased_ml/features.py`. `GET /health` gives the status and model version. `GET /metrics` gives drift per feature (PSI, Prometheus text format, see `docs/MODEL_CARD.md`). Timeout 50 ms (recommendation); failure → fail closed.
 
 Features sent to the model are numeric and categorical only; no names or account numbers.

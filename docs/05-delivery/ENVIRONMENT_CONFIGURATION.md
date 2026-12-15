@@ -29,10 +29,10 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `REDIS_URL` | `redis://localhost:6379` | no | Live counters for the behaviour rules (US-18). Without Redis every payment is held with `SCREENING_UNAVAILABLE` |
 | `REDIS_TIMEOUT` | `100ms` | no | A slower answer holds the payment (fail closed) |
 | `MONITORING_RULES` | `rules-v1` | no | Which `monitoring/rules-vN.yaml` the behaviour rules use; stored with each decision |
-| `ANOMALY_ENABLED` | `false` | no | Ask the anomaly model (US-19). Off until the evaluation report shows it adds catches (AC-US-19.2) |
+| `ANOMALY_ENABLED` | `true` | no | Ask the anomaly model (US-19). On because the evaluation report (`ml/reports/evaluation.md`) shows it adds catches (AC-US-19.2). Needs the `anomaly` service; `false` in integration tests, e2e and the Azure demo |
 | `ANOMALY_URL` | `http://localhost:8090` | no | The `anomaly` service from `ml/` |
 | `ANOMALY_TIMEOUT` | `50ms` | no | A slower answer holds the payment (fail closed) |
-| `ANOMALY_HOLD_AT` | `0.995` | no | A score at or above this holds the payment with `ANOMALY` |
+| `ANOMALY_HOLD_AT` | `0.99` | no | A score at or above this holds the payment with `ANOMALY` |
 | `ES_JAVA_OPTS` | `-Xms512m -Xmx1g` | no | Memory cap |
 | `KAFKA_BOOTSTRAP` | `localhost:9092` | no | KRaft single node; `kafka:9092` inside Compose |
 | `KAFKA_LISTENER_ENABLED` | `true` | no | `false` to run without Kafka (REST only) |

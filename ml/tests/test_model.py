@@ -24,7 +24,7 @@ def test_scoresAreZeroToOne_withVersionAndAtMostThreeReasons(trained):  # AC-US-
     for result in model.score_many(rows[:300]):
         assert 0 <= result.score <= 1
         assert len(result.top_reasons) <= 3
-        assert result.model_version == "anomaly-iforest-1.0.0+seed11"
+        assert result.model_version == "anomaly-iforest-1.1.0+seed11"
 
 
 def test_injectedScenarios_scoreFarAboveNormalPayments(trained):
@@ -74,3 +74,18 @@ def test_service_scoresAndRefusesUnknownFields(tmp_path, monkeypatch, trained):
         missing = {k: v for k, v in rows[0].items() if k != "txCount1h"}
         assert client.post("/score", json={"features": missing}).status_code == 422
         assert client.get("/health").json()["status"] == "UP"
+
+
+def test_service_metrics_showDriftOnceEnoughPayments(tmp_path, monkeypatch, trained):
+    _, rows, model = trained
+    model.save(tmp_path / "m.pkl")
+    monkeypatch.setenv("MODEL_PATH", str(tmp_path / "m.pkl"))
+    from rased_ml.service import app
+
+    with TestClient(app) as client:
+        assert "rased_anomaly_feature_psi" not in client.get("/metrics").text
+        for row in rows[:120]:
+            client.post("/score", json={"features": row})
+        text = client.get("/metrics").text
+        assert f'rased_anomaly_scored_total{{model="{model.version}"}} 120' in text
+        assert 'feature="amountVsUsual"' in text

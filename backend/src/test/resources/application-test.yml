@@ -19,6 +19,10 @@ rased:
     verify-enabled: false
   outbox:
     relay-enabled: false
+  monitoring:
+    # No anomaly service in integration tests; its client and scoring have their own tests.
+    anomaly:
+      enabled: false
   screening:
     # A container on a shared CI runner can be slow on its first queries; the 100 ms production
     # limit would hold payments for the wrong reason. Timeouts are tested on their own.
