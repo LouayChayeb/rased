@@ -43,3 +43,23 @@ def test_newCountry_andNight():
 def test_customersAreKeptApart():
     rows = compute([txn(10, 0, customer="A"), txn(10, 1, customer="B")])
     assert [r["txCount1h"] for r in rows] == [1, 1]
+
+
+def test_goldenFile_isWhatTheBackendChecksToo():
+    # backend/src/test/.../AnomalyFeaturesTest reads the same file: the two definitions can't drift.
+    import json
+    from pathlib import Path
+
+    golden = json.loads((Path(__file__).parent / "fixtures" / "features-golden.json").read_text(encoding="utf-8"))
+    txns = [
+        Txn(
+            p["customer"],
+            float(p["amount"]),
+            p["currency"],
+            p["creditorCountry"],
+            datetime.fromisoformat(p["at"].replace("Z", "+00:00")),
+        )
+        for p in golden["payments"]
+    ]
+    for row, p in zip(compute(txns), golden["payments"], strict=True):
+        assert row == pytest.approx(p["features"], abs=1e-6)

@@ -100,6 +100,19 @@ class ScreeningServiceTest {
     }
 
     @Test
+    void anomalyHit_holdsWithAnomaly_andRecordsTheModelVersion() { // AC-US-19.1
+        monitoring.result = new MonitoringResult(
+                "rules-v1",
+                "anomaly-iforest-1.0.0+seed42",
+                List.of(new MonitoringResult.RuleHit("ANOMALY", "anomaly score 0.998")));
+
+        ScreeningResult result = service.screen(request("Amira Ben Salah", "Sami Trabelsi"));
+
+        assertThat(result.holdReasons()).containsExactly("ANOMALY");
+        assertThat(result.modelVersion()).isEqualTo("anomaly-iforest-1.0.0+seed42");
+    }
+
+    @Test
     void behaviourRulesDown_holdsAsUnavailable() { // ADR-0003
         monitoring.failure = new IllegalStateException("redis down");
 

@@ -1,0 +1,181 @@
+{
+  "description": "Feature contract between ml/rased_ml/features.py and the backend's AnomalyFeatures. Both test suites check these exact values.",
+  "payments": [
+    {
+      "customer": "C-1",
+      "amount": "120.000",
+      "currency": "TND",
+      "creditorCountry": "TN",
+      "at": "2026-11-02T09:00:00Z",
+      "features": {
+        "logAmount": 4.787491743,
+        "amountVsUsual": 0.0,
+        "isNight": 0.0,
+        "txCount1h": 1.0,
+        "txCount24h": 1.0,
+        "nearLimitCount6h": 0.0,
+        "newCountry": 1.0
+      }
+    },
+    {
+      "customer": "C-1",
+      "amount": "80.500",
+      "currency": "TND",
+      "creditorCountry": "TN",
+      "at": "2026-11-02T09:20:00Z",
+      "features": {
+        "logAmount": 4.388257184,
+        "amountVsUsual": 0.0,
+        "isNight": 0.0,
+        "txCount1h": 2.0,
+        "txCount24h": 2.0,
+        "nearLimitCount6h": 0.0,
+        "newCountry": 0.0
+      }
+    },
+    {
+      "customer": "C-1",
+      "amount": "300.000",
+      "currency": "TND",
+      "creditorCountry": "FR",
+      "at": "2026-11-02T09:50:00Z",
+      "features": {
+        "logAmount": 5.703782475,
+        "amountVsUsual": 0.0,
+        "isNight": 0.0,
+        "txCount1h": 3.0,
+        "txCount24h": 3.0,
+        "nearLimitCount6h": 0.0,
+        "newCountry": 1.0
+      }
+    },
+    {
+      "customer": "C-2",
+      "amount": "4900.000",
+      "currency": "TND",
+      "creditorCountry": "TN",
+      "at": "2026-11-02T09:55:00Z",
+      "features": {
+        "logAmount": 8.496990484,
+        "amountVsUsual": 0.0,
+        "isNight": 0.0,
+        "txCount1h": 1.0,
+        "txCount24h": 1.0,
+        "nearLimitCount6h": 1.0,
+        "newCountry": 1.0
+      }
+    },
+    {
+      "customer": "C-1",
+      "amount": "95.000",
+      "currency": "TND",
+      "creditorCountry": "TN",
+      "at": "2026-11-02T10:10:00Z",
+      "features": {
+        "logAmount": 4.553876892,
+        "amountVsUsual": -0.405966909,
+        "isNight": 0.0,
+        "txCount1h": 3.0,
+        "txCount24h": 4.0,
+        "nearLimitCount6h": 0.0,
+        "newCountry": 0.0
+      }
+    },
+    {
+      "customer": "C-2",
+      "amount": "4800.000",
+      "currency": "TND",
+      "creditorCountry": "TN",
+      "at": "2026-11-02T10:40:00Z",
+      "features": {
+        "logAmount": 8.476371197,
+        "amountVsUsual": 0.0,
+        "isNight": 0.0,
+        "txCount1h": 2.0,
+        "txCount24h": 2.0,
+        "nearLimitCount6h": 2.0,
+        "newCountry": 0.0
+      }
+    },
+    {
+      "customer": "C-2",
+      "amount": "4999.999",
+      "currency": "TND",
+      "creditorCountry": "TN",
+      "at": "2026-11-02T12:20:00Z",
+      "features": {
+        "logAmount": 8.517192991,
+        "amountVsUsual": 0.0,
+        "isNight": 0.0,
+        "txCount1h": 1.0,
+        "txCount24h": 3.0,
+        "nearLimitCount6h": 3.0,
+        "newCountry": 0.0
+      }
+    },
+    {
+      "customer": "C-2",
+      "amount": "4700.000",
+      "currency": "EUR",
+      "creditorCountry": "TN",
+      "at": "2026-11-02T15:20:00Z",
+      "features": {
+        "logAmount": 8.455317788,
+        "amountVsUsual": -0.04153377,
+        "isNight": 0.0,
+        "txCount1h": 1.0,
+        "txCount24h": 4.0,
+        "nearLimitCount6h": 3.0,
+        "newCountry": 0.0
+      }
+    },
+    {
+      "customer": "C-1",
+      "amount": "2600.000",
+      "currency": "TND",
+      "creditorCountry": "IR",
+      "at": "2026-11-03T03:00:00Z",
+      "features": {
+        "logAmount": 7.863266724,
+        "amountVsUsual": 3.004914651,
+        "isNight": 1.0,
+        "txCount1h": 1.0,
+        "txCount24h": 5.0,
+        "nearLimitCount6h": 0.0,
+        "newCountry": 1.0
+      }
+    },
+    {
+      "customer": "C-2",
+      "amount": "4600.000",
+      "currency": "TND",
+      "creditorCountry": "TN",
+      "at": "2026-11-03T05:00:00Z",
+      "features": {
+        "logAmount": 8.433811582,
+        "amountVsUsual": -0.052656533,
+        "isNight": 0.0,
+        "txCount1h": 1.0,
+        "txCount24h": 5.0,
+        "nearLimitCount6h": 1.0,
+        "newCountry": 0.0
+      }
+    },
+    {
+      "customer": "C-1",
+      "amount": "150.000",
+      "currency": "TND",
+      "creditorCountry": "TN",
+      "at": "2026-11-03T10:00:00Z",
+      "features": {
+        "logAmount": 5.010635294,
+        "amountVsUsual": -0.448699709,
+        "isNight": 0.0,
+        "txCount1h": 1.0,
+        "txCount24h": 3.0,
+        "nearLimitCount6h": 0.0,
+        "newCountry": 0.0
+      }
+    }
+  ]
+}
