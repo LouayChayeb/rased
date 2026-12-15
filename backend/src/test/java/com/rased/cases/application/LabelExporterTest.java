@@ -157,6 +157,16 @@ class LabelExporterTest { // AC-US-12.4, TC-14
         }
 
         @Override
+        public java.util.List<com.rased.intake.api.PaymentDetails> findMaskedByParty(String name, int limit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.List<com.rased.intake.api.PaymentDetails> findMaskedByAccount(String account, int limit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public java.util.List<java.util.UUID> idsMatching(String text, int limit) {
             throw new UnsupportedOperationException();
         }

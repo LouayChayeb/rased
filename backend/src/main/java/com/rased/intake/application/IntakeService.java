@@ -90,6 +90,16 @@ public class IntakeService implements PaymentLookup {
     }
 
     @Override
+    public List<PaymentDetails> findMaskedByParty(String name, int limit) {
+        return store.findMaskedByParty(name, limit);
+    }
+
+    @Override
+    public List<PaymentDetails> findMaskedByAccount(String accountMasked, int limit) {
+        return store.findMaskedByAccount(accountMasked, limit);
+    }
+
+    @Override
     public List<UUID> idsMatching(String text, int limit) {
         return store.idsMatching(text, limit);
     }

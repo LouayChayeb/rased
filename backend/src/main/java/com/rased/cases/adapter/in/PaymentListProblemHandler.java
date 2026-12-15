@@ -7,20 +7,25 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** Bad filters answer 400 with a problem document, like the rest of the API. */
-@RestControllerAdvice(assignableTypes = PaymentListController.class)
+@RestControllerAdvice(assignableTypes = {PaymentListController.class, EntityGraphController.class})
 class PaymentListProblemHandler {
 
-    @ExceptionHandler({IllegalArgumentException.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({
+        IllegalArgumentException.class,
+        MethodArgumentTypeMismatchException.class,
+        MissingServletRequestParameterException.class
+    })
     ResponseEntity<ProblemDetail> badRequest(Exception e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST,
                 "Check the request: outcome is PASS or HOLD, from and to are ISO-8601 times,"
-                        + " page >= 0, size 1 to 200.");
+                        + " page >= 0, size 1 to 200; kind is PARTY, ACCOUNT or PAYMENT with a key.");
         p.setType(URI.create("https://rased.example/problems/validation"));
         p.setTitle("Invalid request");
         String correlationId = MDC.get(CorrelationIdFilter.MDC_KEY);

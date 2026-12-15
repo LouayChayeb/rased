@@ -108,6 +108,25 @@ class JdbcPaymentStore implements PaymentStore {
     }
 
     @Override
+    public List<PaymentDetails> findMaskedByParty(String name, int limit) {
+        String n = name.trim().toLowerCase(Locale.ROOT);
+        return jdbc.sql("select * from payment where lower(debtor_name) = ? or lower(creditor_name) = ?"
+                        + " order by received_at desc limit ?")
+                .params(n, n, limit)
+                .query((rs, row) -> toDetails(rs, false))
+                .list();
+    }
+
+    @Override
+    public List<PaymentDetails> findMaskedByAccount(String accountMasked, int limit) {
+        return jdbc.sql("select * from payment where debtor_account_masked = ? or creditor_account_masked = ?"
+                        + " order by received_at desc limit ?")
+                .params(accountMasked, accountMasked, limit)
+                .query((rs, row) -> toDetails(rs, false))
+                .list();
+    }
+
+    @Override
     public List<UUID> idsMatching(String text, int limit) {
         String like = "%"
                 + text.toLowerCase(Locale.ROOT)

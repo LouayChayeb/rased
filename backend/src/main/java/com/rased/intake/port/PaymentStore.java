@@ -27,6 +27,12 @@ public interface PaymentStore {
     /** Payments by id with masked accounts only (no decryption); unknown ids are left out. */
     List<PaymentDetails> findMasked(Collection<UUID> paymentIds);
 
+    /** Newest payments with this payer or payee name (any case), masked accounts. */
+    List<PaymentDetails> findMaskedByParty(String name, int limit);
+
+    /** Newest payments from or to this masked account. */
+    List<PaymentDetails> findMaskedByAccount(String accountMasked, int limit);
+
     /** Ids of payments whose reference or a party name contains the text, newest first. */
     List<UUID> idsMatching(String text, int limit);
 
