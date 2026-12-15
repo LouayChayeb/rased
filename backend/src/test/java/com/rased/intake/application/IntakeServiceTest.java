@@ -15,9 +15,11 @@ import com.rased.intake.port.PaymentStore;
 import com.rased.lists.api.ListVersionPublished;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ListUpdateHit;
+import com.rased.screening.api.ReplayReport;
 import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
+import com.rased.screening.api.ScreeningRequest.PartyToScreen;
 import com.rased.screening.api.ScreeningResult;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -175,6 +177,16 @@ class IntakeServiceTest {
                             "none",
                             "rules-v1",
                             Instant.parse("2026-03-03T09:15:00Z")));
+        }
+
+        @Override
+        public Optional<ScreeningResult> decision(UUID decisionId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public ReplayReport replay(UUID decisionId, PartyToScreen debtor, PartyToScreen creditor) {
+            throw new UnsupportedOperationException();
         }
 
         @Override

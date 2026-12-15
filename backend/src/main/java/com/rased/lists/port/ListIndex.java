@@ -19,6 +19,9 @@ public interface ListIndex {
     /** Points the source's "current" alias at this version's index, in one atomic step. */
     void switchCurrent(ListVersion version);
 
+    /** Whether this version's index exists (an old one can be missing after Elasticsearch lost its disk). */
+    boolean exists(ListVersion version);
+
     /** Name of the index that holds exactly this version, for searches pinned to a version. */
     String searchIndex(ListVersion version);
 }

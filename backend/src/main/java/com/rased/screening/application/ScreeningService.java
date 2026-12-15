@@ -10,6 +10,7 @@ import com.rased.monitoring.api.PaymentActivity;
 import com.rased.screening.api.DecisionMade;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ListUpdateHit;
+import com.rased.screening.api.ReplayReport;
 import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
@@ -27,6 +28,7 @@ import com.rased.screening.domain.PartyRole;
 import com.rased.screening.domain.Versions;
 import com.rased.screening.port.CandidateSearch;
 import com.rased.screening.port.DecisionStore;
+import com.rased.shared.ListVersionId;
 import com.rased.shared.name.NameNormalizer;
 import com.rased.shared.name.NormalizedName;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -129,6 +131,114 @@ public class ScreeningService implements ScreeningApi {
         }
         return store.findByPayment(request.paymentId())
                 .orElseThrow(() -> new IllegalStateException("decision for " + request.paymentId() + " not stored"));
+    }
+
+    @Override
+    public Optional<ScreeningResult> decision(UUID decisionId) {
+        return store.findByDecision(decisionId);
+    }
+
+    @Override
+    public ReplayReport replay(UUID decisionId, PartyToScreen debtor, PartyToScreen creditor) {
+        ScreeningResult stored = store.findByDecision(decisionId)
+                .orElseThrow(() -> new IllegalArgumentException("unknown decision " + decisionId));
+        List<RuleHitDetails> ruleHits = store.ruleHitsForPayment(stored.paymentId());
+        var original = new ReplayReport.Outcome(
+                stored.outcome().name(),
+                stored.holdReasons(),
+                stored.riskScore(),
+                store.evidenceForPayment(stored.paymentId()).stream()
+                        .map(e -> new ReplayReport.Evidence(
+                                e.party(), e.listVersion(), e.entryRef(), e.matchedName(), e.finalScore(), e.hit()))
+                        .toList());
+
+        String notReplayable = null;
+        if (stored.holdReasons().contains(HoldReason.SCREENING_UNAVAILABLE.name())) {
+            notReplayable = "Held because screening could not run at the time (fail closed, ADR-0003): there is"
+                    + " no name check to repeat.";
+        } else if (!stored.ruleVersion().equals(scorer.rules().version())) {
+            notReplayable = "The decision used scoring rules " + stored.ruleVersion() + "; this build has "
+                    + scorer.rules().version() + ". Run the replay from a build of that version.";
+        }
+        if (notReplayable != null) {
+            return report(
+                    ReplayReport.Status.NOT_REPLAYABLE,
+                    stored,
+                    original,
+                    Optional.empty(),
+                    ruleHits,
+                    List.of(),
+                    notReplayable);
+        }
+
+        List<PublishedListVersion> lists = this.lists.versions(
+                stored.listVersions().stream().map(ListVersionId::parse).toList());
+        var versions = new Versions(
+                lists.stream().map(PublishedListVersion::id).toList(),
+                stored.ruleVersion(),
+                stored.modelVersion(),
+                stored.monitoringVersion());
+        var scored = new EnumMap<PartyRole, List<NameHit>>(PartyRole.class);
+        scored.put(PartyRole.DEBTOR, score(debtor, lists));
+        scored.put(PartyRole.CREDITOR, score(creditor, lists));
+        List<Evidence.RuleHit> storedRuleHits = ruleHits.stream()
+                .map(h -> new Evidence.RuleHit(HoldReason.valueOf(h.rule()), h.detail()))
+                .toList();
+        Decision decision = engine.decide(scored, storedRuleHits, versions);
+        var replayed = new ReplayReport.Outcome(
+                outcome(decision).name(),
+                switch (decision) {
+                    case Decision.Pass p -> List.of();
+                    case Decision.Hold h -> h.reasons().stream().map(Enum::name).toList();
+                },
+                decision.riskScore(),
+                decision.evidence().nameHits().stream()
+                        .map(h -> new ReplayReport.Evidence(
+                                h.party().name(),
+                                h.hit().listVersion().toString(),
+                                h.hit().entryRef(),
+                                h.hit().matchedName(),
+                                h.hit().finalScore(),
+                                h.hit().hit()))
+                        .toList());
+        List<String> differences = ReplayComparison.differences(original, replayed);
+        var status = differences.isEmpty() ? ReplayReport.Status.IDENTICAL : ReplayReport.Status.DIFFERENT;
+        meters.counter("rased.replay", "status", status.name()).increment();
+        if (!differences.isEmpty()) {
+            LOG.warn("replay.different decision={} differences={}", decisionId, differences.size());
+        }
+        return report(
+                status,
+                stored,
+                original,
+                Optional.of(replayed),
+                ruleHits,
+                differences,
+                "Names screened again against the recorded list versions and scoring rules; behaviour rule and"
+                        + " anomaly hits taken from the stored decision.");
+    }
+
+    private static ReplayReport report(
+            ReplayReport.Status status,
+            ScreeningResult stored,
+            ReplayReport.Outcome original,
+            Optional<ReplayReport.Outcome> replayed,
+            List<RuleHitDetails> ruleHits,
+            List<String> differences,
+            String note) {
+        return new ReplayReport(
+                status,
+                stored.decisionId(),
+                stored.paymentId(),
+                original,
+                replayed,
+                stored.listVersions(),
+                stored.ruleVersion(),
+                stored.modelVersion(),
+                stored.monitoringVersion(),
+                ruleHits,
+                differences,
+                note);
     }
 
     @Override

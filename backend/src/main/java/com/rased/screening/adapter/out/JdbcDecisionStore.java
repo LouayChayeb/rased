@@ -140,6 +140,15 @@ public class JdbcDecisionStore implements DecisionStore {
     }
 
     @Override
+    public Optional<ScreeningResult> findByDecision(UUID decisionId) {
+        return jdbc.sql("select id, payment_id, outcome, hold_reasons, risk_score, list_versions, rule_version,"
+                        + " model_version, monitoring_version, decided_at from screening_decision where id = ?")
+                .param(decisionId)
+                .query(JdbcDecisionStore::toResult)
+                .optional();
+    }
+
+    @Override
     public List<EvidenceDetails> evidenceForPayment(UUID paymentId) {
         return jdbc.sql("select e.party, e.list_version, e.list_entry_ref, e.matched_name, e.matched_tokens,"
                         + " e.matcher_scores::text as matcher_scores, e.name_score, e.adjustments::text as adjustments,"

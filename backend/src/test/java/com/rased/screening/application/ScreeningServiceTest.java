@@ -1,14 +1,17 @@
 package com.rased.screening.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rased.lists.api.ListVersionPublished;
 import com.rased.lists.api.ListVersionPublished.AddedEntry;
+import com.rased.lists.api.ListsApi;
 import com.rased.lists.api.PublishedListVersion;
 import com.rased.monitoring.api.MonitoringApi;
 import com.rased.monitoring.api.MonitoringResult;
 import com.rased.monitoring.api.PaymentActivity;
 import com.rased.screening.api.EvidenceDetails;
+import com.rased.screening.api.ReplayReport;
 import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
@@ -52,22 +55,27 @@ class ScreeningServiceTest {
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final List<Object> events = new ArrayList<>();
     private final FakeMonitoring monitoring = new FakeMonitoring();
-    private final ScreeningService service = new ScreeningService(
-            () -> List.copyOf(published),
-            monitoring,
-            search,
-            new MatchScorer(new ScoringRules(
-                    "thresholds-test",
-                    Map.of(Matcher.TOKEN_SET, 0.0, Matcher.JARO_WINKLER, 0.6, Matcher.PHONETIC, 0.4),
-                    0.66,
-                    1,
-                    0.15,
-                    0.05)),
-            store,
-            Clock.fixed(NOW, ZoneOffset.UTC),
-            meters,
-            TransactionOperations.withoutTransaction(),
-            events::add);
+    private final FakeLists lists = new FakeLists();
+    private final ScreeningService service = service("thresholds-test");
+
+    private ScreeningService service(String rulesVersion) {
+        return new ScreeningService(
+                lists,
+                monitoring,
+                search,
+                new MatchScorer(new ScoringRules(
+                        rulesVersion,
+                        Map.of(Matcher.TOKEN_SET, 0.0, Matcher.JARO_WINKLER, 0.6, Matcher.PHONETIC, 0.4),
+                        0.66,
+                        1,
+                        0.15,
+                        0.05)),
+                store,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                meters,
+                TransactionOperations.withoutTransaction(),
+                events::add);
+    }
 
     private static ScreeningRequest request(String debtor, String creditor) {
         return new ScreeningRequest(
@@ -211,6 +219,75 @@ class ScreeningServiceTest {
     }
 
     @Test
+    void replay_sameInputsAndVersions_isIdentical_andUsesTheRecordedListVersions() { // AC-US-25.1, AC-US-25.2
+        search.entries.add(candidate("900001", "Mohamed Ben Ali Testman"));
+        monitoring.result = new MonitoringResult(
+                "rules-v1", List.of(new MonitoringResult.RuleHit("VELOCITY", "12 payments in 60 minutes")));
+        ScreeningRequest request = request("Karim Mansour", "Muhammad bin Aly TESTMAN");
+        ScreeningResult original = service.screen(request);
+        published.set(0, new PublishedListVersion(new ListVersionId("OFAC_SDN", 4), "list-entries-ofac_sdn-v4"));
+        monitoring.result = new MonitoringResult("rules-v1", List.of()); // counters moved on
+
+        ReplayReport report = service.replay(original.decisionId(), request.debtor(), request.creditor());
+
+        assertThat(report.status()).isEqualTo(ReplayReport.Status.IDENTICAL);
+        assertThat(report.differences()).isEmpty();
+        assertThat(lists.asked).containsExactly(List.of(OFAC));
+        assertThat(report.listVersions()).containsExactly("OFAC_SDN#3");
+        assertThat(report.replayed()).hasValue(report.original());
+        assertThat(report.original().holdReasons()).containsExactly("SANCTIONS_MATCH", "VELOCITY");
+        assertThat(report.ruleHits()).extracting(RuleHitDetails::rule).containsExactly("VELOCITY");
+        assertThat(store.saved).as("replay stores nothing").hasSize(1);
+        assertThat(meters.counter("rased.replay", "status", "IDENTICAL").count())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void replay_whenTheListIndexAnswersDifferently_saysWhatChanged() {
+        search.entries.add(candidate("900001", "Mohamed Ben Ali Testman"));
+        ScreeningRequest request = request("Karim Mansour", "Muhammad bin Aly TESTMAN");
+        ScreeningResult original = service.screen(request);
+        search.entries.clear();
+
+        ReplayReport report = service.replay(original.decisionId(), request.debtor(), request.creditor());
+
+        assertThat(report.status()).isEqualTo(ReplayReport.Status.DIFFERENT);
+        assertThat(report.differences())
+                .contains("Outcome was HOLD, replay gives PASS.", "Evidence had 2 entries, replay has 0.");
+    }
+
+    @Test
+    void replay_withOtherScoringRules_isNotReplayable() {
+        ScreeningRequest request = request("Karim Mansour", "Youssef Gharbi");
+        ScreeningResult original = service.screen(request);
+
+        ReplayReport report =
+                service("thresholds-next").replay(original.decisionId(), request.debtor(), request.creditor());
+
+        assertThat(report.status()).isEqualTo(ReplayReport.Status.NOT_REPLAYABLE);
+        assertThat(report.replayed()).isEmpty();
+        assertThat(report.note()).contains("thresholds-test", "thresholds-next");
+    }
+
+    @Test
+    void replay_ofAFailClosedHold_isNotReplayable() {
+        search.fail = true;
+        ScreeningRequest request = request("Karim Mansour", "Youssef Gharbi");
+        ScreeningResult original = service.screen(request);
+
+        ReplayReport report = service.replay(original.decisionId(), request.debtor(), request.creditor());
+
+        assertThat(report.status()).isEqualTo(ReplayReport.Status.NOT_REPLAYABLE);
+        assertThat(report.note()).contains("could not run");
+    }
+
+    @Test
+    void replay_unknownDecision_isRefused() {
+        assertThatThrownBy(() -> service.replay(UUID.randomUUID(), PartyToScreen.named("A"), PartyToScreen.named("B")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void unlistedNames_pass() {
         search.entries.add(candidate("900001", "Mohamed Ben Ali Testman"));
 
@@ -268,16 +345,60 @@ class ScreeningServiceTest {
         }
     }
 
+    private final class FakeLists implements ListsApi {
+        final List<List<ListVersionId>> asked = new ArrayList<>();
+
+        @Override
+        public List<PublishedListVersion> currentVersions() {
+            return List.copyOf(published);
+        }
+
+        @Override
+        public List<PublishedListVersion> versions(List<ListVersionId> ids) {
+            asked.add(ids);
+            return ids.stream()
+                    .map(id -> new PublishedListVersion(id, "list-entries-" + id))
+                    .toList();
+        }
+    }
+
     private static final class FakeStore implements DecisionStore {
 
         @Override
         public List<EvidenceDetails> evidenceForPayment(UUID paymentId) {
-            return List.of();
+            Decision d = saved.get(paymentId);
+            return d == null
+                    ? List.of()
+                    : d.evidence().nameHits().stream()
+                            .map(h -> new EvidenceDetails(
+                                    h.party().name(),
+                                    h.hit().listVersion().toString(),
+                                    h.hit().entryRef(),
+                                    h.hit().matchedName(),
+                                    List.of(),
+                                    Map.of(),
+                                    h.hit().nameScore(),
+                                    List.of(),
+                                    h.hit().finalScore(),
+                                    h.hit().hit()))
+                            .toList();
         }
 
         @Override
         public List<RuleHitDetails> ruleHitsForPayment(UUID paymentId) {
-            return List.of();
+            Decision d = saved.get(paymentId);
+            return d == null
+                    ? List.of()
+                    : d.evidence().ruleHits().stream()
+                            .map(r -> new RuleHitDetails(r.reason().name(), r.detail()))
+                            .toList();
+        }
+
+        @Override
+        public Optional<ScreeningResult> findByDecision(UUID decisionId) {
+            return results.values().stream()
+                    .filter(r -> r.decisionId().equals(decisionId))
+                    .findFirst();
         }
 
         final Map<UUID, Decision> saved = new HashMap<>();

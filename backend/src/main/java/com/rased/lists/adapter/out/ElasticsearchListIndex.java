@@ -73,6 +73,15 @@ class ElasticsearchListIndex implements ListIndex {
     }
 
     @Override
+    public boolean exists(ListVersion version) {
+        try {
+            return client.indices().exists(e -> e.index(indexName(version))).value();
+        } catch (IOException e) {
+            throw new UncheckedIOException("checking the index of " + version.versionId() + " failed", e);
+        }
+    }
+
+    @Override
     public String searchIndex(ListVersion version) {
         return indexName(version);
     }

@@ -1,8 +1,10 @@
 package com.rased.lists.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rased.lists.api.ListVersionPublished;
+import com.rased.lists.api.PublishedListVersion;
 import com.rased.lists.domain.ListEntry;
 import com.rased.lists.domain.ListSource;
 import com.rased.lists.domain.ListVersion;
@@ -69,6 +71,29 @@ class ListRefreshServiceTest {
         assertThat(stored.sourceUrl()).isEqualTo(FakeFetcher.URL);
         assertThat(stored.downloadedAt()).isEqualTo(NOW);
         assertThat(store.entries.get(stored)).hasSize(3);
+    }
+
+    @Test
+    void replayLookup_givesTheExactVersion_andRebuildsAnIndexElasticsearchLost() { // AC-US-25.2
+        fetcher.next = sample;
+        service.refresh(ListSource.OFAC_SDN);
+        var lists = new CurrentListVersions(store, index);
+
+        assertThat(lists.versions(List.of(id(1)))).containsExactly(new PublishedListVersion(id(1), "index-OFAC_SDN#1"));
+        assertThat(index.built).as("index exists, nothing rebuilt").containsExactly(id(1));
+
+        index.built.clear();
+        assertThat(lists.versions(List.of(id(1)))).hasSize(1);
+        assertThat(index.built).as("rebuilt from the stored entries").containsExactly(id(1));
+    }
+
+    @Test
+    void replayLookup_refusesAVersionThatWasNeverStored() {
+        var lists = new CurrentListVersions(store, index);
+
+        assertThatThrownBy(() -> lists.versions(List.of(id(7))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("OFAC_SDN#7");
     }
 
     @Test
@@ -256,6 +281,11 @@ class ListRefreshServiceTest {
         }
 
         @Override
+        public boolean exists(ListVersion version) {
+            return built.contains(version.versionId());
+        }
+
+        @Override
         public String searchIndex(ListVersion version) {
             return "index-" + version.versionId();
         }
@@ -282,6 +312,18 @@ class ListRefreshServiceTest {
         public void save(ListVersion version, byte[] rawFile, List<ListEntry> list) {
             entries.put(version, list);
             files.put(version, rawFile);
+        }
+
+        @Override
+        public Optional<ListVersion> find(ListVersionId id) {
+            return entries.keySet().stream()
+                    .filter(v -> v.versionId().equals(id))
+                    .findFirst();
+        }
+
+        @Override
+        public List<ListEntry> entries(ListVersion version) {
+            return entries.get(version);
         }
 
         @Override

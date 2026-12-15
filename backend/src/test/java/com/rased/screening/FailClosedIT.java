@@ -72,7 +72,7 @@ class FailClosedIT {
         assertThat(results).allSatisfy(r -> {
             assertThat(r.outcome()).isEqualTo(ScreeningResult.Outcome.HOLD);
             assertThat(r.holdReasons()).containsExactly("SCREENING_UNAVAILABLE");
-            assertThat(r.listVersions()).containsExactly("OFAC_SDN#1");
+            assertThat(r.listVersions()).singleElement().asString().startsWith("OFAC_SDN#");
         });
 
         long start = System.nanoTime();

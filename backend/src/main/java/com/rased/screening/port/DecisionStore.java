@@ -20,6 +20,8 @@ public interface DecisionStore {
 
     Optional<ScreeningResult> findByPayment(UUID paymentId);
 
+    Optional<ScreeningResult> findByDecision(UUID decisionId);
+
     /** The evidence of the payment's decision, in stored order (best first). */
     List<EvidenceDetails> evidenceForPayment(UUID paymentId);
 

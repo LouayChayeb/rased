@@ -10,6 +10,7 @@ import com.rased.lists.api.ListVersionPublished;
 import com.rased.lists.api.ListVersionPublished.AddedEntry;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ListUpdateHit;
+import com.rased.screening.api.ReplayReport;
 import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
@@ -107,6 +108,16 @@ class ListUpdateRescreenTest {
 
         @Override
         public ScreeningResult screen(ScreeningRequest request) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Optional<ScreeningResult> decision(UUID decisionId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public ReplayReport replay(UUID decisionId, PartyToScreen debtor, PartyToScreen creditor) {
             throw new UnsupportedOperationException();
         }
 

@@ -114,6 +114,24 @@ class JdbcListVersionStoreIT {
                 .isEmpty();
     }
 
+    @Test
+    void oldVersion_isFoundById_withItsEntriesAsStored() { // replay, AC-US-25.2
+        ListVersion v = version(ListSource.UN_CONSOLIDATED, 4000 + System.nanoTime() % 100000, "1");
+        ListEntry bare = new ListEntry(
+                "QDe.9", EntityType.ENTITY, "Test Company", List.of(), Optional.empty(), Optional.empty(), List.of());
+        store.save(v, new byte[] {1}, List.of(entry("QDi.7"), bare));
+
+        assertThat(store.find(v.versionId())).contains(v);
+        assertThat(store.find(new ListVersionId("UN_CONSOLIDATED", 999_999_999)))
+                .isEmpty();
+        assertThat(store.entries(v))
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("aliases")
+                .as("ordered by the list's own reference")
+                .containsExactly(bare, entry("QDi.7"));
+        assertThat(store.entries(v).getLast().aliases())
+                .containsExactlyInAnyOrderElementsOf(entry("QDi.7").aliases());
+    }
+
     private long count(String sql, UUID id) {
         return jdbc.sql(sql).param(id).query(Long.class).single();
     }

@@ -21,6 +21,19 @@ public record ListVersionId(String source, long sequence) {
         }
     }
 
+    /** Reads {@code OFAC_SDN#3} back, as written by {@link #toString()}. */
+    public static ListVersionId parse(String text) {
+        int hash = text.lastIndexOf('#');
+        if (hash <= 0 || hash == text.length() - 1) {
+            throw new IllegalArgumentException("not a list version: " + text);
+        }
+        try {
+            return new ListVersionId(text.substring(0, hash), Long.parseLong(text.substring(hash + 1)));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("not a list version: " + text, e);
+        }
+    }
+
     @Override
     public String toString() {
         return source + "#" + sequence;
