@@ -30,7 +30,8 @@ export const NAV: readonly NavItem[] = [
     label: $localize`:@@nav.dashboard:Dashboard`,
     icon: 'grid',
     group: 'workspace',
-    roles: ['analyst', 'supervisor', 'admin'],
+    roles: REVIEW,
+    ready: true,
   },
   {
     path: '/payments',
@@ -38,6 +39,7 @@ export const NAV: readonly NavItem[] = [
     icon: 'arrows',
     group: 'workspace',
     roles: REVIEW,
+    ready: true,
   },
   {
     path: '/alerts',
@@ -69,6 +71,7 @@ export const NAV: readonly NavItem[] = [
     icon: 'network',
     group: 'workspace',
     roles: REVIEW,
+    ready: true,
   },
   {
     path: '/lists',
@@ -105,6 +108,7 @@ export const NAV: readonly NavItem[] = [
     icon: 'link',
     group: 'governance',
     roles: ADMIN,
+    ready: true,
   },
   {
     path: '/system',

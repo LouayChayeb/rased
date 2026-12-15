@@ -79,19 +79,45 @@ describe('ListVersions', () => {
     expect(view.querySelector('button')).toBeNull();
   });
 
-  it('checks the audit chain and reports a break', async () => {
+  it('opens the entries of a version and searches them', async () => {
     const { view, fixture } = await render(versions);
-    view.querySelector<HTMLButtonElement>('button.verify')?.click();
-    http.expectOne({ method: 'POST', url: '/api/v1/audit/verify' }).flush({
-      valid: false,
-      checked: 17,
-      firstBrokenSeq: 18,
-      problem: 'CONTENT_CHANGED',
-      lastHash: null,
-    });
+    view.querySelector<HTMLButtonElement>('button.browse')?.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    http
+      .expectOne((r) => r.url === '/api/v1/lists/versions/UN_CONSOLIDATED%23119/entries')
+      .flush({
+        items: [
+          {
+            sourceRef: 'QDi.001',
+            entityType: 'INDIVIDUAL',
+            primaryName: 'Ali Ben Salah',
+            aliases: ['A. Salah'],
+            birthYear: 1971,
+            nationalities: ['TN'],
+          },
+        ],
+        page: 0,
+        size: 50,
+        total: 1,
+      });
+    await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(view.querySelector('[role="alert"]')?.textContent).toContain('Broken at entry 18');
+    const row = view.querySelector('.entry');
+    expect(row?.textContent).toContain('Ali Ben Salah');
+    expect(row?.textContent).toContain('A. Salah');
+    expect(row?.textContent).toContain('1971');
+
+    const input = view.querySelector<HTMLInputElement>('.entries input')!;
+    input.value = 'salah';
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.tick();
+    const req = http.expectOne((r) => r.url.endsWith('/entries'));
+    expect(req.request.params.get('q')).toBe('salah');
+    expect(req.request.params.get('page')).toBe('0');
+    req.flush({ items: [], page: 0, size: 50, total: 0 });
   });
 
   it('starts a list download and looks for the new version', async () => {

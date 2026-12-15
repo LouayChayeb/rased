@@ -11,6 +11,8 @@ export interface GraphNode {
   readonly label: string;
   readonly sublabel?: string;
   readonly risk?: RiskLevel | null;
+  /** When it happened (ISO), for payments: orders the explorer's payment strip. */
+  readonly at?: string;
   /** Shown in the side panel, in this order. */
   readonly facts: readonly { label: string; value: string; mono?: boolean; dir?: 'auto' }[];
 }

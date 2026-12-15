@@ -39,6 +39,7 @@ import { Icon, IconName } from './icon';
     }
     .actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--s2);
     }

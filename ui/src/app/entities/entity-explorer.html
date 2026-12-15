@@ -1,0 +1,151 @@
+<div class="page explorer">
+  <app-page-header i18n-heading="@@entities.title" heading="Entity Explorer" [subtitle]="''">
+    @if (started() && counts().entities) {
+      <span class="dim small num" i18n="@@entities.counts"
+        >{{ counts().entities }} entities · {{ counts().links }} links</span
+      >
+    }
+  </app-page-header>
+
+  <form class="panel toolbar start" (submit)="$event.preventDefault(); start()">
+    <div
+      class="segmented"
+      role="group"
+      i18n-aria-label="@@entities.startFrom"
+      aria-label="Start from"
+    >
+      @for (k of kinds; track k.key) {
+        <button
+          type="button"
+          [attr.aria-pressed]="formKind() === k.key"
+          (click)="formKind.set(k.key)"
+        >
+          {{ k.label }}
+        </button>
+      }
+    </div>
+    <div class="search grow">
+      <app-icon name="search" />
+      <input
+        type="search"
+        [placeholder]="placeholder()"
+        [attr.aria-label]="placeholder()"
+        [value]="formKey()"
+        (input)="formKey.set($any($event.target).value)"
+      />
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="!formKey().trim() || loading()">
+      <app-icon name="network" /><ng-container i18n="@@entities.explore">Explore</ng-container>
+    </button>
+  </form>
+
+  @if (error(); as e) {
+    <p role="alert" class="notice error"><app-icon name="x" />{{ e }}</p>
+  }
+  @if (truncated()) {
+    <p role="status" class="notice warn">
+      <app-icon name="info" /><ng-container i18n="@@entities.truncated"
+        >Only the 25 newest payments of an entity are drawn.</ng-container
+      >
+    </p>
+  }
+
+  @if (!started()) {
+    <div class="panel">
+      <app-state
+        kind="empty"
+        icon="network"
+        i18n-text="@@entities.start"
+        text="Pick a party, an account or a payment to start."
+      />
+    </div>
+  } @else if (loading() && data().nodes.length === 0) {
+    <div class="panel">
+      <app-state kind="loading" i18n-text="@@entities.loading" text="Loading the graph…" />
+    </div>
+  } @else if (data().nodes.length === 0) {
+    <div class="panel">
+      <app-state
+        kind="empty"
+        icon="network"
+        i18n-text="@@entities.none"
+        text="Nothing found for this search."
+      />
+    </div>
+  } @else {
+    <div class="workspace">
+      <div class="panel canvas">
+        <app-entity-graph
+          class="graph"
+          [data]="data()"
+          initialLayout="flow"
+          (selected)="selection.set($event)"
+          (expand)="expand($event)"
+        />
+      </div>
+
+      <aside class="panel side" i18n-aria-label="@@graph.selected" aria-label="Selected in graph">
+        @if (selectedNode(); as n) {
+          <div class="panel-head">
+            <h2>{{ entityLabel(n.type) }}</h2>
+            <span class="spacer"></span>
+            @if (n.risk) {
+              <span
+                class="badge"
+                [attr.data-tone]="
+                  n.risk === 'low' ? 'neutral' : n.risk === 'medium' ? 'warning' : 'critical'
+                "
+                >{{ n.risk }}</span
+              >
+            }
+          </div>
+          <div class="panel-body side-body">
+            <p class="node-label">
+              <bdi>{{ n.label }}</bdi>
+            </p>
+            <dl class="kv">
+              @for (f of n.facts; track f.label) {
+                <dt>{{ f.label }}</dt>
+                <dd [class.mono]="f.mono">
+                  <bdi [attr.dir]="f.dir ?? null">{{ f.value }}</bdi>
+                </dd>
+              }
+            </dl>
+            @if (canExpand()) {
+              <button type="button" class="btn expand" (click)="expand(n)" [disabled]="loading()">
+                <app-icon name="plus" /><ng-container i18n="@@entities.expand">Expand</ng-container>
+                <span class="dim small" i18n="@@entities.dbl">or double-click</span>
+              </button>
+            }
+          </div>
+        } @else {
+          <app-state
+            kind="empty"
+            icon="info"
+            i18n-text="@@entities.select"
+            text="Select a node to see it here."
+          />
+        }
+      </aside>
+
+      <section class="panel strip">
+        <div class="panel-head">
+          <h2 i18n="@@entities.payments">Payments on the canvas</h2>
+          <span class="dim small num">{{ payments().length }}</span>
+        </div>
+        <ol class="payments">
+          @for (p of payments(); track p.id) {
+            <li>
+              <button type="button" (click)="show(p)" [class.held]="!!p.risk">
+                <span class="dot" [attr.data-held]="!!p.risk"></span>
+                <span class="num when">{{ p.at ? (p.at | date: 'dd MMM HH:mm') : '' }}</span>
+                <span class="ref">{{ p.label }}</span>
+                <span class="num amt">{{ p.sublabel }}</span>
+              </button>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  }
+</div>

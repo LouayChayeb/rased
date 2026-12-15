@@ -1,0 +1,179 @@
+<div class="page">
+  <app-page-header i18n-heading="@@dash.title" heading="Dashboard" [subtitle]="''">
+    <div class="segmented" role="group" i18n-aria-label="@@dash.window" aria-label="Time window">
+      @for (w of windows; track w.hours) {
+        <button
+          type="button"
+          [attr.aria-pressed]="hours() === w.hours"
+          (click)="hours.set(w.hours)"
+        >
+          {{ w.label }}
+        </button>
+      }
+    </div>
+    <button type="button" class="btn" (click)="data.reload()" [disabled]="data.isLoading()">
+      <app-icon name="refresh" /><ng-container i18n="@@common.refresh">Refresh</ng-container>
+    </button>
+  </app-page-header>
+
+  @if (data.error()) {
+    <app-state
+      kind="error"
+      i18n-text="@@dash.error"
+      text="The figures could not be loaded. Try again in a moment."
+    />
+  } @else if (!d()) {
+    <app-state kind="loading" i18n-text="@@dash.loading" text="Loading figures…" />
+  } @else {
+    @let x = d()!;
+    <div class="kpis">
+      <a class="kpi" routerLink="/payments">
+        <span class="kpi-label"
+          ><app-icon name="arrows" /><ng-container i18n="@@dash.screened"
+            >Screened</ng-container
+          ></span
+        >
+        <span class="kpi-value num">{{ x.screened.total | number }}</span>
+        <span class="kpi-sub num">
+          <ng-container i18n="@@dash.passedCount"
+            >{{ x.screened.passed | number }} passed</ng-container
+          >
+        </span>
+      </a>
+      <a class="kpi" data-tone="warning" routerLink="/payments">
+        <span class="kpi-label"
+          ><app-icon name="pause" /><ng-container i18n="@@payments.held">Held</ng-container></span
+        >
+        <span class="kpi-value num">{{ x.screened.held | number }}</span>
+        <span class="kpi-sub num">
+          @if (holdRate() !== null) {
+            <ng-container i18n="@@dash.holdRate"
+              >{{ holdRate() | percent: '1.0-1' }} of screened</ng-container
+            >
+          }
+        </span>
+      </a>
+      <a class="kpi" data-tone="warning" routerLink="/alerts">
+        <span class="kpi-label"
+          ><app-icon name="inbox" /><ng-container i18n="@@status.open"
+            >Awaiting review</ng-container
+          ></span
+        >
+        <span class="kpi-value num">{{ awaitingReview() | number }}</span>
+        <span class="kpi-sub" i18n="@@dash.now">now</span>
+      </a>
+      <a class="kpi" data-tone="warning" routerLink="/cases">
+        <span class="kpi-label"
+          ><app-icon name="users" /><ng-container i18n="@@status.pending"
+            >Awaiting supervisor</ng-container
+          ></span
+        >
+        <span class="kpi-value num">{{ x.approvalsWaiting | number }}</span>
+        <span class="kpi-sub" i18n="@@dash.now">now</span>
+      </a>
+    </div>
+
+    <div class="grid">
+      <section class="panel wide">
+        <div class="panel-head">
+          <h2 i18n="@@dash.flow">Screened payments</h2>
+          <span class="spacer"></span>
+          <span class="dim small num"
+            >{{ x.from | date: 'd MMM, HH:mm' }} – {{ x.to | date: 'd MMM, HH:mm' }}</span
+          >
+        </div>
+        <div class="panel-body">
+          <app-columns
+            [columns]="flow()"
+            [series]="flowSeries"
+            i18n-caption="@@dash.flow"
+            caption="Screened payments"
+          />
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2 i18n="@@dash.reasons">Why payments were held</h2></div>
+        <div class="panel-body">
+          @if (reasons().length === 0) {
+            <app-state
+              kind="empty"
+              icon="check"
+              i18n-text="@@dash.noHolds"
+              text="No payment held in this window."
+            />
+          } @else {
+            <ul class="bars">
+              @for (r of reasons(); track r.key) {
+                <li>
+                  <span class="bar-label"><app-icon [name]="r.look.icon" />{{ r.look.label }}</span>
+                  <span class="bar-track"
+                    ><span class="bar-fill" [style.width.%]="r.pct"></span
+                  ></span>
+                  <span class="bar-value num">{{ r.n | number }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2 i18n="@@dash.risk">Risk scores</h2></div>
+        <div class="panel-body">
+          <app-columns
+            [columns]="risk()"
+            [series]="riskSeries"
+            [refAt]="riskRef"
+            [refLabel]="riskRefLabel"
+            i18n-caption="@@dash.risk"
+            caption="Risk scores"
+          />
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 i18n="@@dash.cases">Cases</h2>
+          <span class="spacer"></span>
+          <a class="btn btn-ghost btn-sm" routerLink="/cases"
+            ><ng-container i18n="@@nav.cases">Case Management</ng-container
+            ><app-icon name="chevronRight"
+          /></a>
+        </div>
+        <div class="panel-body">
+          <ul class="statuses">
+            @for (c of cases(); track c.status) {
+              <li [class.zero]="c.n === 0">
+                <app-status [status]="c.status" />
+                <span class="num">{{ c.n | number }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-head"><h2 i18n="@@dash.lists">Lists screening payments now</h2></div>
+        <div class="panel-body">
+          @if (x.listVersions.length === 0) {
+            <app-state
+              kind="empty"
+              icon="database"
+              i18n-text="@@dash.noLists"
+              text="No list is in use yet."
+            />
+          } @else {
+            <ul class="versions">
+              @for (v of x.listVersions; track v) {
+                <li>
+                  <app-icon name="database" /><code>{{ v }}</code>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+  }
+</div>

@@ -7,15 +7,7 @@
         <target state="translated">Listes de sanctions</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">4,5</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="lists.subtitle" datatype="html">
-        <source>Every version Rased has downloaded; each screening decision records the versions it used</source>
-        <target state="translated">Chaque version téléchargée par Rased ; chaque décision enregistre les versions utilisées</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">6,8</context>
+          <context context-type="linenumber">2,3</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.downloading" datatype="html">
@@ -23,7 +15,7 @@
         <target state="translated">Téléchargement…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">17,18</context>
+          <context context-type="linenumber">12,13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.download" datatype="html">
@@ -31,7 +23,7 @@
         <target state="translated">Télécharger maintenant</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">19,21</context>
+          <context context-type="linenumber">14,16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.forbidden" datatype="html">
@@ -39,7 +31,7 @@
         <target state="translated">Seuls les administrateurs peuvent voir cette page.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">35,38</context>
+          <context context-type="linenumber">30,33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.loading" datatype="html">
@@ -47,7 +39,7 @@
         <target state="translated">Chargement des versions de listes…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">39,40</context>
+          <context context-type="linenumber">34,35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.error" datatype="html">
@@ -55,7 +47,7 @@
         <target state="translated">Impossible de charger les versions de listes. Réessayez dans un instant.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">45,47</context>
+          <context context-type="linenumber">40,42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.empty" datatype="html">
@@ -63,7 +55,7 @@
         <target state="translated">Aucune liste n&apos;a encore été téléchargée.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">52,55</context>
+          <context context-type="linenumber">47,50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.inUse" datatype="html">
@@ -71,11 +63,11 @@
         <target state="translated">en service</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">67,68</context>
+          <context context-type="linenumber">62,63</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">133,134</context>
+          <context context-type="linenumber">131,132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.noneInUse" datatype="html">
@@ -83,7 +75,7 @@
         <target state="translated">aucune en service</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">71,73</context>
+          <context context-type="linenumber">66,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.current" datatype="html">
@@ -91,7 +83,7 @@
         <target state="translated">Version actuelle</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">76,77</context>
+          <context context-type="linenumber">71,72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.updated" datatype="html">
@@ -99,11 +91,11 @@
         <target state="translated">Téléchargée</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">78,79</context>
+          <context context-type="linenumber">73,74</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">121,122</context>
+          <context context-type="linenumber">116,117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.entries" datatype="html">
@@ -111,11 +103,11 @@
         <target state="translated">Entrées</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">83,84</context>
+          <context context-type="linenumber">78,79</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">122,123</context>
+          <context context-type="linenumber">117,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.source" datatype="html">
@@ -123,7 +115,7 @@
         <target state="translated">Source</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">85,86</context>
+          <context context-type="linenumber">80,81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.listsTitle" datatype="html">
@@ -131,7 +123,7 @@
         <target state="translated">Versions des listes de sanctions</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">102,103</context>
+          <context context-type="linenumber">97,98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.filterSource" datatype="html">
@@ -139,7 +131,7 @@
         <target state="translated">Liste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">109,110</context>
+          <context context-type="linenumber">104,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.allLists" datatype="html">
@@ -147,7 +139,7 @@
         <target state="translated">Toutes les listes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">110,111</context>
+          <context context-type="linenumber">105,106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.version" datatype="html">
@@ -155,7 +147,7 @@
         <target state="translated">Version</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">120,121</context>
+          <context context-type="linenumber">115,116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.changes" datatype="html">
@@ -163,7 +155,7 @@
         <target state="translated">Modifications</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">123,124</context>
+          <context context-type="linenumber">118,119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="lists.checksum" datatype="html">
@@ -171,63 +163,123 @@
         <target state="translated">Empreinte (SHA-256)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">124,126</context>
+          <context context-type="linenumber">119,120</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.auditTitle" datatype="html">
-        <source>Audit log</source>
-        <target state="translated">Journal d&apos;audit</target>
+      <trans-unit id="lists.entriesCol" datatype="html">
+        <source>Entries</source>
+        <target state="translated">Entrées</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">155,156</context>
+          <context context-type="linenumber">121,123</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.nightly" datatype="html">
-        <source>Also checked every night</source>
-        <target state="translated">Chaque nuit</target>
+      <trans-unit id="lists.browse" datatype="html">
+        <source>Browse</source>
+        <target state="translated">Parcourir</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">156,157</context>
+          <context context-type="linenumber">151,152</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.verify" datatype="html">
-        <source>Check the audit chain now</source>
-        <target state="translated">Contrôler la chaîne d&apos;audit maintenant</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">160,162</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.checking" datatype="html">
-        <source>Checking…</source>
-        <target state="translated">Contrôle en cours…</target>
+      <trans-unit id="lists.entriesTitle" datatype="html">
+        <source>Entries of <x id="INTERPOLATION" equiv-text="{{ vid }}"/></source>
+        <target state="translated">Entrées de <x id="INTERPOLATION" equiv-text="{{ vid }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
           <context context-type="linenumber">166,167</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.chainOk" datatype="html">
-        <source> Intact: <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entries checked, none changed. </source>
-        <target state="translated">Intacte : <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entrées contrôlées, aucune modifiée.</target>
+      <trans-unit id="lists.entriesSearch" datatype="html">
+        <source>Name or alias</source>
+        <target state="translated">Nom ou alias</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">170,172</context>
+          <context context-type="linenumber">173,174</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">175,176</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.chainBroken" datatype="html">
-        <source> Broken at entry <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), after <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> good entries. </source>
-        <target state="translated">Rompue à l&apos;entrée <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), après <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> entrées correctes.</target>
+      <trans-unit id="lists.entriesClose" datatype="html">
+        <source>Close entries</source>
+        <target state="translated">Fermer les entrées</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">174,176</context>
+          <context context-type="linenumber">185,187</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.notChecked" datatype="html">
-        <source>Not checked in this session yet.</source>
-        <target state="translated">Pas encore contrôlée dans cette session.</target>
+      <trans-unit id="lists.entriesLoading" datatype="html">
+        <source>Loading entries…</source>
+        <target state="translated">Chargement des entrées…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
-          <context context-type="linenumber">181,184</context>
+          <context context-type="linenumber">191,192</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lists.entriesError" datatype="html">
+        <source>The entries could not be loaded.</source>
+        <target state="translated">Impossible de charger les entrées.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">197,199</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lists.entriesNone" datatype="html">
+        <source>No entry matches.</source>
+        <target state="translated">Aucune entrée ne correspond.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">201,203</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lists.entryName" datatype="html">
+        <source>Name</source>
+        <target state="translated">Nom</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">207,208</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lists.entryType" datatype="html">
+        <source>Type</source>
+        <target state="translated">Type</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">208,209</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lists.entryAliases" datatype="html">
+        <source>Also known as</source>
+        <target state="translated">Alias</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">209,210</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lists.entryBorn" datatype="html">
+        <source>Born</source>
+        <target state="translated">Naissance</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">210,211</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lists.entryNat" datatype="html">
+        <source>Nationality</source>
+        <target state="translated">Nationalité</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">211,212</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lists.entryRef" datatype="html">
+        <source>Reference</source>
+        <target state="translated">Référence</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/admin/list-versions.html</context>
+          <context context-type="linenumber">212,213</context>
         </context-group>
       </trans-unit>
       <trans-unit id="alerts.title" datatype="html">
@@ -252,6 +304,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-management.html</context>
           <context context-type="linenumber">9,10</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">15,16</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">8,9</context>
         </context-group>
       </trans-unit>
       <trans-unit id="alerts.summary" datatype="html">
@@ -338,6 +398,10 @@
           <context context-type="linenumber">66</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">68,69</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/labels.ts</context>
           <context context-type="linenumber">58</context>
         </context-group>
@@ -349,6 +413,10 @@
           <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
           <context context-type="linenumber">84,86</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="filter.to" datatype="html">
         <source>To</source>
@@ -357,6 +425,10 @@
           <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
           <context context-type="linenumber">91,92</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="filter.clear" datatype="html">
         <source> Clear filters </source>
@@ -364,6 +436,10 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/alerts/alert-queue.html</context>
           <context context-type="linenumber">99,100</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">61,62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="alerts.loading" datatype="html">
@@ -854,6 +930,210 @@
           <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="audit.title" datatype="html">
+        <source>Audit Trail</source>
+        <target state="translated">Piste d&apos;audit</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.checking" datatype="html">
+        <source>Checking…</source>
+        <target state="translated">Contrôle en cours…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">6,7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.verifyAll" datatype="html">
+        <source>Check the whole chain</source>
+        <target state="translated">Vérifier toute la chaîne</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">8,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.chainOk" datatype="html">
+        <source> Intact: <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entries checked, none changed. </source>
+        <target state="translated">Intacte : <x id="INTERPOLATION" equiv-text="{{ r.checked }}"/> entrées contrôlées, aucune modifiée.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">16,18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.chainBroken" datatype="html">
+        <source> Broken at entry <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), after <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> good entries. </source>
+        <target state="translated">Rompue à l&apos;entrée <x id="INTERPOLATION" equiv-text="{{ r.firstBrokenSeq }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ r.problem }}"/>), après <x id="INTERPOLATION_2" equiv-text="{{ r.checked }}"/> entrées correctes.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">20,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.event" datatype="html">
+        <source>Event</source>
+        <target state="translated">Événement</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">35,36</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">81,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.anyEvent" datatype="html">
+        <source>Any event</source>
+        <target state="translated">Tout événement</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">36,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.actorPlaceholder" datatype="html">
+        <source>Actor (exact)</source>
+        <target state="translated">Acteur (exact)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">46,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.actor" datatype="html">
+        <source>Actor</source>
+        <target state="translated">Acteur</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">82,83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.legendOk" datatype="html">
+        <source>hash and link verified</source>
+        <target state="translated">empreinte et lien vérifiés</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">57,58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.legendBad" datatype="html">
+        <source>changed or unlinked</source>
+        <target state="translated">modifiée ou non reliée</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">62,63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.loading" datatype="html">
+        <source>Loading the audit log…</source>
+        <target state="translated">Chargement du journal d&apos;audit…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">71,72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.empty" datatype="html">
+        <source>No entry matches.</source>
+        <target state="translated">Aucune entrée ne correspond.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">73,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.seq" datatype="html">
+        <source>#</source>
+        <target state="translated">#</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.at" datatype="html">
+        <source>Time</source>
+        <target state="translated">Heure</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">80,81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.versions" datatype="html">
+        <source>Versions</source>
+        <target state="translated">Versions</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">83,84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.hash" datatype="html">
+        <source>Hash</source>
+        <target state="translated">Empreinte</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">84,85</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">137,138</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.integrity" datatype="html">
+        <source>Integrity</source>
+        <target state="translated">Intégrité</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">85,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.verified" datatype="html">
+        <source>Verified</source>
+        <target state="translated">Vérifiée</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">118,119</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.changed" datatype="html">
+        <source>Content changed</source>
+        <target state="translated">Contenu modifié</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">125,126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.unlinked" datatype="html">
+        <source>Chain broken</source>
+        <target state="translated">Chaîne rompue</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">127,128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.prevHash" datatype="html">
+        <source>Previous hash</source>
+        <target state="translated">Empreinte précédente</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">139,140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.older" datatype="html">
+        <source>Load older</source>
+        <target state="translated">Charger plus ancien</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.html</context>
+          <context context-type="linenumber">155,156</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="audit.subtitle" datatype="html">
+        <source><x id="total" equiv-text="t"/> entries, newest first</source>
+        <target state="translated"><x id="total" equiv-text="t"/> entrées, les plus récentes d&apos;abord</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/audit/audit-trail.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="actions.waits" datatype="html">
         <source>This waits for a supervisor.</source>
         <target state="translated">Cette décision attendra un superviseur.</target>
@@ -970,8 +1250,12 @@
           <context context-type="linenumber">153,154</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.reference" datatype="html">
@@ -987,7 +1271,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.received" datatype="html">
@@ -1002,8 +1286,12 @@
           <context context-type="linenumber">154,155</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.message" datatype="html">
@@ -1039,7 +1327,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.ts</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.creditor" datatype="html">
@@ -1059,7 +1351,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.ts</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.hit" datatype="html">
@@ -1094,8 +1390,12 @@
           <context context-type="linenumber">107,108</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.country" datatype="html">
@@ -1106,8 +1406,12 @@
           <context context-type="linenumber">109,110</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.birthYear" datatype="html">
@@ -1119,7 +1423,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.nationality" datatype="html">
@@ -1131,7 +1435,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.canvas" datatype="html">
@@ -1154,8 +1458,12 @@
           <context context-type="linenumber">177,178</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.outcome" datatype="html">
@@ -1257,6 +1565,10 @@
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
           <context context-type="linenumber">270,272</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">87,88</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="common.close" datatype="html">
         <source>Close</source>
@@ -1264,6 +1576,10 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/cases/case-detail.html</context>
           <context context-type="linenumber">277,278</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">168,169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="case.evidence" datatype="html">
@@ -1706,6 +2022,10 @@
           <context context-type="linenumber">61</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">59,60</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/labels.ts</context>
           <context context-type="linenumber">52</context>
         </context-group>
@@ -1732,6 +2052,454 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/labels.ts</context>
           <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.title" datatype="html">
+        <source>Dashboard</source>
+        <target state="translated">Tableau de bord</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">2,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.window" datatype="html">
+        <source>Time window</source>
+        <target state="translated">Période</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">3,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.error" datatype="html">
+        <source>The figures could not be loaded. Try again in a moment.</source>
+        <target state="translated">Impossible de charger les chiffres. Réessayez dans un instant.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">23,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.loading" datatype="html">
+        <source>Loading figures…</source>
+        <target state="translated">Chargement des chiffres…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">26,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.screened" datatype="html">
+        <source>Screened</source>
+        <target state="translated">Filtrés</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">33,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.passedCount" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ x.screened.passed | number }}"/> passed</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ x.screened.passed | number }}"/> acceptés</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">39,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.held" datatype="html">
+        <source>Held</source>
+        <target state="translated">Bloqués</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">45,46</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.holdRate" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ holdRate() | percent: &apos;1.0-1&apos; }}"/> of screened</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ holdRate() | percent: &apos;1.0-1&apos; }}"/> des paiements filtrés</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">51,52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.now" datatype="html">
+        <source>now</source>
+        <target state="translated">maintenant</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">72,74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.flow" datatype="html">
+        <source>Screened payments</source>
+        <target state="translated">Paiements filtrés</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">79,80</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">90,92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.reasons" datatype="html">
+        <source>Why payments were held</source>
+        <target state="translated">Pourquoi des paiements ont été bloqués</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">96,97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.noHolds" datatype="html">
+        <source>No payment held in this window.</source>
+        <target state="translated">Aucun paiement bloqué sur cette période.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">103,105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.risk" datatype="html">
+        <source>Risk scores</source>
+        <target state="translated">Scores de risque</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">122,123</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">130,132</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.cases" datatype="html">
+        <source>Cases</source>
+        <target state="translated">Dossiers</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">137,138</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.cases" datatype="html">
+        <source>Case Management</source>
+        <target state="translated">Gestion des dossiers</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">140,141</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shell/nav.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.lists" datatype="html">
+        <source>Lists screening payments now</source>
+        <target state="translated">Listes utilisées pour le filtrage</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">157,158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.noLists" datatype="html">
+        <source>No list is in use yet.</source>
+        <target state="translated">Aucune liste utilisée pour l&apos;instant.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
+          <context context-type="linenumber">164,166</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.window.day" datatype="html">
+        <source>24 hours</source>
+        <target state="translated">24 heures</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.window.week" datatype="html">
+        <source>7 days</source>
+        <target state="translated">7 jours</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.window.month" datatype="html">
+        <source>30 days</source>
+        <target state="translated">30 jours</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.passed" datatype="html">
+        <source>Passed</source>
+        <target state="translated">Acceptés</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.decisions" datatype="html">
+        <source>Decisions</source>
+        <target state="translated">Décisions</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dash.fourEyes" datatype="html">
+        <source>0.85 · second person</source>
+        <target state="translated">0,85 · seconde personne</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/dashboard/dashboard.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.title" datatype="html">
+        <source>Entity Explorer</source>
+        <target state="translated">Explorateur d&apos;entités</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">2,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.counts" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ counts().entities }}"/> entities · <x id="INTERPOLATION_1" equiv-text="{{ counts().links }}"/> links</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ counts().entities }}"/> entités · <x id="INTERPOLATION_1" equiv-text="{{ counts().links }}"/> liens</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">5,7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.startFrom" datatype="html">
+        <source>Start from</source>
+        <target state="translated">Partir de</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">15,17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.explore" datatype="html">
+        <source>Explore</source>
+        <target state="translated">Explorer</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">38,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.truncated" datatype="html">
+        <source>Only the 25 newest payments of an entity are drawn.</source>
+        <target state="translated">Seuls les 25 paiements les plus récents d&apos;une entité sont dessinés.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">48,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.start" datatype="html">
+        <source>Pick a party, an account or a payment to start.</source>
+        <target state="translated">Choisissez une partie, un compte ou un paiement pour commencer.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">59,62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.loading" datatype="html">
+        <source>Loading the graph…</source>
+        <target state="translated">Chargement du graphe…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">64,66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.none" datatype="html">
+        <source>Nothing found for this search.</source>
+        <target state="translated">Rien trouvé pour cette recherche.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">72,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.expand" datatype="html">
+        <source>Expand</source>
+        <target state="translated">Développer</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">116,117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.dbl" datatype="html">
+        <source>or double-click</source>
+        <target state="translated">ou double-clic</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">117,118</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.select" datatype="html">
+        <source>Select a node to see it here.</source>
+        <target state="translated">Sélectionnez un nœud pour le voir ici.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">126,129</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.payments" datatype="html">
+        <source>Payments on the canvas</source>
+        <target state="translated">Paiements sur le graphe</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.html</context>
+          <context context-type="linenumber">133,134</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.kind.party" datatype="html">
+        <source>Party</source>
+        <target state="translated">Partie</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.ph.party" datatype="html">
+        <source>Name as written</source>
+        <target state="translated">Nom tel qu&apos;écrit</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.kind.account" datatype="html">
+        <source>Account</source>
+        <target state="translated">Compte</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.ph.account" datatype="html">
+        <source>Masked, e.g. TN59 •••• 1234</source>
+        <target state="translated">Masqué, ex. TN59 •••• 1234</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.kind.payment" datatype="html">
+        <source>Payment</source>
+        <target state="translated">Paiement</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="entities.ph.payment" datatype="html">
+        <source>Payment id</source>
+        <target state="translated">Identifiant du paiement</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/entity-explorer.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.outcome" datatype="html">
+        <source>Outcome</source>
+        <target state="translated">Résultat</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">26,28</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">87,88</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">180,182</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.risk" datatype="html">
+        <source>Risk</source>
+        <target state="translated">Risque</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">88,89</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">186,187</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="graph.fact.list" datatype="html">
+        <source>List version</source>
+        <target state="translated">Version de liste</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="graph.fact.entry" datatype="html">
+        <source>Entry</source>
+        <target state="translated">Entrée</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="graph.fact.score" datatype="html">
+        <source>Match score</source>
+        <target state="translated">Score de correspondance</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="graph.fact.name" datatype="html">
+        <source>Name</source>
+        <target state="translated">Nom</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/entities/explorer-model.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.toolbar" datatype="html">
@@ -1847,7 +2615,7 @@
         <target state="translated">Flux d&apos;argent</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/entity-graph.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.layout.force" datatype="html">
@@ -1855,7 +2623,7 @@
         <target state="translated">Force</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/entity-graph.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.layout.circle" datatype="html">
@@ -1863,7 +2631,7 @@
         <target state="translated">Concentrique</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/entity-graph.ts</context>
-          <context context-type="linenumber">104</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.layout.tree" datatype="html">
@@ -1871,7 +2639,7 @@
         <target state="translated">Hiérarchie</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/entity-graph.ts</context>
-          <context context-type="linenumber">105</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.type.party" datatype="html">
@@ -1879,7 +2647,7 @@
         <target state="translated">Client / partie</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.type.account" datatype="html">
@@ -1887,7 +2655,7 @@
         <target state="translated">Compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.type.payment" datatype="html">
@@ -1895,7 +2663,7 @@
         <target state="translated">Paiement</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.type.listed" datatype="html">
@@ -1903,7 +2671,7 @@
         <target state="translated">Entité sous sanctions</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.type.country" datatype="html">
@@ -1911,15 +2679,7 @@
         <target state="translated">Pays</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">43</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="graph.fact.name" datatype="html">
-        <source>Name</source>
-        <target state="translated">Nom</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.fact.latin" datatype="html">
@@ -1927,31 +2687,7 @@
         <target state="translated">Lettres latines</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">48</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="graph.fact.list" datatype="html">
-        <source>List version</source>
-        <target state="translated">Version de liste</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">57</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="graph.fact.entry" datatype="html">
-        <source>Entry</source>
-        <target state="translated">Entrée</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">58</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="graph.fact.score" datatype="html">
-        <source>Match score</source>
-        <target state="translated">Score de correspondance</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="graph.fact.role" datatype="html">
@@ -1959,7 +2695,171 @@
         <target state="translated">Rôle</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/graph/graph-model.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.title" datatype="html">
+        <source>Payment Monitoring</source>
+        <target state="translated">Surveillance des paiements</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">4,5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.searchPlaceholder" datatype="html">
+        <source>Reference, party name or payment id</source>
+        <target state="translated">Référence, nom d&apos;une partie ou identifiant</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">19,20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.searchLabel" datatype="html">
+        <source>Search payments</source>
+        <target state="translated">Rechercher des paiements</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">21,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.loading" datatype="html">
+        <source>Loading payments…</source>
+        <target state="translated">Chargement des paiements…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">69,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.error" datatype="html">
+        <source>The payments could not be loaded. Try again in a moment.</source>
+        <target state="translated">Impossible de charger les paiements. Réessayez dans un instant.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">74,76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.received" datatype="html">
+        <source>Received</source>
+        <target state="translated">Reçu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">83,84</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">190,191</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.reference" datatype="html">
+        <source>Reference</source>
+        <target state="translated">Référence</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">84,85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.parties" datatype="html">
+        <source>Payer → Payee</source>
+        <target state="translated">Payeur → Bénéficiaire</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">85,86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.amount" datatype="html">
+        <source>Amount</source>
+        <target state="translated">Montant</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">86,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.reasons" datatype="html">
+        <source>Reasons</source>
+        <target state="translated">Motifs</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">89,91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.removed" datatype="html">
+        <source>Payment removed (retention)</source>
+        <target state="translated">Paiement supprimé (conservation)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">114,115</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.details" datatype="html">
+        <source>Payment details</source>
+        <target state="translated">Détails du paiement</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">156,158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.channel" datatype="html">
+        <source>Channel</source>
+        <target state="translated">Canal</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">188,189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.decided" datatype="html">
+        <source>Decided</source>
+        <target state="translated">Décidé</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">192,193</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.exploreParty" datatype="html">
+        <source>Explore this party</source>
+        <target state="translated">Explorer cette partie</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">221,222</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.explore" datatype="html">
+        <source>Open in Entity Explorer</source>
+        <target state="translated">Ouvrir dans l&apos;explorateur d&apos;entités</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.html</context>
+          <context context-type="linenumber">232,233</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.all" datatype="html">
+        <source>All</source>
+        <target state="translated">Tous</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.empty" datatype="html">
+        <source>No payment has been screened yet.</source>
+        <target state="translated">Aucun paiement filtré pour l&apos;instant.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.noMatch" datatype="html">
+        <source>No payment matches these filters.</source>
+        <target state="translated">Aucun paiement ne correspond à ces filtres.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="payments.subtitle" datatype="html">
+        <source><x id="total" equiv-text="this.total()"/> screened payments, newest first</source>
+        <target state="translated"><x id="total" equiv-text="this.total()"/> paiements filtrés, les plus récents d&apos;abord</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/payments/payments.ts</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.title" datatype="html">
@@ -2247,7 +3147,7 @@
         <target state="translated">Page précédente</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui.ts</context>
-          <context context-type="linenumber">90,92</context>
+          <context context-type="linenumber">91,93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="pager.next" datatype="html">
@@ -2255,7 +3155,7 @@
         <target state="translated">Page suivante</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui.ts</context>
-          <context context-type="linenumber">100,102</context>
+          <context context-type="linenumber">101,103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="split.resize" datatype="html">
@@ -2263,7 +3163,7 @@
         <target state="translated">Redimensionner le panneau</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui.ts</context>
-          <context context-type="linenumber">140,141</context>
+          <context context-type="linenumber">141,142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="confirm.cancel" datatype="html">
@@ -2271,7 +3171,7 @@
         <target state="translated">Annuler</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui.ts</context>
-          <context context-type="linenumber">242,244</context>
+          <context context-type="linenumber">243,245</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.group.workspace" datatype="html">
@@ -2311,7 +3211,7 @@
         <target state="translated">Surveillance des paiements</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.alerts" datatype="html">
@@ -2319,15 +3219,7 @@
         <target state="translated">Alertes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">44</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="nav.cases" datatype="html">
-        <source>Case Management</source>
-        <target state="translated">Gestion des dossiers</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.approvals" datatype="html">
@@ -2335,7 +3227,7 @@
         <target state="translated">Approbations</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.entities" datatype="html">
@@ -2343,7 +3235,7 @@
         <target state="translated">Explorateur d&apos;entités</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.lists" datatype="html">
@@ -2351,7 +3243,7 @@
         <target state="translated">Listes de sanctions</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.behaviour" datatype="html">
@@ -2359,7 +3251,7 @@
         <target state="translated">Surveillance comportementale</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.analytics" datatype="html">
@@ -2367,7 +3259,7 @@
         <target state="translated">Analyses</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.assistant" datatype="html">
@@ -2375,7 +3267,7 @@
         <target state="translated">Assistant IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.audit" datatype="html">
@@ -2383,7 +3275,7 @@
         <target state="translated">Piste d&apos;audit</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">104</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.system" datatype="html">
@@ -2391,7 +3283,7 @@
         <target state="translated">Surveillance du système</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">111</context>
+          <context context-type="linenumber">115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.settings" datatype="html">
@@ -2399,7 +3291,7 @@
         <target state="translated">Paramètres</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">118</context>
+          <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="search.placeholder" datatype="html">
