@@ -3,6 +3,7 @@ package com.rased.lists.port;
 import com.rased.lists.domain.ListEntry;
 import com.rased.lists.domain.ListSource;
 import com.rased.lists.domain.ListVersion;
+import com.rased.shared.ListVersionId;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,12 @@ public interface ListVersionStore {
 
     /** Stores version, raw file and entries in one transaction: either everything is saved or nothing is. */
     void save(ListVersion version, byte[] rawFile, List<ListEntry> entries);
+
+    /** One version by its id, current or not (for replay, US-25). */
+    Optional<ListVersion> find(ListVersionId id);
+
+    /** The parsed entries of this version, as stored when it was downloaded. */
+    List<ListEntry> entries(ListVersion version);
 
     /** The file as downloaded for this version. */
     byte[] rawFile(ListVersion version);

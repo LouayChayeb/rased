@@ -1,6 +1,7 @@
 package com.rased.lists.adapter.out;
 
 import com.rased.lists.domain.Checksum;
+import com.rased.lists.domain.EntityType;
 import com.rased.lists.domain.ListEntry;
 import com.rased.lists.domain.ListSource;
 import com.rased.lists.domain.ListVersion;
@@ -15,6 +16,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -55,6 +57,42 @@ class JdbcListVersionStore implements ListVersionStore {
                 .param(source.name())
                 .query(JdbcListVersionStore::toVersion)
                 .optional();
+    }
+
+    @Override
+    public Optional<ListVersion> find(ListVersionId id) {
+        return jdbc.sql("select " + VERSION_COLUMNS + " from list_version v where v.source = ? and v.sequence = ?")
+                .params(id.source(), id.sequence())
+                .query(JdbcListVersionStore::toVersion)
+                .optional();
+    }
+
+    @Override
+    public List<ListEntry> entries(ListVersion version) {
+        var aliases = new HashMap<UUID, List<String>>();
+        jdbc.sql("select a.list_entry_id, a.alias from list_alias a join list_entry e on e.id = a.list_entry_id"
+                        + " where e.list_version_id = ? order by a.list_entry_id, a.alias")
+                .param(version.id())
+                .query(rs -> {
+                    aliases.computeIfAbsent(rs.getObject("list_entry_id", UUID.class), k -> new ArrayList<>())
+                            .add(rs.getString("alias"));
+                });
+        return jdbc.sql("select id, source_ref, entity_type, primary_name, date_of_birth, birth_year, nationalities"
+                        + " from list_entry where list_version_id = ? order by source_ref")
+                .param(version.id())
+                .query((rs, row) -> {
+                    Date dob = rs.getDate("date_of_birth");
+                    Object year = rs.getObject("birth_year");
+                    return new ListEntry(
+                            rs.getString("source_ref"),
+                            EntityType.valueOf(rs.getString("entity_type")),
+                            rs.getString("primary_name"),
+                            aliases.getOrDefault(rs.getObject("id", UUID.class), List.of()),
+                            Optional.ofNullable(dob).map(Date::toLocalDate),
+                            Optional.ofNullable(year).map(y -> ((Number) y).intValue()),
+                            List.of((String[]) rs.getArray("nationalities").getArray()));
+                })
+                .list();
     }
 
     @Override

@@ -56,6 +56,8 @@ class SecurityConfiguration {
                         .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/v1/audit/verify")
                         .hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/decisions/*/replay")
+                        .hasRole(ADMIN)
                         // The error page Spring forwards to; the original call was already checked.
                         .requestMatchers("/error")
                         .permitAll()

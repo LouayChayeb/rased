@@ -116,10 +116,10 @@ class ElasticsearchCandidateSearch implements CandidateSearch {
 
     /** Reads {@code OFAC_SDN#3} back into a {@link ListVersionId}. */
     static ListVersionId parseVersion(String text) {
-        int hash = text.lastIndexOf('#');
-        if (hash <= 0) {
-            throw new IllegalStateException("bad list_version in index: " + text);
+        try {
+            return ListVersionId.parse(text);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("bad list_version in index: " + text, e);
         }
-        return new ListVersionId(text.substring(0, hash), Long.parseLong(text.substring(hash + 1)));
     }
 }

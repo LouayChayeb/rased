@@ -123,9 +123,11 @@ There is deliberately **no** assistant endpoint that changes a case (FR-AST-04).
 | `GET /api/v1/lists/versions` | admin | Versions with source, date, checksum, counts, added/removed |
 | `POST /api/v1/lists/refresh` | admin | Trigger download now (returns `202` + job id) |
 | `POST /api/v1/audit/verify` | admin | Run chain verifier: `{ "valid": false, "firstBrokenSeq": 18234 }` |
-| `POST /api/v1/decisions/{decisionId}/replay` | admin | Replay: `{ "identical": true, "original": {...}, "replayed": {...}, "versions": {...} }` |
+| `POST /api/v1/decisions/{decisionId}/replay` | admin | Replay (US-25, built): `{ "status": "IDENTICAL", "identical": true, "decisionId", "paymentId", "decidedAt", "inputs": { "debtor", "creditor", "amount", "currency", "channel", "receivedAt" }, "versions": { "lists": ["OFAC_SDN#3", ...], "rules", "model", "monitoring" }, "ruleHits": [...], "original": { "outcome", "holdReasons", "riskScore", "evidence": [...] }, "replayed": {...}, "differences": [], "note" }`. `status` is `IDENTICAL`, `DIFFERENT` or `NOT_REPLAYABLE` (then `replayed` is `null` and `note` says why). Unknown id: `404`. Stores nothing |
 
-CLI equivalent: `java -jar rased.jar replay --decision <id>` (Spring Boot command-line runner, recommendation).
+CLI equivalent: `java -jar rased.jar replay --decision <id>` prints the same in plain text and exits with 0 (identical), 1 (different), 2 (not replayable) or 3 (unknown decision or bad arguments). It uses the server's database and Elasticsearch settings, on a random port, without the background jobs.
+
+What a replay repeats: the name check, against exactly the list versions the decision recorded (an index Elasticsearch no longer has is rebuilt from PostgreSQL first) and with the scoring rules it recorded. Behaviour rule and anomaly hits are taken from the stored decision, because they depend on the customer's counters at that moment.
 
 ## Error format example
 

@@ -15,6 +15,18 @@ public interface ScreeningApi {
      */
     ScreeningResult screen(ScreeningRequest request);
 
+    /** A stored decision by its own id. */
+    Optional<ScreeningResult> decision(UUID decisionId);
+
+    /**
+     * Runs a stored decision again (US-25, FR-AUD-03): the same parties, the list versions and
+     * scoring rules it recorded, and the behaviour rule hits it stored. Stores nothing.
+     *
+     * @throws IllegalArgumentException if there is no such decision
+     */
+    ReplayReport replay(
+            UUID decisionId, ScreeningRequest.PartyToScreen debtor, ScreeningRequest.PartyToScreen creditor);
+
     /** The stored decision for a payment, if it was screened. */
     Optional<ScreeningResult> decisionFor(UUID paymentId);
 
