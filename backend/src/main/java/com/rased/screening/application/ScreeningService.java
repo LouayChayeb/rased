@@ -9,6 +9,7 @@ import com.rased.monitoring.api.MonitoringResult;
 import com.rased.monitoring.api.PaymentActivity;
 import com.rased.screening.api.DecisionMade;
 import com.rased.screening.api.DecisionQuery;
+import com.rased.screening.api.DecisionStats;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ListUpdateHit;
 import com.rased.screening.api.ReplayReport;
@@ -250,6 +251,14 @@ public class ScreeningService implements ScreeningApi {
     @Override
     public DecisionQuery.Page decisions(DecisionQuery query) {
         return store.find(query);
+    }
+
+    @Override
+    public DecisionStats stats(Instant from, Instant to) {
+        if (!from.isBefore(to)) {
+            throw new IllegalArgumentException("from must be before to");
+        }
+        return store.stats(from, to);
     }
 
     @Override

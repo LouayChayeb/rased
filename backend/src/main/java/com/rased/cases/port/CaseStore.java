@@ -5,6 +5,7 @@ import com.rased.cases.domain.CaseAction;
 import com.rased.cases.domain.CaseStatus;
 import com.rased.cases.domain.ReviewCase;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +23,9 @@ public interface CaseStore {
     Page queue(Set<CaseStatus> statuses, int page, int size);
 
     Optional<ReviewCase> find(UUID caseId);
+
+    /** How many cases are in each status now; statuses with none are left out. */
+    Map<CaseStatus, Long> countByStatus();
 
     /**
      * Saves the case's new status if nobody changed it since it was read ({@code c.version()});

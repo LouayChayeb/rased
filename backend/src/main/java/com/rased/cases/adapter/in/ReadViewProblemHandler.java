@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** Bad filters answer 400 with a problem document, like the rest of the API. */
-@RestControllerAdvice(assignableTypes = {PaymentListController.class, EntityGraphController.class})
-class PaymentListProblemHandler {
+@RestControllerAdvice(
+        assignableTypes = {PaymentListController.class, DashboardController.class, EntityGraphController.class})
+class ReadViewProblemHandler {
 
     @ExceptionHandler({
         IllegalArgumentException.class,
@@ -25,7 +26,7 @@ class PaymentListProblemHandler {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST,
                 "Check the request: outcome is PASS or HOLD, from and to are ISO-8601 times,"
-                        + " page >= 0, size 1 to 200; kind is PARTY, ACCOUNT or PAYMENT with a key.");
+                        + " page >= 0, size 1 to 200, hours 1 to 720; kind is PARTY, ACCOUNT or PAYMENT with a key.");
         p.setType(URI.create("https://rased.example/problems/validation"));
         p.setTitle("Invalid request");
         String correlationId = MDC.get(CorrelationIdFilter.MDC_KEY);

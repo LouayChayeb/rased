@@ -1,6 +1,7 @@
 package com.rased.screening.api;
 
 import com.rased.lists.api.ListVersionPublished;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +33,9 @@ public interface ScreeningApi {
      * monitoring). Reads only.
      */
     DecisionQuery.Page decisions(DecisionQuery query);
+
+    /** Counts of the decisions taken from {@code from} (included) to {@code to} (excluded). */
+    DecisionStats stats(Instant from, Instant to);
 
     /** The stored decision for a payment, if it was screened. */
     Optional<ScreeningResult> decisionFor(UUID paymentId);
