@@ -1,0 +1,107 @@
+<div
+  class="toolbar-float"
+  role="toolbar"
+  i18n-aria-label="@@graph.toolbar"
+  aria-label="Graph controls"
+>
+  <button
+    type="button"
+    class="btn btn-ghost btn-icon btn-sm"
+    (click)="zoom(1.25)"
+    i18n-aria-label="@@graph.zoomIn"
+    aria-label="Zoom in"
+    i18n-title="@@graph.zoomIn"
+    title="Zoom in"
+  >
+    <app-icon name="plus" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-ghost btn-icon btn-sm"
+    (click)="zoom(0.8)"
+    i18n-aria-label="@@graph.zoomOut"
+    aria-label="Zoom out"
+    i18n-title="@@graph.zoomOut"
+    title="Zoom out"
+  >
+    <app-icon name="minus" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-ghost btn-icon btn-sm"
+    (click)="fit()"
+    i18n-aria-label="@@graph.fit"
+    aria-label="Fit to screen"
+    i18n-title="@@graph.fit"
+    title="Fit to screen"
+  >
+    <app-icon name="maximize" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-ghost btn-icon btn-sm"
+    (click)="relayout()"
+    i18n-aria-label="@@graph.reset"
+    aria-label="Reset layout"
+    i18n-title="@@graph.reset"
+    title="Reset layout"
+  >
+    <app-icon name="refresh" />
+  </button>
+  <span class="divider"></span>
+  <select
+    class="layout"
+    [value]="layout()"
+    (change)="relayout($any($event.target).value)"
+    i18n-aria-label="@@graph.layout"
+    aria-label="Layout"
+  >
+    @for (l of layoutNames; track l) {
+      <option [value]="l" [selected]="l === layout()">{{ layoutLabels[l] }}</option>
+    }
+  </select>
+  <span class="divider"></span>
+  <div class="find">
+    <app-icon name="search" />
+    <input
+      type="search"
+      i18n-placeholder="@@graph.find"
+      placeholder="Find in graph"
+      i18n-aria-label="@@graph.find"
+      aria-label="Find in graph"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+  </div>
+</div>
+
+<div class="legend" role="group" i18n-aria-label="@@graph.filter" aria-label="Show entity types">
+  @for (t of types(); track t.type) {
+    <button
+      type="button"
+      class="type"
+      [class.off]="hidden().has(t.type)"
+      [attr.aria-pressed]="!hidden().has(t.type)"
+      (click)="toggleType(t.type)"
+      [style.--c]="t.color"
+    >
+      <app-icon [name]="t.icon" />{{ t.label }} <span class="num dim">{{ t.count }}</span>
+    </button>
+  }
+</div>
+
+<div
+  #canvas
+  class="canvas"
+  role="img"
+  i18n-aria-label="@@graph.canvas"
+  aria-label="Relationship graph. The same information is listed in the panels next to it."
+></div>
+
+@if (failed()) {
+  <p class="notice error overlay" role="alert" i18n="@@graph.failed">
+    The graph could not be drawn in this browser.
+  </p>
+} @else if (data().nodes.length === 0) {
+  <p class="notice info overlay" i18n="@@graph.empty">Nothing to draw: no entity is linked here.</p>
+}

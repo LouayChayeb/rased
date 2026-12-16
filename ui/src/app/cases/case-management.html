@@ -1,0 +1,244 @@
+<div class="page">
+  <app-page-header
+    i18n-heading="@@cases.title"
+    heading="Case Management"
+    i18n-subtitle="@@cases.subtitle"
+    subtitle="Every case by state; select one to see its evidence and decide"
+  >
+    <button type="button" class="btn" (click)="list.reload()" [disabled]="list.isLoading()">
+      <app-icon name="refresh" /><ng-container i18n="@@common.refresh">Refresh</ng-container>
+    </button>
+  </app-page-header>
+
+  <div class="panel body">
+    <div class="toolbar head">
+      <div class="tabs" role="tablist" i18n-aria-label="@@cases.tabs" aria-label="Case state">
+        @for (t of tabs; track t.key) {
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [attr.aria-selected]="tab().key === t.key"
+            (click)="setTab(t)"
+          >
+            {{ t.label }}
+            @if (tab().key === t.key && (list.hasValue() ? list.value() : undefined); as p) {
+              <span class="n num">{{ p.total }}</span>
+            }
+          </button>
+        }
+      </div>
+      <span class="grow"></span>
+      <div class="search">
+        <app-icon name="search" />
+        <input
+          type="search"
+          i18n-placeholder="@@cases.searchPlaceholder"
+          placeholder="Case or payment reference"
+          i18n-aria-label="@@cases.searchLabel"
+          aria-label="Search cases"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <app-split storageKey="cases" [initial]="480" [showSecond]="!!selectedId()">
+      <div first>
+        @if (list.isLoading() && !list.hasValue()) {
+          <app-state kind="loading" i18n-text="@@cases.loading" text="Loading cases…" />
+        } @else if (list.error()) {
+          <app-state
+            kind="error"
+            icon="cloudOff"
+            i18n-text="@@cases.error"
+            text="The cases could not be loaded. Try again in a moment."
+          />
+        } @else if (rows().length === 0) {
+          <app-state icon="folder" i18n-text="@@cases.empty" text="No case in this state." />
+        } @else {
+          <div class="table-wrap">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th scope="col" [attr.aria-sort]="sorter.ariaSort('id')">
+                    <button type="button" class="sort" (click)="sorter.toggle('id')">
+                      <ng-container i18n="@@cases.id">Case</ng-container
+                      ><app-icon [name]="sorter.icon('id')" />
+                    </button>
+                  </th>
+                  <th scope="col" i18n="@@alerts.reasons">Category</th>
+                  <th scope="col" [attr.aria-sort]="sorter.ariaSort('risk')">
+                    <button type="button" class="sort" (click)="sorter.toggle('risk')">
+                      <ng-container i18n="@@alerts.risk">Risk</ng-container
+                      ><app-icon [name]="sorter.icon('risk')" />
+                    </button>
+                  </th>
+                  <th scope="col" [attr.aria-sort]="sorter.ariaSort('status')">
+                    <button type="button" class="sort" (click)="sorter.toggle('status')">
+                      <ng-container i18n="@@alerts.status">Status</ng-container
+                      ><app-icon [name]="sorter.icon('status')" />
+                    </button>
+                  </th>
+                  <th scope="col" [attr.aria-sort]="sorter.ariaSort('opened')">
+                    <button type="button" class="sort" (click)="sorter.toggle('opened')">
+                      <ng-container i18n="@@alerts.opened">Created</ng-container
+                      ><app-icon [name]="sorter.icon('opened')" />
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of rows(); track c.caseId) {
+                  <tr
+                    class="clickable"
+                    [class.selected]="c.caseId === selectedId()"
+                    [attr.aria-selected]="c.caseId === selectedId()"
+                    (click)="select(c)"
+                  >
+                    <td class="ref">#{{ c.caseId.slice(0, 8) }}</td>
+                    <td>
+                      <span class="badges">
+                        @for (r of c.holdReasons; track r) {
+                          <app-reason [reason]="r" />
+                        }
+                      </span>
+                    </td>
+                    <td><app-risk [score]="c.riskScore" /></td>
+                    <td><app-status [status]="c.status" /></td>
+                    <td class="num sub" [title]="c.openedAt | date: 'medium'">
+                      {{ c.openedAt | ago }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-paginator
+            [(page)]="pageIndex"
+            [size]="pageSize"
+            [total]="(list.hasValue() ? list.value() : undefined)?.total ?? 0"
+          />
+        }
+      </div>
+
+      <aside second class="side" i18n-aria-label="@@cases.details" aria-label="Case details">
+        @if (detail.isLoading() && !(detail.hasValue() ? detail.value() : undefined)) {
+          <app-state kind="loading" i18n-text="@@case.loading" text="Loading the case…" />
+        } @else if (detail.error()) {
+          <app-state
+            kind="error"
+            icon="cloudOff"
+            i18n-text="@@case.error"
+            text="This case could not be loaded. It may not exist, or the server is unavailable."
+          />
+        } @else if (detail.hasValue() ? detail.value() : undefined; as c) {
+          <header class="side-head">
+            <div>
+              <p class="section-label" i18n="@@cases.id">Case</p>
+              <h2 class="mono">#{{ c.caseId.slice(0, 8) }}</h2>
+            </div>
+            <a class="btn btn-primary btn-sm" [routerLink]="['/cases', c.caseId]"
+              ><app-icon name="eye" /><ng-container i18n="@@cases.investigate"
+                >Investigate</ng-container
+              ></a
+            >
+          </header>
+          <div class="row">
+            <app-status [status]="c.status" />
+            <app-risk [score]="c.riskScore" />
+          </div>
+          <div class="badges">
+            @for (r of c.holdReasons; track r) {
+              <app-reason [reason]="r" />
+            }
+          </div>
+
+          @if (c.payment; as p) {
+            <section>
+              <h3 class="section-label" i18n="@@cases.parties">Parties</h3>
+              <dl class="kv">
+                <dt i18n="@@case.debtor">Payer</dt>
+                <dd>
+                  <bdi dir="auto">{{ p.debtor.name }}</bdi>
+                  <span class="dim"
+                    >· {{ p.debtor.country }} ·
+                    <span class="mono">{{ p.debtor.accountMasked }}</span></span
+                  >
+                </dd>
+                <dt i18n="@@case.creditor">Payee</dt>
+                <dd>
+                  <bdi dir="auto">{{ p.creditor.name }}</bdi>
+                  <span class="dim"
+                    >· {{ p.creditor.country }} ·
+                    <span class="mono">{{ p.creditor.accountMasked }}</span></span
+                  >
+                </dd>
+                <dt i18n="@@case.amount2">Amount</dt>
+                <dd class="num">
+                  {{ p.amount | number: '1.2-2' }} {{ p.currency }}
+                  <span class="dim">· {{ p.channel }}</span>
+                </dd>
+              </dl>
+            </section>
+          }
+
+          @if (hits(c).length > 0) {
+            <section>
+              <h3 class="section-label" i18n="@@cases.matched">Matched sanctions entries</h3>
+              <ul class="matches">
+                @for (e of hits(c); track $index) {
+                  <li>
+                    <span class="match-name">{{ e.matchedName }}</span>
+                    <span class="dim mono">{{ e.listVersion }} · {{ e.entryRef }}</span>
+                    <app-risk [score]="e.finalScore" [compact]="true" />
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (c.ruleHits.length > 0) {
+            <section>
+              <h3 class="section-label" i18n="@@case.rulesTitle">Behaviour rules</h3>
+              <ul class="rules">
+                @for (r of c.ruleHits; track $index) {
+                  <li>
+                    <strong>{{ rule(r.rule).hint ?? r.rule }}</strong><span class="dim" lang="en">{{
+                      r.detail
+                    }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (c.decision; as d) {
+            <section>
+              <h3 class="section-label" i18n="@@case.versions">Decided with</h3>
+              <p class="dim mono small">
+                {{ d.listVersions.join(' · ') }} · {{ d.ruleVersion }} · {{ d.monitoringVersion }} ·
+                {{ d.modelVersion }}
+              </p>
+            </section>
+          }
+
+          <section>
+            <h3 class="section-label" i18n="@@case.history">History</h3>
+            <app-timeline [items]="history()" />
+          </section>
+
+          <section>
+            <h3 class="section-label" i18n="@@cases.decision">Decision</h3>
+            <app-case-actions
+              [caseId]="c.caseId"
+              [status]="c.status"
+              [riskScore]="c.riskScore"
+              (done)="acted()"
+            />
+          </section>
+        }
+      </aside>
+    </app-split>
+  </div>
+</div>

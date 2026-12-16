@@ -10,4 +10,7 @@ import java.util.Map;
 public interface AnomalyScorer {
 
     AnomalyScore score(Map<String, Double> features);
+
+    /** One throw-away call at startup, so the first payment doesn't meet a cold connection. Never throws. */
+    default void warmUp() {}
 }
