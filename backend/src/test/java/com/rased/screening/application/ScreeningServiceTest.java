@@ -363,6 +363,10 @@ class ScreeningServiceTest {
     }
 
     private static final class FakeStore implements DecisionStore {
+        @Override
+        public com.rased.screening.api.DecisionQuery.Page find(com.rased.screening.api.DecisionQuery query) {
+            throw new UnsupportedOperationException();
+        }
 
         @Override
         public List<EvidenceDetails> evidenceForPayment(UUID paymentId) {

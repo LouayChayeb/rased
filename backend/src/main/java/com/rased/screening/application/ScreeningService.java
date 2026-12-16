@@ -8,6 +8,7 @@ import com.rased.monitoring.api.MonitoringApi;
 import com.rased.monitoring.api.MonitoringResult;
 import com.rased.monitoring.api.PaymentActivity;
 import com.rased.screening.api.DecisionMade;
+import com.rased.screening.api.DecisionQuery;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.ListUpdateHit;
 import com.rased.screening.api.ReplayReport;
@@ -244,6 +245,11 @@ public class ScreeningService implements ScreeningApi {
     @Override
     public Optional<ScreeningResult> decisionFor(UUID paymentId) {
         return store.findByPayment(paymentId);
+    }
+
+    @Override
+    public DecisionQuery.Page decisions(DecisionQuery query) {
+        return store.find(query);
     }
 
     @Override

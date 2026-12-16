@@ -1,6 +1,7 @@
 package com.rased.intake.api;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,6 +11,18 @@ public interface PaymentLookup {
 
     /** The payment as it was received, with accounts masked; empty if unknown. */
     Optional<PaymentDetails> find(UUID paymentId);
+
+    /**
+     * Several payments at once, for lists: accounts masked only, never the full number (FR-CAS-07
+     * keeps that to the case screen). Unknown ids are left out.
+     */
+    List<PaymentDetails> findMasked(Collection<UUID> paymentIds);
+
+    /**
+     * Payments whose reference or a party's name contains the text (any case), newest first, at
+     * most {@code limit}.
+     */
+    List<UUID> idsMatching(String text, int limit);
 
     /** Every distinct counterparty in payments received since then, most recent first (US-03). */
     List<KnownParty> partiesSeenSince(Instant since);

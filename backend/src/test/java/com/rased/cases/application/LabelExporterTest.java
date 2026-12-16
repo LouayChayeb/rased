@@ -151,6 +151,17 @@ class LabelExporterTest { // AC-US-12.4, TC-14
 
     private final class FakePayments implements PaymentLookup {
         @Override
+        public java.util.List<com.rased.intake.api.PaymentDetails> findMasked(
+                java.util.Collection<java.util.UUID> ids) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.List<java.util.UUID> idsMatching(String text, int limit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public Optional<PaymentDetails> find(UUID paymentId) {
             return Optional.ofNullable(payments.get(paymentId));
         }
@@ -162,6 +173,11 @@ class LabelExporterTest { // AC-US-12.4, TC-14
     }
 
     private final class FakeScreening implements ScreeningApi {
+        @Override
+        public com.rased.screening.api.DecisionQuery.Page decisions(com.rased.screening.api.DecisionQuery query) {
+            throw new UnsupportedOperationException();
+        }
+
         @Override
         public List<EvidenceDetails> evidenceFor(UUID paymentId) {
             return evidence.getOrDefault(paymentId, List.of());

@@ -1,5 +1,6 @@
 package com.rased.screening.adapter.out;
 
+import com.rased.screening.api.DecisionQuery;
 import com.rased.screening.api.EvidenceDetails;
 import com.rased.screening.api.RuleHitDetails;
 import com.rased.screening.api.ScreeningResult;
@@ -146,6 +147,44 @@ public class JdbcDecisionStore implements DecisionStore {
                 .param(decisionId)
                 .query(JdbcDecisionStore::toResult)
                 .optional();
+    }
+
+    @Override
+    public DecisionQuery.Page find(DecisionQuery query) {
+        var where = new StringBuilder(" where true");
+        var params = new ArrayList<Object>();
+        query.outcome().ifPresent(o -> {
+            where.append(" and outcome = ?");
+            params.add(o.name());
+        });
+        query.from().ifPresent(t -> {
+            where.append(" and decided_at >= ?");
+            params.add(Timestamp.from(t));
+        });
+        query.to().ifPresent(t -> {
+            where.append(" and decided_at < ?");
+            params.add(Timestamp.from(t));
+        });
+        query.paymentIds().ifPresent(ids -> {
+            where.append(" and payment_id = any(?::uuid[])");
+            params.add(textArray(ids.stream().map(UUID::toString).toList()));
+        });
+        long total = jdbc.sql("select count(*) from screening_decision" + where)
+                .params(params)
+                .query(Long.class)
+                .single();
+        var pageParams = new ArrayList<>(params);
+        pageParams.add(query.size());
+        pageParams.add((long) query.page() * query.size());
+        List<ScreeningResult> items = jdbc.sql(
+                        "select id, payment_id, outcome, hold_reasons, risk_score, list_versions,"
+                                + " rule_version, model_version, monitoring_version, decided_at from screening_decision"
+                                + where
+                                + " order by decided_at desc, id limit ? offset ?")
+                .params(pageParams)
+                .query(JdbcDecisionStore::toResult)
+                .list();
+        return new DecisionQuery.Page(items, total);
     }
 
     @Override
