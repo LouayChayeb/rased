@@ -1,0 +1,89 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.overall {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-color: color-mix(in srgb, var(--success) 40%, var(--border));
+}
+.overall[data-up='false'] {
+  border-color: color-mix(in srgb, var(--critical) 50%, var(--border));
+}
+.overall h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 60%, transparent);
+  animation: pulse 2s infinite;
+}
+.overall[data-up='false'] .pulse {
+  background: var(--critical);
+}
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-areas: 'icon name badge' 'icon ms ms';
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding: 14px 16px;
+}
+.tile[data-up='false'] {
+  border-color: color-mix(in srgb, var(--critical) 50%, var(--border));
+}
+.tile .icon {
+  grid-area: icon;
+  width: 18px;
+  height: 18px;
+  color: var(--teal);
+}
+.tile[data-up='false'] .icon {
+  color: var(--critical-fg);
+}
+.tile .name {
+  grid-area: name;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile .badge {
+  grid-area: badge;
+}
+.tile .ms {
+  grid-area: ms;
+  font-size: 11.5px;
+}
+.panel-head app-icon {
+  color: var(--text-2);
+}
+.small {
+  font-size: 11.5px;
+}

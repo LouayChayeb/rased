@@ -112,6 +112,16 @@ export interface ListEntryPage {
   readonly total: number;
 }
 
+export interface SystemHealth {
+  readonly status: string;
+  readonly checkedAt: string;
+  readonly components: readonly {
+    readonly name: string;
+    readonly status: string;
+    readonly millis: number;
+  }[];
+}
+
 /** A date input's day as an ISO instant at local midnight (end: the next midnight). */
 export function dayStart(day: string, next = false): string {
   const d = new Date(day + 'T00:00:00');
@@ -161,5 +171,9 @@ export class ConsoleApi {
       `/api/v1/lists/versions/${encodeURIComponent(versionId)}/entries`,
       { params },
     );
+  }
+
+  systemHealth(): Observable<SystemHealth> {
+    return this.http.get<SystemHealth>('/api/v1/system/health');
   }
 }

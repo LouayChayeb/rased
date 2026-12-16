@@ -33,6 +33,10 @@
           <context context-type="sourcefile">src/app/admin/list-versions.html</context>
           <context context-type="linenumber">30,33</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">17,20</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.loading" datatype="html">
         <source>Loading list versions…</source>
@@ -312,6 +316,10 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/payments/payments.html</context>
           <context context-type="linenumber">8,9</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">7,8</context>
         </context-group>
       </trans-unit>
       <trans-unit id="alerts.summary" datatype="html">
@@ -2209,6 +2217,10 @@
           <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
           <context context-type="linenumber">157,158</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">57,59</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="dash.noLists" datatype="html">
         <source>No list is in use yet.</source>
@@ -2216,6 +2228,10 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/dashboard/dashboard.html</context>
           <context context-type="linenumber">164,166</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">65,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dash.window.day" datatype="html">
@@ -3291,7 +3307,7 @@
         <target state="translated">Paramètres</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="search.placeholder" datatype="html">
@@ -3332,6 +3348,146 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/search.ts</context>
           <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.title" datatype="html">
+        <source>System Monitoring</source>
+        <target state="translated">Surveillance du système</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">2,3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.checked" datatype="html">
+        <source>Checked <x id="INTERPOLATION" equiv-text="{{ x.checkedAt | ago }}"/></source>
+        <target state="translated">Vérifié <x id="INTERPOLATION" equiv-text="{{ x.checkedAt | ago }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">4,6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.error" datatype="html">
+        <source>The server did not answer. It may be down or restarting.</source>
+        <target state="translated">Le serveur ne répond pas. Il est peut-être arrêté ou en redémarrage.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">25,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.loading" datatype="html">
+        <source>Running the checks…</source>
+        <target state="translated">Exécution des contrôles…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">28,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.allUp" datatype="html">
+        <source>All <x id="INTERPOLATION" equiv-text="{{ components().length }}"/> checks pass</source>
+        <target state="translated">Les <x id="INTERPOLATION" equiv-text="{{ components().length }}"/> contrôles passent</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">33,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.someDown" datatype="html">
+        <source> <x id="INTERPOLATION" equiv-text="{{ failing() }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ components().length }}"/> checks failing </source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ failing() }}"/> contrôles sur <x id="INTERPOLATION_1" equiv-text="{{ components().length }}"/> en échec</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">36,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.entries" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ v.entryCount }}"/> entries</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ v.entryCount }}"/> entrées</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.html</context>
+          <context context-type="linenumber">76,77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.db" datatype="html">
+        <source>Database</source>
+        <target state="translated">Base de données</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.redis" datatype="html">
+        <source>Counters (Redis)</source>
+        <target state="translated">Compteurs (Redis)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.kafka" datatype="html">
+        <source>Event stream (Kafka)</source>
+        <target state="translated">Flux d&apos;événements (Kafka)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.search" datatype="html">
+        <source>Name search</source>
+        <target state="translated">Recherche de noms</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.anomaly" datatype="html">
+        <source>Anomaly model</source>
+        <target state="translated">Modèle d&apos;anomalies</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.disk" datatype="html">
+        <source>Disk space</source>
+        <target state="translated">Espace disque</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.ping" datatype="html">
+        <source>Application</source>
+        <target state="translated">Application</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.live" datatype="html">
+        <source>Running</source>
+        <target state="translated">En marche</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.ready" datatype="html">
+        <source>Accepting payments</source>
+        <target state="translated">Accepte les paiements</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="system.c.ssl" datatype="html">
+        <source>Certificates</source>
+        <target state="translated">Certificats</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/system/system-monitoring.ts</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
     </body>
