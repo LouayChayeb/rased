@@ -15,6 +15,25 @@ class ChainVerifierTest {
 
     /** In-memory chain. */
     static class FakeStore implements AuditStore {
+        @Override
+        public List<Linked> recent(
+                java.util.Optional<Long> beforeSeq,
+                java.util.Optional<String> eventType,
+                java.util.Optional<String> actor,
+                int limit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public long count(java.util.Optional<String> eventType, java.util.Optional<String> actor) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<String> eventTypes() {
+            throw new UnsupportedOperationException();
+        }
+
         final List<AuditEntry> entries = new ArrayList<>();
         int pagesRead;
 
