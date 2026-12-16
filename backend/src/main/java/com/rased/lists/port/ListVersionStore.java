@@ -36,4 +36,21 @@ public interface ListVersionStore {
 
     /** All versions with their changes against the previous version of the same source, newest first. */
     List<ListVersionSummary> summaries();
+
+    /**
+     * One page of a version's entries, by primary name, optionally only those whose primary name
+     * or an alias contains the text (any case). Empty when the version does not exist.
+     */
+    Optional<EntryPage> searchEntries(ListVersionId id, Optional<String> text, int page, int size);
+
+    /** An entry as the lists screen shows it. */
+    record EntryRow(
+            String sourceRef,
+            String entityType,
+            String primaryName,
+            List<String> aliases,
+            Integer birthYear,
+            List<String> nationalities) {}
+
+    record EntryPage(List<EntryRow> items, int page, int size, long total) {}
 }

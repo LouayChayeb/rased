@@ -82,4 +82,42 @@ class ResilientCandidateSearchTest {
                         .value())
                 .isEqualTo(1.0);
     }
+
+    @Test
+    void warmUp_waitsForSlowColdSearches_withoutOpeningTheCircuit() {
+        var cold = search((n, v, l) -> {
+            calls.incrementAndGet();
+            try {
+                Thread.sleep(80); // slower than the 50 ms limit, like a cold index
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return List.of();
+        });
+
+        cold.warmUp(VERSIONS);
+
+        assertThat(calls.get()).isGreaterThanOrEqualTo(PROPS.breakerWindow());
+        assertThat(meters.get("resilience4j.circuitbreaker.state")
+                        .tag("name", CandidateSearches.BREAKER)
+                        .tag("state", CircuitBreaker.State.CLOSED.name().toLowerCase(java.util.Locale.ROOT))
+                        .gauge()
+                        .value())
+                .as("warm-up searches are not counted by the circuit breaker")
+                .isEqualTo(1.0);
+    }
+
+    @Test
+    void warmUp_stopsQuietly_whenElasticsearchIsDown_orThereIsNoListYet() {
+        var failing = search((n, v, l) -> {
+            calls.incrementAndGet();
+            throw new IllegalStateException("connection refused");
+        });
+
+        failing.warmUp(List.of());
+        assertThat(calls.get()).isZero();
+
+        failing.warmUp(VERSIONS);
+        assertThat(calls.get()).isEqualTo(1);
+    }
 }

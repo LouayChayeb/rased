@@ -7,7 +7,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -71,6 +73,60 @@ class JdbcAuditStore implements AuditStore {
                 .params(afterSeq, limit)
                 .query(JdbcAuditStore::toEntry)
                 .list();
+    }
+
+    @Override
+    public List<Linked> recent(
+            Optional<Long> beforeSeq, Optional<String> eventType, Optional<String> actor, int limit) {
+        var where = new StringBuilder(" where true");
+        var params = new ArrayList<Object>();
+        beforeSeq.ifPresent(s -> {
+            where.append(" and a.seq < ?");
+            params.add(s);
+        });
+        filters(where, params, eventType, actor, "a.");
+        params.add(limit);
+        return jdbc.sql("select a.*, p.hash as previous_hash from audit_entry a"
+                        + " left join audit_entry p on p.seq = a.seq - 1"
+                        + where
+                        + " order by a.seq desc limit ?")
+                .params(params)
+                .query((rs, row) -> new Linked(toEntry(rs, row), Optional.ofNullable(rs.getString("previous_hash"))))
+                .list();
+    }
+
+    @Override
+    public long count(Optional<String> eventType, Optional<String> actor) {
+        var where = new StringBuilder(" where true");
+        var params = new ArrayList<Object>();
+        filters(where, params, eventType, actor, "");
+        return jdbc.sql("select count(*) from audit_entry" + where)
+                .params(params)
+                .query(Long.class)
+                .single();
+    }
+
+    @Override
+    public List<String> eventTypes() {
+        return jdbc.sql("select distinct event_type from audit_entry order by 1")
+                .query(String.class)
+                .list();
+    }
+
+    private static void filters(
+            StringBuilder where,
+            List<Object> params,
+            Optional<String> eventType,
+            Optional<String> actor,
+            String alias) {
+        eventType.ifPresent(t -> {
+            where.append(" and ").append(alias).append("event_type = ?");
+            params.add(t);
+        });
+        actor.ifPresent(a -> {
+            where.append(" and ").append(alias).append("actor = ?");
+            params.add(a);
+        });
     }
 
     private static AuditEntry toEntry(ResultSet rs, int row) throws SQLException {

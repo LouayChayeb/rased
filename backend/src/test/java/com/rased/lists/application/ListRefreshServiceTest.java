@@ -321,6 +321,11 @@ class ListRefreshServiceTest {
     }
 
     private static final class InMemoryStore implements ListVersionStore {
+        @Override
+        public Optional<EntryPage> searchEntries(ListVersionId id, Optional<String> text, int page, int size) {
+            throw new UnsupportedOperationException();
+        }
+
         final Map<ListVersion, List<ListEntry>> entries = new java.util.HashMap<>();
         final Map<ListVersion, byte[]> files = new java.util.HashMap<>();
         final Map<ListSource, ListVersion> current = new EnumMap<>(ListSource.class);
