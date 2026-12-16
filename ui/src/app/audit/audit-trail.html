@@ -1,0 +1,162 @@
+<div class="page">
+  <app-page-header i18n-heading="@@audit.title" heading="Audit Trail" [subtitle]="subtitle()">
+    <button type="button" class="btn verify" (click)="verify()" [disabled]="checking()">
+      <app-icon name="shield" />
+      @if (checking()) {
+        <ng-container i18n="@@admin.checking">Checking…</ng-container>
+      } @else {
+        <ng-container i18n="@@audit.verifyAll">Check the whole chain</ng-container>
+      }
+    </button>
+  </app-page-header>
+
+  @if (check(); as r) {
+    @if (r.valid) {
+      <p role="status" class="notice ok" i18n="@@admin.chainOk">
+        Intact: {{ r.checked }} entries checked, none changed.
+      </p>
+    } @else {
+      <p role="alert" class="notice error" i18n="@@admin.chainBroken">
+        Broken at entry {{ r.firstBrokenSeq }} ({{ r.problem }}), after {{ r.checked }} good
+        entries.
+      </p>
+    }
+  } @else if (checkError(); as e) {
+    <p role="alert" class="notice error">{{ e }}</p>
+  }
+
+  <div class="panel body">
+    <div class="toolbar filters">
+      <select
+        [value]="type()"
+        (change)="setType($any($event.target).value)"
+        i18n-aria-label="@@audit.event"
+        aria-label="Event"
+      >
+        <option value="" i18n="@@audit.anyEvent">Any event</option>
+        @for (t of types.hasValue() ? types.value() : []; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+      <div class="search">
+        <app-icon name="user" />
+        <input
+          type="search"
+          i18n-placeholder="@@audit.actorPlaceholder"
+          placeholder="Actor (exact)"
+          i18n-aria-label="@@audit.actor"
+          aria-label="Actor"
+          [value]="actor()"
+          (change)="setActor($any($event.target).value)"
+        />
+      </div>
+      <span class="grow"></span>
+      <span class="legend dim">
+        <span
+          ><app-icon name="check" class="ok" /><ng-container i18n="@@audit.legendOk"
+            >hash and link verified</ng-container
+          ></span
+        >
+        <span
+          ><app-icon name="alert" class="bad" /><ng-container i18n="@@audit.legendBad"
+            >changed or unlinked</ng-container
+          ></span
+        >
+      </span>
+    </div>
+
+    @if (error(); as e) {
+      <app-state kind="error" [text]="e" />
+    } @else if (loading() && rows().length === 0) {
+      <app-state kind="loading" i18n-text="@@audit.loading" text="Loading the audit log…" />
+    } @else if (rows().length === 0) {
+      <app-state kind="empty" icon="link" i18n-text="@@audit.empty" text="No entry matches." />
+    } @else {
+      <div class="table-wrap" tabindex="0">
+        <table class="dt">
+          <thead>
+            <tr>
+              <th class="r" i18n="@@audit.seq">#</th>
+              <th i18n="@@audit.at">Time</th>
+              <th i18n="@@audit.event">Event</th>
+              <th i18n="@@audit.actor">Actor</th>
+              <th i18n="@@audit.versions">Versions</th>
+              <th i18n="@@audit.hash">Hash</th>
+              <th i18n="@@audit.integrity">Integrity</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of rows(); track e.seq) {
+              <tr
+                class="clickable entry"
+                [class.selected]="open() === e.seq"
+                (click)="toggle(e.seq)"
+              >
+                <td class="r num">
+                  <button
+                    type="button"
+                    class="seq"
+                    [attr.aria-expanded]="open() === e.seq"
+                    (click)="$event.stopPropagation(); toggle(e.seq)"
+                  >
+                    {{ e.seq }}
+                  </button>
+                </td>
+                <td class="num">{{ e.at | date: 'dd MMM, HH:mm:ss' }}</td>
+                <td>
+                  <code>{{ e.eventType }}</code>
+                </td>
+                <td>{{ e.actor }}</td>
+                <td class="dim small mono">
+                  {{ e.listVersion }} · {{ e.ruleVersion }} · {{ e.modelVersion }}
+                </td>
+                <td class="mono small" [title]="e.hash">{{ short(e.hash) }}</td>
+                <td>
+                  @if (e.hashMatches && e.linked) {
+                    <span class="badge" data-tone="success"
+                      ><app-icon name="check" /><ng-container i18n="@@audit.verified"
+                        >Verified</ng-container
+                      ></span
+                    >
+                  } @else {
+                    <span class="badge" data-tone="critical"
+                      ><app-icon name="alert" />
+                      @if (!e.hashMatches) {
+                        <ng-container i18n="@@audit.changed">Content changed</ng-container>
+                      } @else {
+                        <ng-container i18n="@@audit.unlinked">Chain broken</ng-container>
+                      }
+                    </span>
+                  }
+                </td>
+              </tr>
+              @if (open() === e.seq) {
+                <tr class="expanded">
+                  <td colspan="7">
+                    <dl class="kv">
+                      <dt i18n="@@audit.hash">Hash</dt>
+                      <dd class="mono small">{{ e.hash }}</dd>
+                      <dt i18n="@@audit.prevHash">Previous hash</dt>
+                      <dd class="mono small">{{ e.prevHash }}</dd>
+                    </dl>
+                    <pre class="payload">{{ e.payload | json }}</pre>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="more">
+        <span class="dim small num">{{ rows().length }} / {{ total() }}</span>
+        @if (nextBefore() !== null) {
+          <button type="button" class="btn btn-sm" (click)="load(false)" [disabled]="loading()">
+            <app-icon name="chevronDown" /><ng-container i18n="@@audit.older"
+              >Load older</ng-container
+            >
+          </button>
+        }
+      </div>
+    }
+  </div>
+</div>

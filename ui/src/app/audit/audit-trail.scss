@@ -1,0 +1,83 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.filters {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search app-icon {
+  position: absolute;
+  inset-inline-start: 9px;
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+.search input {
+  width: 200px;
+  padding-inline-start: 30px;
+}
+.legend {
+  display: inline-flex;
+  gap: 14px;
+  font-size: 11.5px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend app-icon {
+  width: 13px;
+  height: 13px;
+}
+.legend .ok {
+  color: var(--success-fg);
+}
+.legend .bad {
+  color: var(--critical-fg);
+}
+.small {
+  font-size: 11.5px;
+}
+.expanded td {
+  background: var(--workspace);
+}
+.payload {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-2);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+}
+button.seq {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+button.seq:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

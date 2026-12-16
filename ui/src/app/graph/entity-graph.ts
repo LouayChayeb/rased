@@ -77,6 +77,8 @@ function iconUri(type: EntityType): string {
 })
 export class EntityGraph {
   readonly data = input.required<GraphData>();
+  /** The first layout; "flow" suits one payment, "force" a wider neighbourhood. */
+  readonly initialLayout = input<LayoutName>('flow');
   readonly selected = output<GraphSelection>();
   /** Double-click on a node: the caller may load its neighbours. */
   readonly expand = output<GraphNode>();
@@ -86,6 +88,7 @@ export class EntityGraph {
   protected readonly ready = signal(false);
   protected readonly failed = signal(false);
   protected readonly layout = signal<LayoutName>('flow');
+  private layoutChosen = false;
   protected readonly hidden = signal<ReadonlySet<EntityType>>(new Set());
   protected readonly query = signal('');
   protected readonly types = computed(() => {
@@ -135,7 +138,10 @@ export class EntityGraph {
         }
       }
     });
-    inject(DestroyRef).onDestroy(() => this.cy?.destroy());
+    inject(DestroyRef).onDestroy(() => {
+      this.resizeWatch?.disconnect();
+      this.cy?.destroy();
+    });
   }
 
   protected zoom(by: number): void {
@@ -176,6 +182,8 @@ export class EntityGraph {
     });
   }
 
+  private resizeWatch?: ResizeObserver;
+
   private async init(): Promise<void> {
     try {
       const cytoscape = (await import('cytoscape')).default;
@@ -205,6 +213,19 @@ export class EntityGraph {
           this.expand.emit(node);
         }
       });
+      // the canvas can settle to its size after the first draw: follow it and keep the graph in view
+      if (typeof ResizeObserver !== 'undefined') {
+        let seen = { w: 0, h: 0 };
+        this.resizeWatch = new ResizeObserver(([e]) => {
+          const { width: w, height: h } = e.contentRect;
+          if (Math.abs(w - seen.w) < 2 && Math.abs(h - seen.h) < 2) return;
+          const first = seen.w === 0;
+          seen = { w, h };
+          this.cy?.resize();
+          if (!first) this.cy?.fit(undefined, 56);
+        });
+        this.resizeWatch.observe(this.host().nativeElement);
+      }
       this.ready.set(true);
     } catch {
       this.failed.set(true);
@@ -266,8 +287,18 @@ export class EntityGraph {
     });
     const grew = data.nodes.some((n) => !before.has(n.id));
     if (grew || before.size === 0) {
+      if (!this.layoutChosen) {
+        this.layoutChosen = true;
+        this.layout.set(this.initialLayout());
+      }
+      cy.resize();
       this.relayout();
       cy.fit(undefined, 56);
+      // once the page has laid itself out, fit again to the canvas's real size
+      requestAnimationFrame(() => {
+        cy.resize();
+        cy.fit(undefined, 56);
+      });
     }
   }
 }
@@ -278,6 +309,72 @@ export class EntityGraph {
  * (list entries above it, its country below). Anything else goes underneath.
  */
 function flowPositions(data: GraphData): Record<string, { x: number; y: number }> {
+  return data.nodes.filter((n) => n.type === 'payment').length > 2
+    ? ledgerPositions(data)
+    : pairPositions(data);
+}
+
+/**
+ * Many payments: they sit in one row, oldest on the left; whoever paid sits above (account,
+ * then owner), whoever received sits below, so money always runs downwards. List entries and
+ * countries sit just outside their party.
+ */
+function ledgerPositions(data: GraphData): Record<string, { x: number; y: number }> {
+  const want = new Map<string, { x: number; y: number }>();
+  const pays = data.nodes
+    .filter((n) => n.type === 'payment')
+    .sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
+  pays.forEach((n, i) => want.set(n.id, { x: i * 150, y: 0 }));
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(xs.length, 1);
+  const side = new Map<string, number>();
+  for (const a of data.nodes.filter((n) => n.type === 'account')) {
+    const out = data.edges.filter((e) => e.source === a.id && want.has(e.target));
+    const inn = data.edges.filter((e) => e.target === a.id && want.has(e.source));
+    const s = out.length >= inn.length ? -1 : 1;
+    side.set(a.id, s);
+    const xs = [...out.map((e) => want.get(e.target)!.x), ...inn.map((e) => want.get(e.source)!.x)];
+    want.set(a.id, { x: mean(xs), y: s * 105 });
+  }
+  for (const p of data.nodes.filter((n) => n.type === 'party')) {
+    const owned = data.edges
+      .filter((e) => e.source === p.id && e.relation === REL.owns && want.has(e.target))
+      .map((e) => e.target);
+    const s = side.get(owned[0]) ?? -1;
+    side.set(p.id, s);
+    want.set(p.id, { x: mean(owned.map((id) => want.get(id)!.x)), y: s * 205 });
+  }
+  for (const p of data.nodes.filter((n) => n.type === 'party')) {
+    const s = side.get(p.id)!;
+    const around = data.edges
+      .filter((e) => e.source === p.id || e.target === p.id)
+      .map((e) => (e.source === p.id ? e.target : e.source))
+      .filter((id) => !want.has(id));
+    around.forEach((id, i) =>
+      want.set(id, { x: want.get(p.id)!.x + (i - (around.length - 1) / 2) * 110, y: s * 300 }),
+    );
+  }
+  let spare = 0;
+  for (const n of data.nodes) {
+    if (!want.has(n.id)) want.set(n.id, { x: spare++ * 120, y: 400 });
+  }
+  // nodes of one row never overlap: push apart left to right, then re-centre the row
+  const pos: Record<string, { x: number; y: number }> = {};
+  const rows = new Map<number, string[]>();
+  for (const [id, p] of want) rows.set(p.y, [...(rows.get(p.y) ?? []), id]);
+  for (const [y, ids] of rows) {
+    ids.sort((a, b) => want.get(a)!.x - want.get(b)!.x);
+    const xs: number[] = [];
+    ids.forEach((id, i) =>
+      xs.push(i === 0 ? want.get(id)!.x : Math.max(want.get(id)!.x, xs[i - 1] + 150)),
+    );
+    const shift = mean(ids.map((id) => want.get(id)!.x)) - mean(xs);
+    ids.forEach((id, i) => (pos[id] = { x: xs[i] + shift, y }));
+  }
+  return pos;
+}
+
+/** One or two payments: payer on the left, the payment in the middle, payee on the right. */
+function pairPositions(data: GraphData): Record<string, { x: number; y: number }> {
   const pos: Record<string, { x: number; y: number }> = {};
   const payments = new Set(data.nodes.filter((n) => n.type === 'payment').map((n) => n.id));
   [...payments].forEach((id, i) => (pos[id] = { x: 0, y: i * 120 }));

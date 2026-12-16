@@ -25,6 +25,16 @@ const landing = () => {
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [...guard, landing], children: [] },
   {
+    path: 'dashboard',
+    canActivate: guard,
+    loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
+    path: 'payments',
+    canActivate: guard,
+    loadComponent: () => import('./payments/payments').then((m) => m.Payments),
+  },
+  {
     path: 'alerts',
     canActivate: guard,
     loadComponent: () => import('./alerts/alert-queue').then((m) => m.AlertQueue),
@@ -45,9 +55,19 @@ export const routes: Routes = [
     loadComponent: () => import('./approvals/approvals').then((m) => m.Approvals),
   },
   {
+    path: 'entities',
+    canActivate: guard,
+    loadComponent: () => import('./entities/entity-explorer').then((m) => m.EntityExplorer),
+  },
+  {
     path: 'lists',
     canActivate: guard,
     loadComponent: () => import('./admin/list-versions').then((m) => m.ListVersions),
+  },
+  {
+    path: 'audit',
+    canActivate: guard,
+    loadComponent: () => import('./audit/audit-trail').then((m) => m.AuditTrail),
   },
   {
     path: 'settings',

@@ -1,10 +1,5 @@
 <div class="page">
-  <app-page-header
-    i18n-heading="@@lists.title"
-    heading="Sanctions Lists"
-    i18n-subtitle="@@lists.subtitle"
-    subtitle="Every version Rased has downloaded; each screening decision records the versions it used"
-  >
+  <app-page-header i18n-heading="@@lists.title" heading="Sanctions Lists" [subtitle]="''">
     @if (!forbidden()) {
       <button
         type="button"
@@ -122,6 +117,9 @@
               <th scope="col" class="r" i18n="@@admin.entries">Entries</th>
               <th scope="col" class="r" i18n="@@lists.changes">Changes</th>
               <th scope="col" i18n="@@lists.checksum">Checksum (SHA-256)</th>
+              <th scope="col">
+                <span class="visually-hidden" i18n="@@lists.entriesCol">Entries</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -142,47 +140,114 @@
                 <td>
                   <code [title]="v.checksumSha256">{{ v.checksumSha256.slice(0, 16) }}…</code>
                 </td>
+                <td class="r">
+                  <button
+                    type="button"
+                    class="btn btn-sm browse"
+                    [attr.aria-pressed]="browsing() === v.versionId"
+                    (click)="browse(v.versionId)"
+                  >
+                    <app-icon name="search" /><ng-container i18n="@@lists.browse"
+                      >Browse</ng-container
+                    >
+                  </button>
+                </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
     </section>
-  }
 
-  @if (!forbidden()) {
-    <section class="panel">
-      <div class="panel-head">
-        <app-icon name="link" />
-        <h2 i18n="@@admin.auditTitle">Audit log</h2>
-        <span class="dim small" i18n="@@admin.nightly">Also checked every night</span>
-        <span class="spacer"></span>
-        <button type="button" class="btn verify" [disabled]="checking()" (click)="verify()">
-          <app-icon name="shieldCheck" /><ng-container i18n="@@admin.verify"
-            >Check the audit chain now</ng-container
+    @if (browsing(); as vid) {
+      <section class="panel entries" aria-labelledby="entries-title">
+        <div class="panel-head">
+          <app-icon name="search" />
+          <h2 id="entries-title" i18n="@@lists.entriesTitle">Entries of {{ vid }}</h2>
+          <span class="spacer"></span>
+          <div class="search">
+            <app-icon name="search" />
+            <input
+              type="search"
+              i18n-placeholder="@@lists.entriesSearch"
+              placeholder="Name or alias"
+              i18n-aria-label="@@lists.entriesSearch"
+              aria-label="Name or alias"
+              [value]="entryQuery()"
+              (change)="searchEntries($any($event.target).value)"
+            />
+          </div>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon btn-sm"
+            (click)="browsing.set(null)"
+            i18n-aria-label="@@lists.entriesClose"
+            aria-label="Close entries"
           >
-        </button>
-      </div>
-      <div class="panel-body">
-        @if (checking()) {
-          <p role="status" class="dim" i18n="@@admin.checking">Checking…</p>
-        } @else if (check(); as r) {
-          @if (r.valid) {
-            <p role="status" class="notice ok" i18n="@@admin.chainOk">
-              Intact: {{ r.checked }} entries checked, none changed.
-            </p>
+            <app-icon name="x" />
+          </button>
+        </div>
+        @if (entries.isLoading() && !entries.hasValue()) {
+          <app-state kind="loading" i18n-text="@@lists.entriesLoading" text="Loading entries…" />
+        } @else if (entries.error()) {
+          <app-state
+            kind="error"
+            icon="cloudOff"
+            i18n-text="@@lists.entriesError"
+            text="The entries could not be loaded."
+          />
+        } @else if (entryPage(); as pg) {
+          @if (pg.items.length === 0) {
+            <app-state icon="search" i18n-text="@@lists.entriesNone" text="No entry matches." />
           } @else {
-            <p role="alert" class="notice error" i18n="@@admin.chainBroken">
-              Broken at entry {{ r.firstBrokenSeq }} ({{ r.problem }}), after {{ r.checked }} good
-              entries.
-            </p>
+            <div class="table-wrap" tabindex="0">
+              <table class="dt">
+                <thead>
+                  <tr>
+                    <th scope="col" i18n="@@lists.entryName">Name</th>
+                    <th scope="col" i18n="@@lists.entryType">Type</th>
+                    <th scope="col" i18n="@@lists.entryAliases">Also known as</th>
+                    <th scope="col" class="r" i18n="@@lists.entryBorn">Born</th>
+                    <th scope="col" i18n="@@lists.entryNat">Nationality</th>
+                    <th scope="col" i18n="@@lists.entryRef">Reference</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of pg.items; track e.sourceRef) {
+                    <tr class="entry">
+                      <td class="name">
+                        <bdi>{{ e.primaryName }}</bdi>
+                      </td>
+                      <td>
+                        <span class="badge" data-tone="neutral">{{
+                          e.entityType.toLowerCase()
+                        }}</span>
+                      </td>
+                      <td class="aliases sub">
+                        @for (a of e.aliases.slice(0, 3); track $index) {
+                          <bdi>{{ a }}</bdi>
+                          @if (!$last) {
+                            <span class="dim"> · </span>
+                          }
+                        }
+                        @if (e.aliases.length > 3) {
+                          <span class="dim"> +{{ e.aliases.length - 3 }}</span>
+                        }
+                      </td>
+                      <td class="r num">{{ e.birthYear ?? '—' }}</td>
+                      <td class="sub">{{ e.nationalities.join(', ') || '—' }}</td>
+                      <td class="mono small">{{ e.sourceRef }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="pager">
+              <app-paginator [(page)]="entryPageIndex" [size]="entrySize" [total]="pg.total" />
+            </div>
           }
-        } @else if (checkError(); as e) {
-          <p role="alert" class="notice error">{{ e }}</p>
-        } @else {
-          <p class="dim" i18n="@@admin.notChecked">Not checked in this session yet.</p>
         }
-      </div>
-    </section>
+      </section>
+    }
   }
 </div>

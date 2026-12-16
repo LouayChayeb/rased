@@ -1,0 +1,240 @@
+<div class="page">
+  <app-page-header
+    i18n-heading="@@payments.title"
+    heading="Payment Monitoring"
+    [subtitle]="subtitle()"
+  >
+    <button type="button" class="btn" (click)="list.reload()" [disabled]="list.isLoading()">
+      <app-icon name="refresh" /><ng-container i18n="@@common.refresh">Refresh</ng-container>
+    </button>
+  </app-page-header>
+
+  <div class="panel body">
+    <form class="toolbar filters" (submit)="$event.preventDefault()">
+      <div class="search">
+        <app-icon name="search" />
+        <input
+          type="search"
+          i18n-placeholder="@@payments.searchPlaceholder"
+          placeholder="Reference, party name or payment id"
+          i18n-aria-label="@@payments.searchLabel"
+          aria-label="Search payments"
+          [value]="filter().q"
+          (change)="set('q', $any($event.target).value)"
+        />
+      </div>
+      <div class="segmented" role="group" i18n-aria-label="@@payments.outcome" aria-label="Outcome">
+        @for (
+          o of [
+            { key: '', label: allLabel },
+            { key: 'HOLD', label: heldLabel },
+            { key: 'PASS', label: passedLabel },
+          ];
+          track o.key
+        ) {
+          <button
+            type="button"
+            [attr.aria-pressed]="filter().outcome === o.key"
+            [attr.data-outcome]="o.key"
+            (click)="set('outcome', $any(o.key))"
+          >
+            {{ o.label }}
+          </button>
+        }
+      </div>
+      <input
+        type="date"
+        i18n-aria-label="@@filter.from"
+        aria-label="From"
+        [value]="filter().from"
+        (change)="set('from', $any($event.target).value)"
+      />
+      <input
+        type="date"
+        i18n-aria-label="@@filter.to"
+        aria-label="To"
+        [value]="filter().to"
+        (change)="set('to', $any($event.target).value)"
+      />
+      @if (filtered()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clear()">
+          <app-icon name="x" /><ng-container i18n="@@filter.clear">Clear filters</ng-container>
+        </button>
+      }
+    </form>
+
+    <app-split storageKey="payments" [initial]="360" [showSecond]="!!current()">
+      <div first>
+        @if (list.isLoading() && !list.hasValue()) {
+          <app-state kind="loading" i18n-text="@@payments.loading" text="Loading payments…" />
+        } @else if (list.error()) {
+          <app-state
+            kind="error"
+            i18n-text="@@payments.error"
+            text="The payments could not be loaded. Try again in a moment."
+          />
+        } @else if (rows().length === 0) {
+          <app-state kind="empty" icon="arrows" [text]="filtered() ? noMatchLabel : emptyLabel" />
+        } @else {
+          <div class="table-wrap" tabindex="0">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th i18n="@@payments.received">Received</th>
+                  <th i18n="@@payments.reference">Reference</th>
+                  <th i18n="@@payments.parties">Payer → Payee</th>
+                  <th class="r" i18n="@@payments.amount">Amount</th>
+                  <th i18n="@@payments.outcome">Outcome</th>
+                  <th i18n="@@payments.risk">Risk</th>
+                  <th i18n="@@payments.reasons">Reasons</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of rows(); track r.paymentId) {
+                  <tr
+                    class="clickable"
+                    [class.selected]="r.paymentId === selectedId()"
+                    [attr.aria-selected]="r.paymentId === selectedId()"
+                    (click)="select(r)"
+                  >
+                    <td
+                      class="num sub"
+                      [title]="(r.receivedAt ?? r.decidedAt | date: 'medium') ?? ''"
+                    >
+                      {{ r.receivedAt ?? r.decidedAt | ago }}
+                    </td>
+                    <td class="ref">{{ r.endToEndId ?? '—' }}</td>
+                    <td class="parties">
+                      @if (r.debtor && r.creditor) {
+                        <bdi>{{ r.debtor.name }}</bdi>
+                        <app-icon name="arrowRight" class="dim" />
+                        <bdi>{{ r.creditor.name }}</bdi>
+                      } @else {
+                        <span class="dim" i18n="@@payments.removed"
+                          >Payment removed (retention)</span
+                        >
+                      }
+                    </td>
+                    <td class="r num">
+                      @if (r.amount) {
+                        {{ r.amount | number: '1.2-2' }} <span class="dim">{{ r.currency }}</span>
+                      }
+                    </td>
+                    <td>
+                      <span
+                        class="badge"
+                        [attr.data-tone]="r.outcome === 'HOLD' ? 'warning' : 'success'"
+                        [attr.data-outcome]="r.outcome"
+                      >
+                        <app-icon [name]="r.outcome === 'HOLD' ? 'pause' : 'check'" />
+                        {{ r.outcome === 'HOLD' ? heldLabel : passedLabel }}
+                      </span>
+                    </td>
+                    <td><app-risk [score]="r.riskScore" [compact]="true" /></td>
+                    <td>
+                      <span class="badges">
+                        @for (x of r.holdReasons; track x) {
+                          <app-reason [reason]="x" />
+                        }
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <app-paginator [(page)]="pageIndex" [size]="pageSize" [total]="total()" />
+          </div>
+        }
+      </div>
+
+      <aside
+        second
+        class="detail"
+        i18n-aria-label="@@payments.details"
+        aria-label="Payment details"
+      >
+        @if (current(); as r) {
+          <div class="panel-head">
+            <h2 class="ref">{{ r.endToEndId ?? r.paymentId.slice(0, 8) }}</h2>
+            <span class="spacer"></span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-icon btn-sm"
+              (click)="selectedId.set(null)"
+              i18n-aria-label="@@common.close"
+              aria-label="Close"
+            >
+              <app-icon name="x" />
+            </button>
+          </div>
+          <div class="panel-body detail-body">
+            @if (r.amount) {
+              <p class="amount">
+                <span class="value num">{{ r.amount | number: '1.2-2' }}</span>
+                <span class="ccy">{{ r.currency }}</span>
+              </p>
+            }
+            <dl class="kv">
+              <dt i18n="@@payments.outcome">Outcome</dt>
+              <dd>
+                <span class="badge" [attr.data-tone]="r.outcome === 'HOLD' ? 'warning' : 'success'">
+                  {{ r.outcome === 'HOLD' ? heldLabel : passedLabel }}
+                </span>
+              </dd>
+              <dt i18n="@@payments.risk">Risk</dt>
+              <dd><app-risk [score]="r.riskScore" /></dd>
+              <dt i18n="@@payments.channel">Channel</dt>
+              <dd>{{ r.channel ?? '—' }}</dd>
+              <dt i18n="@@payments.received">Received</dt>
+              <dd class="num">{{ r.receivedAt | date: 'medium' }}</dd>
+              <dt i18n="@@payments.decided">Decided</dt>
+              <dd class="num">{{ r.decidedAt | date: 'medium' }}</dd>
+            </dl>
+            @if (r.holdReasons.length) {
+              <div class="badges">
+                @for (x of r.holdReasons; track x) {
+                  <app-reason [reason]="x" />
+                }
+              </div>
+            }
+            @for (
+              p of [
+                { role: payerLabel, party: r.debtor },
+                { role: payeeLabel, party: r.creditor },
+              ];
+              track p.role
+            ) {
+              @if (p.party; as party) {
+                <section class="party">
+                  <h3 class="section-label">{{ p.role }}</h3>
+                  <p class="name">
+                    <bdi>{{ party.name }}</bdi>
+                  </p>
+                  <p class="mono dim">{{ party.accountMasked }} · {{ party.country }}</p>
+                  <a
+                    class="btn btn-sm"
+                    routerLink="/entities"
+                    [queryParams]="{ kind: 'PARTY', key: party.name }"
+                    ><app-icon name="network" /><ng-container i18n="@@payments.exploreParty"
+                      >Explore this party</ng-container
+                    ></a
+                  >
+                </section>
+              }
+            }
+            <a
+              class="btn btn-primary"
+              routerLink="/entities"
+              [queryParams]="{ kind: 'PAYMENT', key: r.paymentId }"
+              ><app-icon name="network" /><ng-container i18n="@@payments.explore"
+                >Open in Entity Explorer</ng-container
+              ></a
+            >
+          </div>
+        }
+      </aside>
+    </app-split>
+  </div>
+</div>
