@@ -25,8 +25,8 @@ test('a supervisor cannot approve their own escalation; another supervisor can',
   await proposal.locator('textarea').fill('Checked the evidence, agree.');
   await proposal.getByRole('button', { name: 'Approve' }).click();
 
-  await expect(checker.getByRole('status')).toContainText('ESCALATED');
+  await expect(checker.getByRole('status')).toContainText('Escalated');
   await checker.goto(`/cases/${caseId}`);
-  await expect(checker.locator('dl.facts dd').first()).toHaveText('ESCALATED');
+  await expect(checker.locator('.case-status')).toHaveAttribute('data-status', 'ESCALATED');
   await expect(checker.locator('.history')).toContainText('supervisor2');
 });

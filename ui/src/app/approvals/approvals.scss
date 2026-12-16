@@ -1,0 +1,43 @@
+.list {
+  display: grid;
+  gap: 12px;
+}
+.approval.own {
+  border-style: dashed;
+}
+.panel-head {
+  flex-wrap: wrap;
+}
+.proposal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+.maker,
+.checker {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+blockquote {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--text-2);
+  background: var(--workspace);
+  border-inline-start: 2px solid var(--warning);
+  border-radius: 4px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+}

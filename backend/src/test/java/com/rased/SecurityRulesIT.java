@@ -58,6 +58,9 @@ class SecurityRulesIT {
     }
 
     static final Call PAY = new Call("POST", "/api/v1/payments");
+    static final Call PAYMENTS = new Call("GET", "/api/v1/payments");
+    static final Call DASHBOARD = new Call("GET", "/api/v1/dashboard");
+    static final Call ENTITY_GRAPH = new Call("GET", "/api/v1/entities/graph?kind=PARTY&key=x");
     static final Call DECISION = new Call("GET", "/api/v1/payments/" + UUID.randomUUID() + "/decision");
     static final Call CASES = new Call("GET", "/api/v1/cases");
     static final Call CASE_ACTION = new Call("POST", "/api/v1/cases/" + UUID.randomUUID() + "/actions");
@@ -66,6 +69,8 @@ class SecurityRulesIT {
     static final Call APPROVE = new Call("POST", "/api/v1/approvals/" + UUID.randomUUID());
     static final Call LIST_VERSIONS = new Call("GET", "/api/v1/lists/versions");
     static final Call LIST_REFRESH = new Call("POST", "/api/v1/lists/refresh");
+    static final Call AUDIT_ENTRIES = new Call("GET", "/api/v1/audit/entries");
+    static final Call AUDIT_TYPES = new Call("GET", "/api/v1/audit/event-types");
     static final Call AUDIT_VERIFY = new Call("POST", "/api/v1/audit/verify");
     static final Call LABELS = new Call("GET", "/api/v1/cases/export/labels");
     static final Call REPLAY = new Call("POST", "/api/v1/decisions/" + UUID.randomUUID() + "/replay");
@@ -77,6 +82,9 @@ class SecurityRulesIT {
         return Stream.of(
                         row(PAY, "401", "403", "403", "403", ALLOWED),
                         row(DECISION, "401", "403", "403", "403", ALLOWED),
+                        row(PAYMENTS, "401", ALLOWED, ALLOWED, "403", "403"),
+                        row(DASHBOARD, "401", ALLOWED, ALLOWED, "403", "403"),
+                        row(ENTITY_GRAPH, "401", ALLOWED, ALLOWED, "403", "403"),
                         row(CASES, "401", ALLOWED, ALLOWED, "403", "403"),
                         row(CASE_DETAIL, "401", ALLOWED, ALLOWED, "403", "403"),
                         row(CASE_ACTION, "401", ALLOWED, ALLOWED, "403", "403"),
@@ -85,6 +93,8 @@ class SecurityRulesIT {
                         row(LIST_VERSIONS, "401", "403", "403", ALLOWED, "403"),
                         row(LIST_REFRESH, "401", "403", "403", ALLOWED, "403"),
                         row(AUDIT_VERIFY, "401", "403", "403", ALLOWED, "403"),
+                        row(AUDIT_ENTRIES, "401", "403", "403", ALLOWED, "403"),
+                        row(AUDIT_TYPES, "401", "403", "403", ALLOWED, "403"),
                         row(REPLAY, "401", "403", "403", ALLOWED, "403"),
                         row(LABELS, "401", "403", "403", ALLOWED, "403"),
                         row(SYSTEM_HEALTH, "401", "403", "403", ALLOWED, "403"),

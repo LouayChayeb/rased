@@ -5,6 +5,7 @@ import com.rased.intake.api.PaymentDetails;
 import com.rased.intake.domain.Payment;
 import com.rased.intake.domain.PaymentParty;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,18 @@ public interface PaymentStore {
     Optional<PaymentDetails> findDetails(UUID paymentId);
 
     List<KnownParty> partiesSeenSince(Instant since);
+
+    /** Payments by id with masked accounts only (no decryption); unknown ids are left out. */
+    List<PaymentDetails> findMasked(Collection<UUID> paymentIds);
+
+    /** Newest payments with this payer or payee name (any case), masked accounts. */
+    List<PaymentDetails> findMaskedByParty(String name, int limit);
+
+    /** Newest payments from or to this masked account. */
+    List<PaymentDetails> findMaskedByAccount(String accountMasked, int limit);
+
+    /** Ids of payments whose reference or a party name contains the text, newest first. */
+    List<UUID> idsMatching(String text, int limit);
 
     /** The payment stored under this key: its id and body hash. */
     Optional<StoredPayment> findByKey(String idempotencyKey);

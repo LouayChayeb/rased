@@ -3,16 +3,26 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { CurrentUser, User } from './auth/current-user';
+import { Pulse } from './shared/pulse';
 
 describe('App', () => {
   const user = signal<User | null>(null);
   const logout = vi.fn();
+  const pulse = {
+    openAlerts: signal<number | null>(null),
+    waitingApprovals: signal<number | null>(null),
+    listsInUse: signal(null),
+  };
 
   beforeEach(async () => {
     user.set(null);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), { provide: CurrentUser, useValue: { user, logout } }],
+      providers: [
+        provideRouter([]),
+        { provide: CurrentUser, useValue: { user, logout, hasRole: () => false } },
+        { provide: Pulse, useValue: pulse },
+      ],
     }).compileComponents();
   });
 
@@ -23,7 +33,7 @@ describe('App', () => {
 
     expect(page.querySelector('.brand')?.textContent).toContain('Rased');
     expect(page.querySelector('.who')).toBeNull();
-    expect(page.querySelector('button')).toBeNull();
+    expect(page.querySelector('button.logout')).toBeNull();
   });
 
   it('shows who is signed in with their roles, and logs out', async () => {
@@ -34,7 +44,7 @@ describe('App', () => {
 
     expect(page.querySelector('.name')?.textContent).toBe('analyst1');
     expect(page.querySelector('.roles')?.textContent).toBe('analyst');
-    page.querySelector('button')?.click();
+    page.querySelector<HTMLButtonElement>('button.logout')?.click();
     expect(logout).toHaveBeenCalled();
   });
 

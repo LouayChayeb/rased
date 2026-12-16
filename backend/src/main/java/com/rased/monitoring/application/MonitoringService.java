@@ -78,4 +78,9 @@ public class MonitoringService implements MonitoringApi {
                 + score.score().setScale(3, RoundingMode.HALF_UP).toPlainString()
                 + (reasons.isEmpty() ? "" : ", mostly " + reasons);
     }
+
+    /** Warms the anomaly model's connection up at startup, if the model is on. */
+    public void warmUp() {
+        anomaly.ifPresent(AnomalyScorer::warmUp);
+    }
 }

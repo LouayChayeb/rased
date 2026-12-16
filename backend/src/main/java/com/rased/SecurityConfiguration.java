@@ -42,6 +42,9 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/*/decision")
                         .hasRole(CHANNEL)
                         // Analyst screens (FR-CAS).
+                        .requestMatchers(
+                                HttpMethod.GET, "/api/v1/payments", "/api/v1/dashboard", "/api/v1/entities/graph")
+                        .hasAnyRole(ANALYST, SUPERVISOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/cases/export/labels")
                         .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/v1/cases", "/api/v1/cases/*")
@@ -59,6 +62,8 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/lists/refresh")
                         .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/v1/audit/verify")
+                        .hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/audit/entries", "/api/v1/audit/event-types")
                         .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/v1/decisions/*/replay")
                         .hasRole(ADMIN)
