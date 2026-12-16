@@ -8,7 +8,7 @@ test('analyst escalates a held payment from the queue in three clicks', async ({
   const caseId = await caseFor(page, paymentId);
 
   await page.goto('/alerts');
-  await expect(page.getByRole('heading', { name: 'Alert queue' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Alerts', exact: true })).toBeVisible();
   await expect(page.locator(`a[href="/cases/${caseId}"]`)).toBeVisible();
   await expectAccessible(page);
 

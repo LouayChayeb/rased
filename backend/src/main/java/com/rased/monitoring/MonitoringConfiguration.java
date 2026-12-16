@@ -10,7 +10,9 @@ import com.rased.monitoring.port.AnomalyScorer;
 import com.rased.monitoring.port.CounterStore;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Optional;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -42,5 +44,23 @@ class MonitoringConfiguration {
         Optional<AnomalyScorer> anomaly =
                 a.enabled() ? Optional.of(new HttpAnomalyScorer(a.url(), a.timeout(), json)) : Optional.empty();
         return new MonitoringService(rules, counters, anomaly, a.holdAt(), meters);
+    }
+
+    /**
+     * Before readiness turns UP, like the candidate search (see ScreeningConfiguration): opens the
+     * Redis connection (lazy otherwise, and the first counter call would miss its 100 ms limit) and
+     * calls the anomaly model once. Failures are ignored; the payment path stays fail closed.
+     */
+    @Bean
+    ApplicationListener<ApplicationReadyEvent> monitoringWarmUp(
+            MonitoringService monitoring, StringRedisTemplate redis) {
+        return event -> {
+            try {
+                redis.hasKey("rased:warmup");
+            } catch (RuntimeException e) {
+                // Redis down: counters fail closed on real payments
+            }
+            monitoring.warmUp();
+        };
     }
 }

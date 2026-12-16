@@ -29,6 +29,11 @@ import org.junit.jupiter.api.Test;
 class CaseServiceTest {
 
     static class FakeStore implements CaseStore {
+        @Override
+        public java.util.Map<com.rased.cases.domain.CaseStatus, Long> countByStatus() {
+            throw new UnsupportedOperationException();
+        }
+
         final List<ReviewCase> cases = new ArrayList<>();
         Set<CaseStatus> lastStatuses;
 

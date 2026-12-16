@@ -17,6 +17,7 @@ import com.rased.screening.api.ScreeningResult;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -81,6 +82,26 @@ public class IntakeService implements PaymentLookup {
     @Override
     public List<KnownParty> partiesSeenSince(Instant since) {
         return store.partiesSeenSince(since);
+    }
+
+    @Override
+    public List<PaymentDetails> findMasked(Collection<UUID> paymentIds) {
+        return store.findMasked(paymentIds);
+    }
+
+    @Override
+    public List<PaymentDetails> findMaskedByParty(String name, int limit) {
+        return store.findMaskedByParty(name, limit);
+    }
+
+    @Override
+    public List<PaymentDetails> findMaskedByAccount(String accountMasked, int limit) {
+        return store.findMaskedByAccount(accountMasked, limit);
+    }
+
+    @Override
+    public List<UUID> idsMatching(String text, int limit) {
+        return store.idsMatching(text, limit);
     }
 
     /** The stored decision of a payment. */

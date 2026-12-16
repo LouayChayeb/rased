@@ -10,7 +10,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -90,13 +92,65 @@ class JdbcPaymentStore implements PaymentStore {
                 .optional();
     }
 
+    @Override
+    public List<PaymentDetails> findMasked(Collection<UUID> paymentIds) {
+        if (paymentIds.isEmpty()) {
+            return List.of();
+        }
+        var ids = new StringBuilder("{");
+        for (UUID id : paymentIds) {
+            ids.append(ids.length() > 1 ? "," : "").append(id);
+        }
+        return jdbc.sql("select * from payment where id = any(?::uuid[])")
+                .param(ids.append('}').toString())
+                .query((rs, row) -> toDetails(rs, false))
+                .list();
+    }
+
+    @Override
+    public List<PaymentDetails> findMaskedByParty(String name, int limit) {
+        String n = name.trim().toLowerCase(Locale.ROOT);
+        return jdbc.sql("select * from payment where lower(debtor_name) = ? or lower(creditor_name) = ?"
+                        + " order by received_at desc limit ?")
+                .params(n, n, limit)
+                .query((rs, row) -> toDetails(rs, false))
+                .list();
+    }
+
+    @Override
+    public List<PaymentDetails> findMaskedByAccount(String accountMasked, int limit) {
+        return jdbc.sql("select * from payment where debtor_account_masked = ? or creditor_account_masked = ?"
+                        + " order by received_at desc limit ?")
+                .params(accountMasked, accountMasked, limit)
+                .query((rs, row) -> toDetails(rs, false))
+                .list();
+    }
+
+    @Override
+    public List<UUID> idsMatching(String text, int limit) {
+        String like = "%"
+                + text.toLowerCase(Locale.ROOT)
+                        .replace("\\", "\\\\")
+                        .replace("%", "\\%")
+                        .replace("_", "\\_") + "%";
+        return jdbc.sql("select id from payment where lower(end_to_end_id) like ? or lower(debtor_name) like ?"
+                        + " or lower(creditor_name) like ? or id::text = ? order by received_at desc limit ?")
+                .params(like, like, like, text.trim().toLowerCase(Locale.ROOT), limit)
+                .query(UUID.class)
+                .list();
+    }
+
     private PaymentDetails toDetails(ResultSet rs, int row) throws SQLException {
+        return toDetails(rs, true);
+    }
+
+    private PaymentDetails toDetails(ResultSet rs, boolean withFullAccount) throws SQLException {
         UUID id = rs.getObject("id", UUID.class);
         return new PaymentDetails(
                 id,
                 rs.getString("end_to_end_id"),
-                detailsParty(rs, DEBTOR, id),
-                detailsParty(rs, CREDITOR, id),
+                detailsParty(rs, DEBTOR, id, withFullAccount),
+                detailsParty(rs, CREDITOR, id, withFullAccount),
                 rs.getBigDecimal("amount"),
                 rs.getString("currency"),
                 Optional.ofNullable(rs.getString("remittance_info")),
@@ -104,11 +158,14 @@ class JdbcPaymentStore implements PaymentStore {
                 rs.getTimestamp("received_at").toInstant());
     }
 
-    private PaymentDetails.Party detailsParty(ResultSet rs, String prefix, UUID paymentId) throws SQLException {
+    private PaymentDetails.Party detailsParty(ResultSet rs, String prefix, UUID paymentId, boolean withFullAccount)
+            throws SQLException {
         return new PaymentDetails.Party(
                 rs.getString(prefix + "name"),
                 rs.getString(prefix + "account_masked"),
-                fullAccount(rs.getBytes(prefix + "account_enc"), context(paymentId, prefix)),
+                withFullAccount
+                        ? fullAccount(rs.getBytes(prefix + "account_enc"), context(paymentId, prefix))
+                        : Optional.empty(),
                 rs.getString(prefix + "country"),
                 Optional.ofNullable(rs.getObject(prefix + "birth_year", Integer.class)),
                 Optional.ofNullable(rs.getString(prefix + "nationality")));
