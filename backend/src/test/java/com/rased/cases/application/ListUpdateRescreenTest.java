@@ -107,6 +107,11 @@ class ListUpdateRescreenTest {
     /** "Matches" a party whose name starts with the added name, ignoring case. */
     private static final class FakeScreening implements ScreeningApi {
         @Override
+        public com.rased.screening.api.DecisionStats stats(java.time.Instant from, java.time.Instant to) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public com.rased.screening.api.DecisionQuery.Page decisions(com.rased.screening.api.DecisionQuery query) {
             throw new UnsupportedOperationException();
         }
