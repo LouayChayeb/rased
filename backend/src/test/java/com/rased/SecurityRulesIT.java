@@ -75,6 +75,7 @@ class SecurityRulesIT {
     static final Call AUDIT_VERIFY = new Call("POST", "/api/v1/audit/verify");
     static final Call LABELS = new Call("GET", "/api/v1/cases/export/labels");
     static final Call REPLAY = new Call("POST", "/api/v1/decisions/" + UUID.randomUUID() + "/replay");
+    static final Call SYSTEM_HEALTH = new Call("GET", "/api/v1/system/health");
     static final Call UNKNOWN = new Call("GET", "/api/v1/nothing-here");
 
     /** The role table (STAKEHOLDERS_AND_PERSONAS, API_SPECIFICATION): expected answer per caller. */
@@ -98,6 +99,7 @@ class SecurityRulesIT {
                         row(AUDIT_TYPES, "401", "403", "403", ALLOWED, "403"),
                         row(REPLAY, "401", "403", "403", ALLOWED, "403"),
                         row(LABELS, "401", "403", "403", ALLOWED, "403"),
+                        row(SYSTEM_HEALTH, "401", "403", "403", ALLOWED, "403"),
                         row(UNKNOWN, "401", "403", "403", "403", "403"))
                 .flatMap(r -> r);
     }
