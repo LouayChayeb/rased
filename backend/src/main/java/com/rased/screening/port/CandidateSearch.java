@@ -13,4 +13,10 @@ public interface CandidateSearch {
 
     /** Up to {@code limit} candidates from exactly these list versions, most relevant first. */
     List<Candidate> search(NormalizedName name, List<PublishedListVersion> versions, int limit);
+
+    /**
+     * Runs a few throw-away searches once at startup, so the first real payments don't pay for
+     * cold caches and connections. Never throws; does nothing by default.
+     */
+    default void warmUp(List<PublishedListVersion> versions) {}
 }
