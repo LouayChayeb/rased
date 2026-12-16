@@ -1,0 +1,18 @@
+<ol>
+  @for (it of items(); track $index) {
+    <li [attr.data-tone]="it.tone ?? 'info'" [class.pending]="it.pending">
+      <span class="dot"><app-icon [name]="it.icon" /></span>
+      <span class="text">
+        <span class="title">{{ it.title }}</span>
+        @if (it.detail) {
+          <span class="detail">{{ it.detail }}</span>
+        }
+        @if (it.at) {
+          <time class="when num" [attr.datetime]="it.at">{{
+            it.at | date: 'dd MMM, HH:mm:ss'
+          }}</time>
+        }
+      </span>
+    </li>
+  }
+</ol>

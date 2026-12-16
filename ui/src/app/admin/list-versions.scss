@@ -1,33 +1,26 @@
-table {
-  width: 100%;
-  border-collapse: collapse;
+.sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 12px;
 }
-
-th,
-td {
-  text-align: start;
-  padding: 0.4rem 0.6rem;
-  border-bottom: 1px solid #d0d7de;
+.panel-head app-icon {
+  color: var(--text-2);
 }
-
+.small {
+  font-size: 11.5px;
+}
+.kv a {
+  overflow-wrap: anywhere;
+}
+.panel-head select {
+  height: 26px;
+}
 tr.current {
-  background: #ddf4ff;
+  background: var(--teal-soft);
 }
-
-.badge {
-  margin-inline-start: 0.4rem;
-  font-size: 0.8rem;
-  color: #0550ae;
+.plus {
+  color: var(--success);
 }
-
-.num {
-  font-variant-numeric: tabular-nums;
-}
-
-.error {
-  color: #a40e26;
-}
-
-.ok {
-  color: #1a7f37;
+.minus {
+  color: var(--critical-fg);
 }
