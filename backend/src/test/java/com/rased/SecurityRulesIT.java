@@ -68,6 +68,7 @@ class SecurityRulesIT {
     static final Call APPROVALS = new Call("GET", "/api/v1/approvals");
     static final Call APPROVE = new Call("POST", "/api/v1/approvals/" + UUID.randomUUID());
     static final Call LIST_VERSIONS = new Call("GET", "/api/v1/lists/versions");
+    static final Call LIST_ENTRIES = new Call("GET", "/api/v1/lists/versions/OFAC_SDN%231/entries");
     static final Call LIST_REFRESH = new Call("POST", "/api/v1/lists/refresh");
     static final Call AUDIT_ENTRIES = new Call("GET", "/api/v1/audit/entries");
     static final Call AUDIT_TYPES = new Call("GET", "/api/v1/audit/event-types");
@@ -91,6 +92,7 @@ class SecurityRulesIT {
                         row(APPROVALS, "401", "403", ALLOWED, "403", "403"),
                         row(APPROVE, "401", "403", ALLOWED, "403", "403"),
                         row(LIST_VERSIONS, "401", "403", "403", ALLOWED, "403"),
+                        row(LIST_ENTRIES, "401", "403", "403", ALLOWED, "403"),
                         row(LIST_REFRESH, "401", "403", "403", ALLOWED, "403"),
                         row(AUDIT_VERIFY, "401", "403", "403", ALLOWED, "403"),
                         row(AUDIT_ENTRIES, "401", "403", "403", ALLOWED, "403"),
