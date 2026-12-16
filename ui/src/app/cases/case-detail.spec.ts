@@ -115,7 +115,7 @@ describe('CaseDetailPage', () => {
 
   it('shows an Arabic name right to left, next to its Latin form (AC-US-16.1)', async () => {
     const view = await render(detail);
-    const debtor = view.querySelector('tr[data-party="DEBTOR"]');
+    const debtor = view.querySelector('[data-party="DEBTOR"]');
     const name = debtor?.querySelector('.name bdi');
 
     expect(name?.textContent?.trim()).toBe('محمد بن علي');
@@ -151,7 +151,7 @@ describe('CaseDetailPage', () => {
 
   it('does not repeat a Latin name, and marks it as not Arabic', async () => {
     const view = await render(detail);
-    const creditor = view.querySelector('tr[data-party="CREDITOR"]');
+    const creditor = view.querySelector('[data-party="CREDITOR"]');
 
     expect(creditor?.querySelector('.name bdi')?.hasAttribute('lang')).toBe(false);
     expect(creditor?.querySelector('.latin')?.textContent?.trim()).toBe('same');
@@ -160,10 +160,10 @@ describe('CaseDetailPage', () => {
   it('shows the full account here, or the masked one for older payments (FR-CAS-07)', async () => {
     const view = await render(detail);
 
-    expect(view.querySelector('tr[data-party="DEBTOR"] .account')?.textContent?.trim()).toBe(
+    expect(view.querySelector('[data-party="DEBTOR"] .account')?.textContent?.trim()).toBe(
       'TN5910005355001234561234',
     );
-    expect(view.querySelector('tr[data-party="CREDITOR"] .account')?.textContent?.trim()).toBe(
+    expect(view.querySelector('[data-party="CREDITOR"] .account')?.textContent?.trim()).toBe(
       'FR76 •••• 5678',
     );
   });
@@ -171,8 +171,8 @@ describe('CaseDetailPage', () => {
   it('shows the evidence, the versions and the history', async () => {
     const view = await render(detail);
 
-    expect(view.querySelector('tr.hit')?.textContent).toContain('SDN-1001');
-    expect(view.querySelector('tr.hit')?.textContent).toContain('NATIONALITY_DIFFERS');
+    expect(view.querySelector('.hit')?.textContent).toContain('SDN-1001');
+    expect(view.querySelector('.hit')?.textContent).toContain('Nationality');
     expect(view.querySelector('.versions')?.textContent).toContain('OFAC_SDN#1');
     expect(view.querySelector('.history')?.textContent).toContain('analyst1');
     expect(view.querySelector('.history .pending')).not.toBeNull();
@@ -195,6 +195,22 @@ describe('CaseDetailPage', () => {
   it('shows no list-update note for a normal held payment', async () => {
     const view = await render(detail);
     expect(view.querySelector('.list-match')).toBeNull();
+  });
+
+  it('ends the history with the supervisor step while a decision waits', async () => {
+    const view = await render({ ...detail, status: 'PENDING_APPROVAL' });
+    const last = Array.from(view.querySelectorAll('.history li')).at(-1);
+
+    expect(last?.classList.contains('pending')).toBe(true);
+    expect(last?.textContent).toContain('Waiting for a supervisor');
+  });
+
+  it('ends the history with the outcome once the case is closed', async () => {
+    const view = await render({ ...detail, status: 'CLEARED', approvals: [] });
+    const last = Array.from(view.querySelectorAll('.history li')).at(-1);
+
+    expect(last?.classList.contains('pending')).toBe(false);
+    expect(last?.textContent).toContain('Cleared');
   });
 
   it('says so when the case cannot be loaded', async () => {

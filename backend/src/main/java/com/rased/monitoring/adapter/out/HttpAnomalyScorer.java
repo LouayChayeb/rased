@@ -20,6 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class HttpAnomalyScorer implements AnomalyScorer {
 
+    private static final Duration WARM_UP_TIMEOUT = Duration.ofSeconds(5);
+
     private final URI scoreUri;
     private final Duration timeout;
     private final HttpClient client;
@@ -66,6 +68,26 @@ public class HttpAnomalyScorer implements AnomalyScorer {
                 new BigDecimal(root.required("score").asString()),
                 reasons,
                 root.required("modelVersion").asString());
+    }
+
+    /**
+     * One call with a generous timeout: opens the connection and wakes both sides up. The answer
+     * is ignored; if the service is down, real calls fail and hold the payment as before.
+     */
+    @Override
+    public void warmUp() {
+        var request = HttpRequest.newBuilder(scoreUri)
+                .timeout(WARM_UP_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"features\":{}}"))
+                .build();
+        try {
+            client.send(request, HttpResponse.BodyHandlers.discarding());
+        } catch (IOException e) {
+            // down or slow: nothing to warm
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** The anomaly service could not give an answer. */

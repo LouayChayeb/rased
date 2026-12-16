@@ -59,7 +59,7 @@ describe('Approvals', () => {
     box.value = 'Agreed.';
     box.dispatchEvent(new Event('input'));
 
-    view.querySelectorAll<HTMLButtonElement>('button')[0].click();
+    view.querySelector<HTMLButtonElement>('button.btn-success')!.click();
     const post = http.expectOne('/api/v1/approvals/a1');
 
     expect(post.request.body).toEqual({ result: 'APPROVE', comment: 'Agreed.' });
