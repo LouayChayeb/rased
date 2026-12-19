@@ -42,6 +42,9 @@ Being honest about limits is part of quality. This content goes into the README'
 - **The rule explanation on the case screen is in English** in both languages; the rule's name is translated. The detail comes from the server, which doesn't know the reader's language.
 - **Counters are kept in arrival order.** A payment arriving long after its own time (a late retry) can see a slightly shorter history. The decision is stored once, so this never changes an existing decision.
 - **The assistant's re-rank is rule-based, not a model.** After merging keyword and vector results (reciprocal rank fusion), chunks that contain an exact rule name, hold reason or section ID from the question move up. A cross-encoder model would judge meaning better but adds seconds per question on a laptop CPU and another model to download (ADR-0010).
+- **Security gaps a real deployment would close first** (from the [ASVS checklist](../security/asvs-checklist.md)): no Content Security Policy on the UI (it runs on the Angular dev server), no multi-factor login for supervisors and admins, and no rate limit on payment intake (channels are trusted clients with their own secret).
+- **The retention job is not built.** ADR-0005 sets 90 days after a case closes; today nothing is deleted ([data map](../data-map.md)).
+- **List updates are not audit entries.** Every list version is kept, immutable, with its checksum and download time, but the hash chain does not record "version N published".
 - **The injection detector knows the attacks it was written for.** It flags all 50 lines of its test set, but a new phrasing could pass it. That would not change anything (the assistant has no tool that acts, payment text stays in the DATA block, verdicts are removed from answers); the analyst would only miss the warning.
 
 ## Hosting
