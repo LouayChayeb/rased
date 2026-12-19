@@ -43,7 +43,8 @@ public final class YamlScoringRules {
                 number(root, "match-threshold"),
                 (int) number(checks, "birth-year-tolerance"),
                 number(checks, "birth-year-penalty"),
-                number(checks, "nationality-penalty"));
+                number(checks, "nationality-penalty"),
+                checks.containsKey("partial-name-penalty") ? number(checks, "partial-name-penalty") : 0.0);
     }
 
     @SuppressWarnings("unchecked")

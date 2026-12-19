@@ -497,7 +497,7 @@
    "task": "EXPLAIN",
    "role": "analyst",
    "question": "What is the threshold's precision and recall?",
-   "reference": "The 0.66 threshold was chosen from the precision and recall curve on the labelled set: recall 98.7 percent and precision 83.7 percent.",
+   "reference": "The 0.66 threshold was chosen from the precision and recall curve on the labelled set: recall 98.3 percent and precision 85.0 percent.",
    "sources": [
     "corpus/screening-policy.md#4.2"
    ],

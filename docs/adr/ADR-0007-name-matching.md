@@ -26,5 +26,8 @@ Arabic leaves short vowels unwritten, so one Arabic name has several valid Latin
 - Normaliser is the most-tested component (unit + property tests).
 - Results describe the synthetic test set, not real traffic (stated next to the numbers).
 
+## Update (week 6): partial names
+The load test against the real OFAC and UN lists showed that one shared word ("bilal" against "Bilel Haddad") was enough for a hit, so almost every payment was held. thresholds-v3 adds a fifth step: a name that shares at most one word with a longer listed name loses 0.35, so it can't be a hit on its name alone. Recall on the labelled set went from 98.7% to 98.3%, precision from 83.7% to 85.0% (`docs/results.md`).
+
 ## How we'll know it was right
 TC-09..11, TC-14; the precision/recall curve in `docs/results.md`.
