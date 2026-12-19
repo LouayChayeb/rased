@@ -120,7 +120,7 @@ rased:
       timeout: ${ASSISTANT_EMBEDDING_TIMEOUT:30s}
     ollama:
       url: ${OLLAMA_URL:http://localhost:11434}
-      chat-model: ${OLLAMA_CHAT_MODEL:llama3.2:3b}
+      chat-model: ${OLLAMA_CHAT_MODEL:llama3.1:8b}
       # Pin the model build (first characters of the digest from `ollama list`). Empty = not pinned.
       chat-digest: ${OLLAMA_CHAT_DIGEST:}
       embedding-model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}

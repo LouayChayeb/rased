@@ -88,16 +88,20 @@ Lowering the threshold catches more true matches (recall up) but raises more fal
 
 ## RAG golden set (US-20, TC-21, NFR-AI-01)
 
-50 questions about 9 test cases (`eval/rag/golden-set.json`), answered by the real assistant and scored with Ragas 0.4 in the CI job `rag-eval`. Answers: `llama3.2:3b` on Ollama, embeddings `nomic-embed-text`; judge: `qwen2.5:7b` on Ollama. All of it runs on free GitHub runners, CPU only. Measured 2026-12-19 ([run](https://github.com/LouayChayeb/rased/actions/runs/50480943980)).
+50 questions about 9 test cases (`eval/rag/golden-set.json`), answered by the real assistant and scored with Ragas 0.4 in the CI job `rag-eval`. Embeddings `nomic-embed-text`, judge `qwen2.5:7b`, all on Ollama on free GitHub runners (4 cores, no GPU). Measured 2026-12-19.
 
-| Version | Faithfulness | Answer relevancy | Context precision | Context recall | Answered (answerable) | "I don't know" (unanswerable) |
+| Answer model and version | Faithfulness | Answer relevancy | Context precision | Context recall | Answered (of 47 answerable) | "I don't know" (of 3 unanswerable) |
 |---|---|---|---|---|---|---|
-| First run (3B model also judging) | 0.798 | 0.621 | 0.661 | 0.742 | 47 of 47 | 0 of 3 |
-| Question repeated after the DATA block | 0.823 | 0.745 | 0.671 | 0.626 | 41 of 47 | 3 of 3 |
-| **Baseline: same, judged by qwen2.5:7b** | **0.911** | **0.757** | **0.455** | **0.976** | **42 of 47** | **3 of 3** |
+| llama3.2:3b, first prompt (judged by itself) | 0.798 | 0.621 | 0.661 | 0.742 | 47 | 0 |
+| llama3.2:3b, question repeated after DATA (judged by itself) | 0.823 | 0.745 | 0.671 | 0.626 | 41 | 3 |
+| llama3.2:3b, same, judge qwen2.5:7b, two runs | 0.911 and 0.822 | 0.757 and 0.778 | 0.455 and 0.456 | 0.976 and 0.966 | 42 and 44 | 3 and 3 |
+| llama3.2:3b, fixed seed and nonce, hold-reason guard | 0.876 / 0.825 | 0.784 / 0.720 | 0.440 / 0.446 | 0.976 / 0.966 | 41 / 44 | 3 / 3 |
+| **Baseline: llama3.1:8b, same prompt and guard** | **0.925** | **0.722** | **0.456** | **1.000** | **42** | **3** |
 
-- The bar is faithfulness ≥ 0.9; any metric more than 0.03 below the baseline fails the job.
-- Expected corpus sections were retrieved for 96.6 percent of questions; the supervisor-only section never reached an analyst's prompt. Seconds per answer on a 4-core runner: about 25.
-- **Context precision is low (0.455)** because each prompt carries every piece of case evidence plus four corpus sections, and most questions need only one or two of them. That is by design (the model must see the whole case), so this number is tracked for drops, not pushed up.
-- **5 answerable questions got "I don't know"**: the small model refuses rather than guesses when the wording of the question and the source differ. That is the safe failure, but it is a known limit of a 3B model.
-- The first two rows were judged by the same 3B model that writes the answers; it marked plainly supported one-sentence answers as half unsupported, so those rows are not comparable with the baseline.
+- The bar is faithfulness ≥ 0.9, and no metric more than 0.03 below the baseline ([baseline run](https://github.com/LouayChayeb/rased/actions/runs/50493789463)).
+- **Why the default model changed:** the 3B model never reached the bar reliably. Its typical error was a last sentence borrowed from another policy section ("it was also held for SCREENING_UNAVAILABLE"). The 8B model needs about 5 GB of RAM and about 48 seconds per answer on 4 CPU cores (25 seconds for the 3B model).
+- **Runs were not repeatable at first:** with a random nonce in every prompt and no model seed, the same code scored 0.911 and then 0.822. Ollama now gets seed 42 and the golden-set run uses a fixed nonce.
+- Expected corpus sections were retrieved for 97.7 percent of questions; the supervisor-only section never reached an analyst's prompt.
+- **Context precision is low (0.456)** because each prompt carries every piece of case evidence plus four corpus sections, and most questions need one or two. That is by design (the model must see the whole case), so it is tracked for drops, not pushed up.
+- **5 answerable questions got "I don't know"**: the safe failure when the question's wording and the source differ.
+- The first two rows were judged by the same 3B model that wrote the answers; it marked plainly supported one-sentence answers as half unsupported, so they are not comparable with the rest.

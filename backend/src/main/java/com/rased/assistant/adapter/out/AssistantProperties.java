@@ -47,7 +47,7 @@ public record AssistantProperties(
 
     /**
      * @param url where Ollama listens
-     * @param chatModel e.g. {@code llama3.2:3b}
+     * @param chatModel e.g. {@code llama3.1:8b}
      * @param chatDigest the pinned digest (start of it is enough); blank = not pinned
      * @param embeddingModel e.g. {@code nomic-embed-text}
      */

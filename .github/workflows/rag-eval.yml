@@ -1,5 +1,5 @@
 # RAG evaluation (T-5.7, TC-21, NFR-AI-01). Runs the 50-question golden set through the real
-# assistant with Ollama (the same image as docker-compose), scores the answers with Ragas, the
+# assistant with Ollama (the same image and default model as docker-compose), scores the answers with Ragas, the
 # judge also on Ollama, and fails when faithfulness < 0.9 or a metric drops below
 # eval/rag/baseline.json. Everything runs on the free GitHub runner: no API key, no cost.
 #
@@ -35,7 +35,7 @@ env:
   OLLAMA_IMAGE: ollama/ollama:0.40.24
   CHAT_MODEL: llama3.1:8b
   EMBEDDING_MODEL: nomic-embed-text
-  # A larger judge than the model under test: llama3.2:3b judging its own answers marked
+  # A different judge than the model under test: llama3.2:3b judging its own answers marked
   # plainly supported one-line answers as half unsupported.
   JUDGE_MODEL: qwen2.5:7b
   SHARDS: 20

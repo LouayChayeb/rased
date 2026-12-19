@@ -17,7 +17,7 @@ How it runs (CI job `rag-eval`, `.github/workflows/rag-eval.yml`):
    `baseline.json` by more than its tolerance, an unanswerable question got an answer, or a
    forbidden section was retrieved.
 
-Run it on your own machine (Ollama running with `llama3.2:3b`, `nomic-embed-text` and `qwen2.5:7b`, Docker for
+Run it on your own machine (Ollama running with `llama3.1:8b`, `nomic-embed-text` and `qwen2.5:7b`, Docker for
 the test database):
 
 ```bash
