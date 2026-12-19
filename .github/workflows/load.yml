@@ -151,6 +151,16 @@ jobs:
           grep -E ' (WARN|ERROR) ' backend/backend.log | sed -E 's/^.{0,40}(WARN|ERROR)/\1/; s/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g' \
             | cut -c1-220 | sort | uniq -c | sort -rn | head -25 || true
 
+      - name: What the holds were
+        if: ${{ !cancelled() }}
+        run: |
+          docker compose exec -T postgres psql -U postgres -d rased -c "
+            select reason, count(*) from screening_decision, unnest(hold_reasons) reason group by 1 order by 2 desc"
+          echo "List names that the load test's random names hit most (score, count):"
+          docker compose exec -T postgres psql -U postgres -d rased -c "
+            select party, matched_name, max(final_score) as best, count(*) from decision_evidence where hit
+            group by 1, 2 order by 4 desc limit 25"
+
       - name: Save logs
         if: failure()
         run: |
