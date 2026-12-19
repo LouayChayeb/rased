@@ -36,3 +36,10 @@ TC-21..25; Ragas table per version in `docs/results.md`.
 - `MarkdownChunker` makes one chunk per `##`/`###` section (long sections are cut at paragraph ends, about 1,500 characters). Headings start with a section ID (`4.2`, `R.16`, `STRUCTURING`), which is what citations name: `corpus/screening-policy.md#4.2`.
 - Tables `rag_document` and `rag_chunk` (V15): `vector(768)` with an HNSW cosine index, and a generated `tsvector` with a GIN index for the keyword half of the search.
 - Loading runs 20 s after start and every 10 minutes; unchanged documents (same checksum and embedding model) are skipped. If the embedding model is down, the run stops and the next one tries again.
+
+## Implementation notes (T-5.3)
+- `HybridRetriever`: the user's access scopes (`Viewer.scopes()`: analyst → `ALL`; supervisor → `ALL`, `SUPERVISOR`; admin → all three) go into the `WHERE` clause of both searches, so a chunk the user may not see is never a candidate (FR-AST-05, LLM08).
+- Keyword half: PostgreSQL full text, any word may match, ranked by `ts_rank_cd`. Vector half: cosine distance on the HNSW index, only among chunks made with the current embedding model. 20 candidates each.
+- Merge: reciprocal rank fusion (`1 / (60 + rank)` from each list), so the two score scales never need comparing.
+- Re-rank: chunks containing an exact code or ID from the question (`STRUCTURING`, `SANCTIONS_MATCH`, `R.16`, `4.2`) get a bonus, most when it is their own section ID; at most 2 chunks per section. Rule-based rather than a cross-encoder model (KNOWN_LIMITATIONS).
+- Embedding model down: the keyword half still answers and the result says vectors were not used.
