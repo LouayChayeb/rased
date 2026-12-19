@@ -1,0 +1,92 @@
+# promtool test rules alerts-test.yml: each alert fires on made-up series that break its
+# condition, and stays quiet on series that don't.
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # p95 at about 450 ms for 10 minutes: every request lands in the 0.5 s bucket.
+  - interval: 15s
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{method="POST", uri="/api/v1/payments", le="0.2"}'
+        values: '0+0x40'
+      - series: 'http_server_requests_seconds_bucket{method="POST", uri="/api/v1/payments", le="0.5"}'
+        values: '0+1500x40'
+      - series: 'http_server_requests_seconds_bucket{method="POST", uri="/api/v1/payments", le="+Inf"}'
+        values: '0+1500x40'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: RasedSloAtRisk
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: RasedSloAtRisk
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Payment screening p95 is 485ms, above the 200 ms SLO
+
+  # p95 well under 200 ms: no alert.
+  - interval: 15s
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{method="POST", uri="/api/v1/payments", le="0.05"}'
+        values: '0+1500x40'
+      - series: 'http_server_requests_seconds_bucket{method="POST", uri="/api/v1/payments", le="0.2"}'
+        values: '0+1500x40'
+      - series: 'http_server_requests_seconds_bucket{method="POST", uri="/api/v1/payments", le="+Inf"}'
+        values: '0+1500x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: RasedSloAtRisk
+        exp_alerts: []
+
+  # 5 % held as unavailable for 4 minutes.
+  - interval: 15s
+    input_series:
+      - series: 'rased_screening_decisions_total{outcome="PASS"}'
+        values: '0+1400x20'
+      - series: 'rased_screening_decisions_total{outcome="HOLD"}'
+        values: '0+100x20'
+      - series: 'rased_screening_holds_total{reason="SCREENING_UNAVAILABLE"}'
+        values: '0+75x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: RasedFailClosedSpike
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: 5% of payments held as SCREENING_UNAVAILABLE
+
+  - interval: 15s
+    input_series:
+      - series: 'rased_outbox_oldest_age_seconds'
+        values: '0 15 30 45 60 75 90 105 120 135 150'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RasedOutboxLag
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: RasedOutboxLag
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: The oldest unpublished decision has waited 2m 15s
+
+  - interval: 1m
+    input_series:
+      - series: 'rased_audit_chain_valid'
+        values: '1 1 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RasedAuditChainBroken
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: RasedAuditChainBroken
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: The audit hash chain check failed

@@ -29,53 +29,65 @@ Goal: notice a problem **before** a user does, and trace any payment end to end,
 | Retention | Forever | 7–14 days (recommendation) |
 | Editable | Never | Rotated |
 
+## How it is wired
+
+```
+backend ──OTLP──► OpenTelemetry Collector ──► Prometheus ──► Grafana (dashboard, alerts)
+                                └──────────► Jaeger (traces) ◄── Grafana "Traces" link
+anomaly /metrics ───────────────────────────► Prometheus
+```
+
+- **Traces and metrics** leave the backend over OTLP through Spring Boot's own OpenTelemetry support (`spring-boot-starter-opentelemetry`, Micrometer). This replaces the Java agent first planned: same OTLP output, no extra jar or `-javaagent` flag to keep in step with the app. HTTP, Kafka, Redis and outgoing REST calls get spans; the trace id is in every log line.
+- The backend opens **no metrics endpoint**: it pushes to the collector, so nothing new is exposed on the API port.
+- Run it: `docker compose --profile core --profile obs up -d`, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` and `OTEL_METRICS_EXPORT_ENABLED=true` in `.env`, start the backend. Grafana opens on the dashboard **Rased · Screening and operations** (http://localhost:3000, read-only, no login); traces are in Jaeger (http://localhost:16686).
+- Config: `infra/observability/` (collector, Prometheus, alert rules and their tests, Grafana datasources and dashboard JSON). Edit the JSON there, not in the Grafana UI.
+
 ## Metrics
 
+Names as Prometheus shows them (Micrometer `rased.cases.review` → `rased_cases_review_seconds`).
+
 ### Technical
-| Metric | Type |
-|---|---|
-| `rased_screening_duration_seconds` | histogram (p50/p95/p99) |
-| `http_server_requests_seconds` | histogram |
-| `rased_dependency_failures_total{dependency}` | counter |
-| `resilience4j_circuitbreaker_state` | gauge |
-| `kafka_consumer_lag` / outbox unpublished rows | gauge |
-| JVM memory, GC, DB pool | standard |
+| Metric | Type | Source |
+|---|---|---|
+| `http_server_requests_seconds` | histogram, bucket edge at 200 ms | Spring MVC |
+| `resilience4j_circuitbreaker_state` | gauge | Elasticsearch breaker |
+| `rased_outbox_pending` | gauge: decisions not yet on Kafka | `OutboxRelay` |
+| `rased_outbox_oldest_age_seconds` | gauge: how long the oldest of them has waited | `OutboxRelay` |
+| JVM memory, GC, DB pool | standard | Micrometer |
 
-### Business (from the guides)
-| Metric | Meaning |
-|---|---|
-| `rased_decisions_total{outcome,reason}` | Pass/Hold counts by reason |
-| Alerts per hour | Holds per hour |
-| Alert rate | Holds / all payments |
-| `rased_case_review_seconds` | Time from case open to decision |
-| Queue lag | Oldest open case age; Kafka lag |
-| `rased_fail_closed_total` | Holds with `SCREENING_UNAVAILABLE` |
-| `rased_list_version_age_hours` | Hours since last successful list update |
-| `rased_audit_chain_valid` | 1 or 0 from the verifier |
-| `rased_assistant_tokens_total{user}` | Token use |
-| `rased_anomaly_drift_psi` | Drift score of the anomaly model's inputs (PSI, recommendation) |
+### Business
+| Metric | Meaning | Dashboard panel |
+|---|---|---|
+| `rased_screening_decisions_total{outcome}` | Pass/Hold counts | Payments / s, Pass and hold, Alerts per hour, Alert rate |
+| `rased_screening_holds_total{reason}` | Holds by reason (a payment held for two reasons counts in both) | Holds by reason, Held as unavailable (fail closed) |
+| `rased_cases_review_seconds{result}` | Time from the hold to the analyst's decision (cleared, escalated or sent for approval) | Review time |
+| `rased_cases_open`, `rased_cases_open_oldest_age_seconds` | Cases waiting, and the oldest one's age | Queue, Oldest open case |
+| `rased_cases_opened_total`, `rased_cases_actions_total`, `rased_cases_approvals_total` | Case flow | – |
+| `rased_monitoring_rule_hits_total{rule}`, `rased_monitoring_anomaly_score` | Behaviour rules and anomaly model | – |
+| `rased_audit_chain_valid` | 1 or 0 from the nightly verifier | Audit chain |
+| `rased_anomaly_feature_psi{feature}` | Drift of each anomaly model input (PSI, anomaly service `/metrics`) | – |
 
-## Dashboards (Grafana)
+## Dashboard (Grafana)
 
-1. **Screening overview:** throughput, p95 latency vs SLO line, Pass/Hold split, fail-closed count.
-2. **Compliance operations:** alerts per hour, open cases, review time, approvals pending.
-3. **Dependencies:** ES/Redis/anomaly/LLM latency, circuit breaker states, Kafka and outbox lag.
-4. **Data freshness and integrity:** list version age, audit chain validity, model drift.
+One dashboard, **Rased · Screening and operations** (`infra/observability/grafana/dashboards/rased-overview.json`):
 
-A screenshot of dashboard 1 goes into the README.
+1. **Screening:** payments per second, p95 latency against the 200 ms SLO line, share held as unavailable, alerts firing, audit chain, decisions waiting for Kafka; latency p50/p95/p99 and Pass/Hold over time.
+2. **Compliance operations:** alerts per hour, alert rate, review time, oldest open case; holds by reason, queue size, Kafka lag.
+
+A screenshot goes into the README.
 
 ## Alerts (SLO = p95 < 200 ms at 100 payments/s)
 
-| Alert | Condition (recommendation) | Severity |
-|---|---|---|
-| SLO at risk | p95 > 200 ms for 5 min, or error-budget burn rate high | Warning |
-| Fail-closed spike | `rased_fail_closed_total` rate > 1% of payments for 2 min | Critical |
-| Lists stale | list version age > 36 h | Warning |
-| Audit chain broken | `rased_audit_chain_valid == 0` | Critical |
-| Outbox lag | unpublished rows older than 60 s | Warning |
-| Model drift | drift score above threshold for 1 day | Warning |
+Rules in `infra/observability/alerts.yml`, evaluated by Prometheus, shown in Grafana's "Alerts firing" panel. `alerts-test.yml` proves each one with `promtool test rules` in CI (AC-US-27.3).
 
-Alerts are sent to a Grafana contact point (email or a free Discord/Slack webhook, recommendation).
+| Alert | Condition | Severity |
+|---|---|---|
+| `RasedSloAtRisk` | p95 of `POST /api/v1/payments` > 200 ms for 5 min | Warning |
+| `RasedFailClosedSpike` | > 1 % of payments held as `SCREENING_UNAVAILABLE` for 2 min | Critical |
+| `RasedOutboxLag` | oldest unpublished decision older than 60 s for 1 min | Warning |
+| `RasedAuditChainBroken` | `rased_audit_chain_valid == 0` | Critical |
+
+Not built yet (no metric for them): lists stale (> 36 h), model drift for a day. Sending alerts out (email, Discord webhook) needs Alertmanager or a Grafana contact point; on a laptop the dashboard is the only place they show.
 
 ## Health checks
 - Spring Boot Actuator `/actuator/health/liveness` and `/readiness`. Readiness fails when there is no current list version or the database is unreachable.
