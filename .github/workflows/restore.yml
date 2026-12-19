@@ -83,8 +83,9 @@ jobs:
           listed=$(docker compose exec -T postgres psql -U postgres -d rased -tAc \
             "select e.primary_name from list_entry e join list_current c on c.list_version_id = e.list_version_id
              where e.entity_type = 'INDIVIDUAL' order by e.source_ref limit 1")
+          names=("Sami Trabelsi" "Leila Gharbi" "Youssef Jlassi" "Ines Bouzid" "Karim Riahi")
           for i in $(seq 1 20); do
-            name="Sami Trabelsi $i"; [ $((i % 4)) = 0 ] && name="$listed"
+            name="${names[$((i % 5))]}"; [ $((i % 4)) = 0 ] && name="$listed"
             jq -n --arg name "$name" --arg i "$i" --arg day "$(date -u +%F)" '{
                 endToEndId: ("RESTORE-" + $i),
                 debtor: {name: $name, account: "TN5910006035183598478831", country: "TN", customerId: ("C-" + $i)},
@@ -140,7 +141,7 @@ jobs:
           jar=$(ls backend/target/rased-backend-*.jar)
           java -jar "$jar" verify-audit | tee verify.txt
           held=$(docker compose exec -T postgres psql -U postgres -d rased -tAc \
-            "select id from screening_decision where outcome = 'HOLD' order by decided_at limit 1")
+            "select id from screening_decision where 'SANCTIONS_MATCH' = any(hold_reasons) order by decided_at limit 1")
           java -jar "$jar" replay --decision="$held" | tee replay.txt
           {
             echo "## Restore test"
