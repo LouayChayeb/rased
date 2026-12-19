@@ -7,11 +7,15 @@
 # split over 20 machines that run at the same time.
 name: rag-eval
 
+# 20 shards of 20-30 minutes each take every free runner, so other checks wait behind them. It runs
+# when the assistant's code, settings (assistant.yml), documents or questions change, and nightly.
 on:
+  schedule:
+    - cron: '0 3 * * *'
   pull_request:
     paths:
       - 'backend/src/main/java/com/rased/assistant/**'
-      - 'backend/src/main/resources/application.yml'
+      - 'backend/src/main/resources/assistant.yml'
       - 'backend/src/test/java/com/rased/assistant/GoldenSetRun.java'
       - 'corpus/**'
       - 'eval/rag/**'
@@ -20,6 +24,7 @@ on:
     branches: [main]
     paths:
       - 'backend/src/main/java/com/rased/assistant/**'
+      - 'backend/src/main/resources/assistant.yml'
       - 'corpus/**'
       - 'eval/rag/**'
   workflow_dispatch:
