@@ -95,11 +95,15 @@ rased:
     max-connections: ${ELASTICSEARCH_MAX_CONNECTIONS:64}
   screening:
     # Fail closed (US-11, ERROR_HANDLING): a candidate search slower than this is abandoned and
-    # the payment is held. The circuit opens when half of the last 20 searches failed.
+    # the payment is held. The circuit opens when half of the last 100 searches failed (half a
+    # second at 100 payments a second), stays open 2 s, then lets 10 trial searches through.
+    # It was 20 searches and 10 s: in the load test (T-6.1) a burst of a few slow searches opened
+    # it, and about 50 payments were held for every search that really missed the time limit.
+    # With Elasticsearch down every search fails at once, so it still opens within a second.
     search-timeout: ${SCREENING_SEARCH_TIMEOUT:100ms}
-    breaker-window: 20
+    breaker-window: 100
     breaker-failure-rate: 50
-    breaker-open-for: 10s
+    breaker-open-for: 2s
 
   monitoring:
     # Which monitoring/rules-vN.yaml the behaviour rules use; stored with every decision.
