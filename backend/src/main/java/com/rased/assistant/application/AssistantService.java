@@ -4,6 +4,7 @@ import com.rased.assistant.domain.CaseFacts;
 import com.rased.assistant.domain.PromptBuilder;
 import com.rased.assistant.domain.Viewer;
 import com.rased.assistant.port.CaseFactsLookup;
+import com.rased.assistant.port.UsageLimiter;
 import java.util.UUID;
 
 /**
@@ -17,10 +18,12 @@ public class AssistantService {
 
     private final CaseFactsLookup cases;
     private final Explainer explainer;
+    private final UsageLimiter limiter;
 
-    public AssistantService(CaseFactsLookup cases, Explainer explainer) {
+    public AssistantService(CaseFactsLookup cases, Explainer explainer, UsageLimiter limiter) {
         this.cases = cases;
         this.explainer = explainer;
+        this.limiter = limiter;
     }
 
     /** Explains why the case's payment was held, or answers the analyst's question about it. */
@@ -28,8 +31,9 @@ public class AssistantService {
         if (question != null && question.length() > MAX_QUESTION_CHARS) {
             throw new IllegalArgumentException("question longer than " + MAX_QUESTION_CHARS + " characters");
         }
+        limiter.acquire(viewer.userId());
         CaseFacts facts = cases.find(caseId).orElseThrow(() -> new CaseNotFoundException(caseId));
-        return explainer.answer(PromptBuilder.Task.EXPLAIN, facts, question, viewer);
+        return counted(viewer, explainer.answer(PromptBuilder.Task.EXPLAIN, facts, question, viewer));
     }
 
     /**
@@ -37,11 +41,21 @@ public class AssistantService {
      * escalated case, and returned as text only; it is never saved or sent from here.
      */
     public Explainer.Result draftReport(UUID caseId, Viewer viewer) {
+        limiter.acquire(viewer.userId());
         CaseFacts facts = cases.find(caseId).orElseThrow(() -> new CaseNotFoundException(caseId));
         if (!facts.status().equals("ESCALATED") && !facts.status().equals("REPORT_DRAFTED")) {
             throw new NotEscalatedException(caseId, facts.status());
         }
-        return explainer.answer(PromptBuilder.Task.DRAFT_REPORT, facts, null, viewer);
+        return counted(viewer, explainer.answer(PromptBuilder.Task.DRAFT_REPORT, facts, null, viewer));
+    }
+
+    /**
+     * Adds the answer's tokens to the user's daily total. The limits themselves are checked first
+     * thing in each call, before the case is read (FR-AST-06), so a flood of questions is cheap.
+     */
+    private Explainer.Result counted(Viewer viewer, Explainer.Result result) {
+        limiter.recordTokens(viewer.userId(), result.completion().totalTokens());
+        return result;
     }
 
     public static class CaseNotFoundException extends RuntimeException {

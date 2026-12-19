@@ -13,6 +13,7 @@ import com.rased.assistant.port.Embedder;
 import com.rased.cases.api.CaseReadApi;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -25,6 +26,7 @@ class AssistantConfigurationTest {
             .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
             .withBean(JdbcClient.class, () -> mock(JdbcClient.class))
             .withBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class))
+            .withBean(StringRedisTemplate.class, () -> mock(StringRedisTemplate.class))
             .withBean(CaseReadApi.class, () -> mock(CaseReadApi.class))
             .withPropertyValues(
                     "rased.assistant.provider=ollama",
@@ -39,7 +41,9 @@ class AssistantConfigurationTest {
                     "rased.assistant.gemini.url=https://generativelanguage.googleapis.com",
                     "rased.assistant.gemini.chat-model=gemini-2.5-flash",
                     "rased.assistant.gemini.embedding-model=gemini-embedding-001",
-                    "rased.assistant.corpus.load=false");
+                    "rased.assistant.corpus.load=false",
+                    "rased.assistant.limits.per-minute=10",
+                    "rased.assistant.limits.tokens-per-day=50000");
 
     @Test
     void ollamaAloneWhenGeminiHasNoKey() {

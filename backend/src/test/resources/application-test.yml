@@ -35,3 +35,7 @@ rased:
       url: http://localhost:1
     corpus:
       load: false
+    # High enough that ordinary tests never meet them; AssistantLimitsIT sets low ones.
+    limits:
+      per-minute: 1000
+      tokens-per-day: 100000000

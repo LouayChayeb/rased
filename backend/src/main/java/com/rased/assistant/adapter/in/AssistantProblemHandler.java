@@ -3,10 +3,12 @@ package com.rased.assistant.adapter.in;
 import com.rased.CorrelationIdFilter;
 import com.rased.assistant.application.AssistantService;
 import com.rased.assistant.domain.ModelUnavailableException;
+import com.rased.assistant.port.UsageLimiter;
 import java.net.URI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -47,6 +49,32 @@ class AssistantProblemHandler {
                 "Assistant unavailable",
                 "The language model is not answering. Start Ollama (docker compose --profile ai up -d ollama)"
                         + " or try again later.");
+    }
+
+    /** AC-US-22.3: beyond the per-user limit, 429 with when to try again. */
+    @ExceptionHandler(UsageLimiter.LimitReachedException.class)
+    ResponseEntity<ProblemDetail> limitReached(UsageLimiter.LimitReachedException e) {
+        LOG.info("assistant.limit_reached limit={}", e.limit());
+        long seconds = Math.max(1, e.retryAfter().toSeconds());
+        String detail = e.limit().equals("tokens-per-day")
+                ? "You have used today's assistant allowance. It resets at midnight UTC."
+                : "Too many questions in a minute. Try again in " + seconds + " s.";
+        ResponseEntity<ProblemDetail> r =
+                problem(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Assistant limit reached", detail);
+        return ResponseEntity.status(r.getStatusCode())
+                .headers(r.getHeaders())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(r.getBody());
+    }
+
+    @ExceptionHandler(UsageLimiter.LimiterUnavailableException.class)
+    ResponseEntity<ProblemDetail> limiterUnavailable(UsageLimiter.LimiterUnavailableException e) {
+        LOG.warn("assistant.limiter_unavailable {}", e.getMessage());
+        return problem(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "assistant-unavailable",
+                "Assistant unavailable",
+                "Usage limits can't be checked right now, so the assistant is paused. Try again later.");
     }
 
     @ExceptionHandler({

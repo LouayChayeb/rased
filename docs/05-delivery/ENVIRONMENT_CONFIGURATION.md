@@ -58,7 +58,7 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `OLLAMA_CHAT_DIGEST` | first characters of the digest from `ollama list` | no | Pins the model build: another build under the same name is refused. Empty = not pinned |
 | `GEMINI_API_KEY` | *** | **yes** | From Google AI Studio. Free tier only, billing never enabled. Empty = Gemini not used |
 | `GEMINI_CHAT_MODEL` / `GEMINI_EMBEDDING_MODEL` | `gemini-2.5-flash` / `gemini-embedding-001` | no | Check the free-tier models and limits in AI Studio; they change |
-| `ASSISTANT_RATE_PER_MIN` / `ASSISTANT_TOKENS_PER_DAY` | `10` / `50000` | no | LLM10 caps (recommendation) |
+| `ASSISTANT_RATE_PER_MIN` / `ASSISTANT_TOKENS_PER_DAY` | `10` / `50000` | no | Per-user limits (LLM10, FR-AST-06): questions per minute (bursts up to this, refilled evenly) and model tokens per UTC day. Beyond either: `429` with `Retry-After`. Redis down: the assistant answers `503` (fail closed on cost) |
 | `LIST_OFAC_URL` / `LIST_UN_URL` | official URLs | no | Check current URLs and terms before use |
 | `LIST_REFRESH_CRON` | `0 0 3 * * *` | no | 03:00 UTC daily |
 | `SCREENING_SEARCH_TIMEOUT` | `100ms` | no | Longest wait for one candidate search; slower means Hold (US-11). Tests use 3 s |

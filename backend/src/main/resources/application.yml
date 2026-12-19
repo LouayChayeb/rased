@@ -137,6 +137,11 @@ rased:
       load: ${ASSISTANT_CORPUS_LOAD:true}
       first-check-after: 20s
       check-every: 10m
+    limits:
+      # Per user (LLM10): questions per minute (bursts up to this), and model tokens per UTC day.
+      # Beyond either, the answer is 429 with Retry-After.
+      per-minute: ${ASSISTANT_RATE_PER_MIN:10}
+      tokens-per-day: ${ASSISTANT_TOKENS_PER_DAY:50000}
   cases:
     # Clearing a case at or above this risk needs a second person's approval (four-eyes,
     # FR-CAS-04); escalations always do.
