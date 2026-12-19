@@ -5,8 +5,11 @@ import com.rased.screening.domain.ScoringRules;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
@@ -44,7 +47,36 @@ public final class YamlScoringRules {
                 (int) number(checks, "birth-year-tolerance"),
                 number(checks, "birth-year-penalty"),
                 number(checks, "nationality-penalty"),
-                checks.containsKey("partial-name-penalty") ? number(checks, "partial-name-penalty") : 0.0);
+                checks.containsKey("partial-name-penalty") ? number(checks, "partial-name-penalty") : 0.0,
+                checks.containsKey("common-word-penalty") ? number(checks, "common-word-penalty") : 0.0,
+                checks.containsKey("common-words") ? commonWords((String) checks.get("common-words")) : Set.of());
+    }
+
+    /**
+     * Reads a common-words file from the classpath: one {@code word count} per line, {@code #}
+     * starts a comment. Only the word is used; the count is there for people reading the file.
+     */
+    static Set<String> commonWords(String resource) {
+        String path = resource.startsWith("/") ? resource : "/" + resource;
+        try (InputStream in = YamlScoringRules.class.getResourceAsStream(path)) {
+            if (in == null) {
+                throw new IllegalStateException(path + " not found on the classpath");
+            }
+            var words = new HashSet<String>();
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                String trimmed = line.strip();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                    continue;
+                }
+                words.add(trimmed.split("\\s+")[0]);
+            }
+            if (words.isEmpty()) {
+                throw new IllegalStateException(path + " has no words");
+            }
+            return words;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @SuppressWarnings("unchecked")

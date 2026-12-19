@@ -16,7 +16,9 @@ public record Adjustment(Kind kind, BigDecimal delta, String detail) {
         BIRTH_YEAR_DIFFERS,
         NATIONALITY_DIFFERS,
         /** The names share only some of their words, e.g. a one-word alias inside a longer name. */
-        PARTIAL_NAME
+        PARTIAL_NAME,
+        /** Every word the names share is common in the lists (Mohamed, Ali), and the names differ. */
+        COMMON_WORDS_ONLY
     }
 
     public Adjustment {
