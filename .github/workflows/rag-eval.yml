@@ -39,8 +39,32 @@ env:
   SHARDS: 10
 
 jobs:
+  # Downloads the Maven dependencies once. Ten shards fetching them at the same moment get
+  # "429 Too Many Requests" from Maven Central; with this cache they build offline.
+  maven-cache:
+    name: Maven dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: m2-rag-eval-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+      - name: Resolve everything the shards need
+        working-directory: backend
+        # Without RAG_EVAL_OUT the golden-set test is skipped, but Maven still resolves the
+        # compiler, Surefire and every test dependency.
+        run: ./mvnw -B -ntp test -Dtest=GoldenSetRun -Dspotless.check.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
+
   answer-and-score:
     name: Golden set shard ${{ matrix.shard }}
+    needs: maven-cache
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -53,7 +77,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: m2-rag-eval-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          fail-on-cache-miss: true
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -83,7 +113,7 @@ jobs:
           RAG_EVAL_OUT: ${{ github.workspace }}/out/answers-${{ matrix.shard }}.jsonl
           RAG_EVAL_SHARD: ${{ matrix.shard }}
           RAG_EVAL_SHARDS: ${{ env.SHARDS }}
-        run: ./mvnw -B -ntp test -Dtest=GoldenSetRun -Dspotless.check.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
+        run: ./mvnw -B -ntp -o test -Dtest=GoldenSetRun -Dspotless.check.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
       - name: Score them with Ragas
         env:
           OLLAMA_URL: http://localhost:11434
