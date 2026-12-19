@@ -31,4 +31,29 @@ class YamlScoringRulesTest {
                         () -> YamlScoringRules.parse(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))))
                 .hasMessageContaining("secondary-checks");
     }
+
+    @Test
+    void theShippedCommonWords_load_withSpellings() {
+        ScoringRules rules = YamlScoringRules.fromClasspath();
+
+        assertThat(rules.commonWordPenalty()).isPositive();
+        assertThat(rules.commonWords().contains("mohamed")).isTrue();
+        assertThat(rules.commonWords().contains("ali")).isTrue();
+        assertThat(rules.commonWords().contains("brahim"))
+                .as("a spelling of ibrahim")
+                .isTrue();
+        assertThat(rules.commonWords().contains("trabelsi")).isFalse();
+        assertThat(rules.commonWords().contains("hamdi"))
+                .as("a family name, not ahmed")
+                .isFalse();
+    }
+
+    @Test
+    void commonWordsFile_withoutCounts_isRejected() {
+        assertThat(YamlScoringRules.commonWordCounts("screening/common-words.txt"))
+                .containsEntry("ali", 425)
+                .hasSizeGreaterThan(100);
+        assertThatThrownBy(() -> YamlScoringRules.commonWordCounts("screening/missing.txt"))
+                .hasMessageContaining("not found");
+    }
 }

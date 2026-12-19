@@ -1,11 +1,14 @@
 package com.rased.screening.adapter.out;
 
+import com.rased.screening.domain.CommonWords;
 import com.rased.screening.domain.Matcher;
 import com.rased.screening.domain.ScoringRules;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -44,7 +47,45 @@ public final class YamlScoringRules {
                 (int) number(checks, "birth-year-tolerance"),
                 number(checks, "birth-year-penalty"),
                 number(checks, "nationality-penalty"),
-                checks.containsKey("partial-name-penalty") ? number(checks, "partial-name-penalty") : 0.0);
+                checks.containsKey("partial-name-penalty") ? number(checks, "partial-name-penalty") : 0.0,
+                checks.containsKey("common-word-penalty") ? number(checks, "common-word-penalty") : 0.0,
+                checks.containsKey("common-words")
+                        ? CommonWords.from(
+                                commonWordCounts((String) checks.get("common-words")),
+                                (int) number(checks, "common-word-min-entries"),
+                                number(checks, "common-word-similarity"))
+                        : CommonWords.NONE);
+    }
+
+    /**
+     * Reads a common-words file from the classpath: one {@code word entries} per line, where
+     * entries is the number of list entries that contain the word; {@code #} starts a comment.
+     */
+    static Map<String, Integer> commonWordCounts(String resource) {
+        String path = resource.startsWith("/") ? resource : "/" + resource;
+        try (InputStream in = YamlScoringRules.class.getResourceAsStream(path)) {
+            if (in == null) {
+                throw new IllegalStateException(path + " not found on the classpath");
+            }
+            var words = new HashMap<String, Integer>();
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                String trimmed = line.strip();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                    continue;
+                }
+                String[] parts = trimmed.split("\\s+");
+                if (parts.length != 2) {
+                    throw new IllegalStateException(path + ": expected 'word entries', got '" + trimmed + "'");
+                }
+                words.put(parts[0], Integer.parseInt(parts[1]));
+            }
+            if (words.isEmpty()) {
+                throw new IllegalStateException(path + " has no words");
+            }
+            return words;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @SuppressWarnings("unchecked")

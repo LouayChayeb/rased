@@ -75,7 +75,12 @@ public final class MatchScorer {
         }
 
         List<Adjustment> adjustments = new ArrayList<>(3);
-        if (penalty(party.name(), best) > 0) {
+        if (commonWordPenalty(party.name(), best) > partialPenalty(party.name(), best)) {
+            adjustments.add(new Adjustment(
+                    Adjustment.Kind.COMMON_WORDS_ONLY,
+                    round(-rules.commonWordPenalty()),
+                    "only common words match: " + sharedWords(party.name().nameTokens(), best.nameTokens())));
+        } else if (partialPenalty(party.name(), best) > 0) {
             adjustments.add(new Adjustment(
                     Adjustment.Kind.PARTIAL_NAME,
                     round(-rules.partialNamePenalty()),
@@ -159,16 +164,59 @@ public final class MatchScorer {
         return kept.isEmpty() ? tokens : kept;
     }
 
+    /**
+     * True when the two names differ (one has a word with no partner in the other) and every word
+     * they share is a common one (thresholds-v4, rare-word evidence). "Ahmed Ben Ali" and "Ahmed
+     * Ali Iman" share "ahmed" and "ali", which together appear in thousands of list entries: on its
+     * own that says almost nothing about who the person is. A real match also shares a distinctive
+     * word, usually the family name ("Trabelsi"), or is the same name word for word.
+     *
+     * <p>Two names that match word for word ("Omar Hammami" and "Hammami Omar", or "Mohamed Ali"
+     * and "Muhammad Aly") are never affected, even when all their words are common: that is the
+     * listed name, and the birth year and nationality checks decide the rest. A shared pair is
+     * common when either of its two words is in {@code common} (spellings included, see {@link CommonWords}).
+     */
+    public static boolean onlyCommonWordsShared(NormalizedName a, NormalizedName b, CommonWords common) {
+        if (common.isEmpty()) {
+            return false;
+        }
+        SortedSet<String> tokensA = withoutCompanyForms(a.nameTokens());
+        SortedSet<String> tokensB = withoutCompanyForms(b.nameTokens());
+        if (tokensA.isEmpty() || tokensB.isEmpty() || !(anyCommon(tokensA, common) || anyCommon(tokensB, common))) {
+            return false;
+        }
+        if (shared(tokensA, tokensB) == tokensA.size() && shared(tokensB, tokensA) == tokensB.size()) {
+            return false;
+        }
+        boolean anyShared = false;
+        for (String f : tokensA) {
+            for (String t : tokensB) {
+                if (sameWord(f, t)) {
+                    if (!common.contains(f) && !common.contains(t)) {
+                        return false;
+                    }
+                    anyShared = true;
+                }
+            }
+        }
+        return anyShared;
+    }
+
+    private static boolean anyCommon(Set<String> tokens, CommonWords common) {
+        for (String t : tokens) {
+            if (common.contains(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** How many words of {@code from} have a partner in {@code to}. */
     private static int shared(Set<String> from, Set<String> to) {
         int n = 0;
         for (String f : from) {
-            String key = SpellingKey.of(f);
             for (String t : to) {
-                if (JARO_WINKLER.apply(f, t) >= SHARED_WORD
-                        || (!key.isEmpty() && key.equals(SpellingKey.of(t)))
-                        || contains(f, t)
-                        || contains(t, f)) {
+                if (sameWord(f, t)) {
                     n++;
                     break;
                 }
@@ -177,12 +225,52 @@ public final class MatchScorer {
         return n;
     }
 
+    /** Words of {@code from} that have a partner in {@code to}, for the evidence text. */
+    private static SortedSet<String> sharedWords(Set<String> from, Set<String> to) {
+        var words = new TreeSet<String>();
+        for (String f : from) {
+            for (String t : to) {
+                if (sameWord(f, t)) {
+                    words.add(f);
+                    break;
+                }
+            }
+        }
+        return words;
+    }
+
+    /**
+     * Two words count as the same word when they are close (Jaro-Winkler 0.80), have the same
+     * spelling key, or one contains the other (glued forms: "bouzaid" and "zaid").
+     */
+    private static boolean sameWord(String f, String t) {
+        String key = SpellingKey.of(f);
+        return JARO_WINKLER.apply(f, t) >= SHARED_WORD
+                || (!key.isEmpty() && key.equals(SpellingKey.of(t)))
+                || contains(f, t)
+                || contains(t, f);
+    }
+
     private static boolean contains(String longer, String shorter) {
         return shorter.length() >= 4 && longer.length() > shorter.length() && longer.contains(shorter);
     }
 
+    /**
+     * The name penalty: partial name or common words only. They don't add up: both say "the names
+     * don't agree on enough", so the larger one counts.
+     */
     private double penalty(NormalizedName a, NormalizedName b) {
+        return Math.max(partialPenalty(a, b), commonWordPenalty(a, b));
+    }
+
+    private double partialPenalty(NormalizedName a, NormalizedName b) {
         return rules.partialNamePenalty() > 0 && isPartial(a, b) ? rules.partialNamePenalty() : 0.0;
+    }
+
+    private double commonWordPenalty(NormalizedName a, NormalizedName b) {
+        return rules.commonWordPenalty() > 0 && onlyCommonWordsShared(a, b, rules.commonWords())
+                ? rules.commonWordPenalty()
+                : 0.0;
     }
 
     /**

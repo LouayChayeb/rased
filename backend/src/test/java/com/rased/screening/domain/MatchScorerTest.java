@@ -239,4 +239,76 @@ class MatchScorerTest {
         assertThatThrownBy(() -> new ScoringRules("x", RULES.weights(), 0.6, 1, 0.1, 0.1, 1.5))
                 .hasMessageContaining("partialNamePenalty");
     }
+
+    private static final CommonWords COMMON =
+            CommonWords.of(Set.of("mohamed", "muhammad", "ahmed", "ali", "aly", "hassan", "omar"));
+
+    private static final ScoringRules COMMON_RULES =
+            new ScoringRules("common", RULES.weights(), 0.66, 1, 0.15, 0.05, 0.35, 0.35, COMMON);
+
+    private boolean onlyCommon(String a, String b) {
+        return MatchScorer.onlyCommonWordsShared(normalizer.normalize(a), normalizer.normalize(b), COMMON);
+    }
+
+    @Test
+    void sharingOnlyCommonWords_whileTheNamesDiffer_isCommonOnly() {
+        assertThat(onlyCommon("Ahmed Ben Ali", "Ahmed Ali Iman")).isTrue();
+        assertThat(onlyCommon("Mohamed Ali Trabelsi", "Muhammad Aly Gharbi")).isTrue();
+    }
+
+    @Test
+    void aSharedDistinctiveWord_isNotCommonOnly() {
+        assertThat(onlyCommon("Mohamed Trabelsi", "Chabaane Ben Mohamed Trabelsi"))
+                .isFalse();
+        assertThat(onlyCommon("Ahmed Saidi", "Ahmad Saidi")).isFalse();
+    }
+
+    @Test
+    void sameWordsInAnyOrderOrSpelling_isNeverCommonOnly() {
+        // That is the listed name itself: birth year and nationality decide the rest.
+        assertThat(onlyCommon("Omar Hassan", "Hassan Omar")).isFalse();
+        assertThat(onlyCommon("Mohamed Ali", "Muhammad Aly")).isFalse();
+    }
+
+    @Test
+    void noSharedWord_orNoCommonWords_isNotCommonOnly() {
+        assertThat(onlyCommon("Karim Haddad", "Walid Jlassi")).isFalse();
+        assertThat(MatchScorer.onlyCommonWordsShared(
+                        normalizer.normalize("Ahmed Ali"), normalizer.normalize("Ahmed Ali Iman"), CommonWords.NONE))
+                .isFalse();
+    }
+
+    @Test
+    void commonWordsOnly_isPenalised_andExplained() {
+        var commonScorer = new MatchScorer(COMMON_RULES);
+        NameHit hit =
+                commonScorer.score(party("Ahmed Ben Ali", null, null), candidate(null, Set.of(), "Ahmed Ali Iman"));
+
+        assertThat(hit.adjustments()).singleElement().satisfies(a -> {
+            assertThat(a.kind()).isEqualTo(Adjustment.Kind.COMMON_WORDS_ONLY);
+            assertThat(a.delta()).isEqualByComparingTo("-0.35");
+            assertThat(a.detail()).contains("ahmed", "ali");
+        });
+        assertThat(hit.hit()).isFalse();
+        assertThat(new MatchScorer(PARTIAL_RULES)
+                        .score(party("Ahmed Ben Ali", null, null), candidate(null, Set.of(), "Ahmed Ali Iman"))
+                        .hit())
+                .as("without the rule it was a hit")
+                .isTrue();
+    }
+
+    @Test
+    void partialAndCommonOnly_doNotAddUp() {
+        var commonScorer = new MatchScorer(COMMON_RULES);
+        NameHit hit = commonScorer.score(party("Ali", null, null), candidate(null, Set.of(), "Ali Haddad"));
+
+        assertThat(hit.adjustments()).hasSize(1);
+        assertThat(hit.adjustments().get(0).delta()).isEqualByComparingTo("-0.35");
+    }
+
+    @Test
+    void commonWordPenalty_isValidated() {
+        assertThatThrownBy(() -> new ScoringRules("x", RULES.weights(), 0.6, 1, 0.1, 0.1, 0.35, 2.0, COMMON))
+                .hasMessageContaining("commonWordPenalty");
+    }
 }
