@@ -52,7 +52,10 @@ def judge():
         os.environ.get("JUDGE_MODEL", "llama3.2:3b"),
         provider="openai",
         client=client,
-        mode=instructor.Mode.JSON,
+        # JSON_SCHEMA sends the answer's schema as response_format, and Ollama then constrains the
+        # model to it (structured outputs). Plain JSON mode left a 3B judge writing JSON that
+        # missed required fields in about half of the judgements.
+        mode=instructor.Mode.JSON_SCHEMA,
         temperature=0,
         max_tokens=1024,
     )
@@ -123,6 +126,8 @@ async def score(answers: list[str], out_path: str) -> None:
             scored = await score_row(row, metrics)
             scored["judgeSeconds"] = round(time.monotonic() - start, 1)
             print(json.dumps({k: scored.get(k) for k in ["id", *RAGAS_METRICS, "judgeSeconds"]}), flush=True)
+            for name, error in scored["errors"].items():
+                print(f"  {scored['id']} {name}: {error[:200]!r}", flush=True)
             f.write(json.dumps(scored) + "\n")
             f.flush()
 

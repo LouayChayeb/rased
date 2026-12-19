@@ -132,7 +132,7 @@ jobs:
   report:
     name: RAG golden set (Ragas)
     needs: answer-and-score
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
