@@ -369,6 +369,44 @@
           </execution>
         </executions>
       </plugin>
+
+      <!-- PIT: mutation testing (NFR-MAINT-02). Changes the domain code in small ways (flips a
+           condition, drops a call) and checks that some test fails each time. Not part of the
+           normal build: `./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`
+           → target/pit-reports/index.html. Fails under 70 % of mutants killed. -->
+      <plugin>
+        <groupId>org.pitest</groupId>
+        <artifactId>pitest-maven</artifactId>
+        <version>1.31.0</version>
+        <dependencies>
+          <dependency>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-junit5-plugin</artifactId>
+            <version>1.2.3</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <targetClasses>
+            <param>com.rased.*.domain.*</param>
+          </targetClasses>
+          <targetTests>
+            <param>com.rased.*</param>
+          </targetTests>
+          <!-- Integration tests need Docker and minutes each; the domain is covered by unit tests. -->
+          <excludedTestClasses>
+            <param>*IT</param>
+            <param>*Run</param>
+          </excludedTestClasses>
+          <threads>4</threads>
+          <timestampedReports>false</timestampedReports>
+          <outputFormats>
+            <param>HTML</param>
+            <param>XML</param>
+          </outputFormats>
+          <mutationThreshold>70</mutationThreshold>
+          <timeoutConstant>8000</timeoutConstant>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>
