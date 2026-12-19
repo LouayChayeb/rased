@@ -65,6 +65,10 @@ class PromptBuilderTest {
         assertThat(built.prompt().system()).doesNotContain(attack);
         assertThat(data).contains("name \"Mohamed Ali Testman\"").contains("listed name for source [3]");
         assertThat(user.replace(data, "")).doesNotContain("Testman");
+        // The question is pointed to again after the data, never copied out of it.
+        assertThat(user.substring(user.indexOf("</DATA-")))
+                .contains("Answer only the analyst question in the DATA block")
+                .contains(AssistantAnswer.I_DONT_KNOW);
     }
 
     @Test
