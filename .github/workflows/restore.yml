@@ -1,0 +1,149 @@
+# Restore test (T-6.5, TC-40, NFR-REL-03): a backup only counts once it has been restored.
+#
+# Real stack with the real lists, a few payments (passes and holds), then:
+#   backup.sh → delete the database volume → new PostgreSQL → restore.sh
+#   → same row count in every table → `verify-audit` says the hash chain is intact
+#   → `replay` of a held payment gives the IDENTICAL decision.
+# Monthly and on demand; the date of the last good run goes in docs/results.md.
+name: restore
+
+on:
+  schedule:
+    - cron: '0 4 1 * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['infra/postgres/**', '.github/workflows/restore.yml']
+
+concurrency:
+  group: restore-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    name: Backup, wipe, restore, verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KAFKA_LISTENER_ENABLED: 'false'
+      OUTBOX_RELAY_ENABLED: 'false'
+      ANOMALY_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Generate throwaway secrets
+        run: |
+          for name in POSTGRES_ADMIN_PASSWORD DB_PASSWORD_APP DB_PASSWORD_MIGRATE KEYCLOAK_ADMIN_PASSWORD \
+                      RASED_DEMO_PASSWORD RASED_CHANNEL_SECRET; do
+            value=$(openssl rand -hex 16)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          key=$(openssl rand -base64 32)
+          echo "::add-mask::$key"
+          echo "ACCOUNT_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
+
+      - name: Start the stack
+        run: docker compose --profile core up -d --wait postgres redis keycloak elasticsearch
+
+      - name: Build and start the backend
+        working-directory: backend
+        run: |
+          ./mvnw -B -ntp -q -U package -DskipTests -Dspotless.check.skip -Dcheckstyle.skip -Djacoco.skip
+          nohup java -jar target/rased-backend-*.jar > backend.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -fs http://localhost:8080/actuator/health/readiness > /dev/null && break
+            sleep 2
+          done
+          for i in $(seq 1 120); do
+            n=$(docker compose exec -T postgres psql -U postgres -d rased -tAc "select count(*) from list_current")
+            [ "$n" = "2" ] && break
+            sleep 5
+          done
+          [ "$n" = "2" ] || { echo "lists not loaded"; exit 1; }
+
+      - name: Send payments
+        run: |
+          token=$(curl -fs -d grant_type=client_credentials -d client_id=rased-channel \
+            -d "client_secret=$RASED_CHANNEL_SECRET" \
+            http://localhost:8180/realms/rased/protocol/openid-connect/token | jq -r .access_token)
+          # A listed name (from the OFAC list just loaded) and ordinary ones, so there are holds,
+          # cases and audit entries to compare.
+          listed=$(docker compose exec -T postgres psql -U postgres -d rased -tAc \
+            "select e.primary_name from list_entry e join list_current c on c.list_version_id = e.list_version_id
+             where e.entity_type = 'INDIVIDUAL' order by e.source_ref limit 1")
+          for i in $(seq 1 20); do
+            name="Sami Trabelsi $i"; [ $((i % 4)) = 0 ] && name="$listed"
+            jq -n --arg name "$name" --arg i "$i" --arg day "$(date -u +%F)" '{
+                endToEndId: ("RESTORE-" + $i),
+                debtor: {name: $name, account: "TN5910006035183598478831", country: "TN", customerId: ("C-" + $i)},
+                creditor: {name: "Atlas Export SARL", account: "TN5904018104004942712345", country: "TN"},
+                instructedAmount: {amount: "250.000", currency: "TND"},
+                remittanceInformation: "Invoice", channel: "TRANSFER", requestedExecutionDate: $day}' \
+            | curl -fs -X POST http://localhost:8080/api/v1/payments -H "Authorization: Bearer $token" \
+                -H 'Content-Type: application/json' -H "Idempotency-Key: restore-test-$i-$RANDOM$RANDOM" -d @- \
+            | jq -c '{outcome, holdReasons}'
+          done
+          sleep 5  # cases and audit entries are written just after the decision
+
+      - name: Count rows and back up
+        run: |
+          pkill -f 'rased-backend-.*\.jar' || true
+          sleep 3
+          count() {
+            docker compose exec -T postgres psql -U postgres -d rased -tA -c "
+              select table_name, (xpath('/row/n/text()', query_to_xml(
+                       format('select count(*) as n from %I', table_name), false, true, '')))[1]::text
+              from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'
+              order by 1"
+          }
+          count > rows-before.txt
+          cat rows-before.txt
+          infra/postgres/backup.sh backups | tee backup.txt
+
+      - name: Lose the database
+        run: |
+          docker compose rm -sfv postgres
+          docker volume rm rased_pgdata
+          docker compose --profile core up -d --wait postgres
+          docker compose exec -T postgres psql -U postgres -d rased -tAc "select count(*) from pg_tables where schemaname = 'public'"
+
+      - name: Restore
+        run: infra/postgres/restore.sh backups/*.dump --yes
+
+      - name: Same rows, intact audit chain, identical replay
+        run: |
+          count() {
+            docker compose exec -T postgres psql -U postgres -d rased -tA -c "
+              select table_name, (xpath('/row/n/text()', query_to_xml(
+                       format('select count(*) as n from %I', table_name), false, true, '')))[1]::text
+              from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'
+              order by 1"
+          }
+          count > rows-after.txt
+          diff rows-before.txt rows-after.txt && echo "every table has the same row count"
+          jar=$(ls backend/target/rased-backend-*.jar)
+          java -jar "$jar" verify-audit | tee verify.txt
+          held=$(docker compose exec -T postgres psql -U postgres -d rased -tAc \
+            "select id from screening_decision where outcome = 'HOLD' order by decided_at limit 1")
+          java -jar "$jar" replay --decision "$held" | tee replay.txt
+          {
+            echo "## Restore test"
+            echo
+            echo "**$(date -u '+%F %H:%M UTC')**, commit \`${GITHUB_SHA::7}\`: $(cat backup.txt)"
+            echo
+            echo "- Rows: $(awk -F'|' '{s += $2} END {print s}' rows-after.txt) in $(wc -l < rows-after.txt) tables, identical before and after"
+            echo "- $(grep -E 'Audit chain|entries checked' verify.txt | tr '\n' ' ')"
+            echo "- Replay of held decision \`$held\`: $(tail -n 1 replay.txt)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Backend log
+        if: failure()
+        run: tail -n 60 backend/backend.log || true

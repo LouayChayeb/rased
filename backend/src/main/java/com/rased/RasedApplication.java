@@ -3,6 +3,7 @@ package com.rased;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -17,12 +18,21 @@ import org.springframework.context.annotation.Bean;
  * <p>{@code java -jar rased.jar replay --decision <id>} replays one past decision and exits (US-25):
  * 0 identical, 1 different, 2 not replayable, 3 unknown decision or bad arguments. It uses the same
  * database and Elasticsearch settings as the server, on a random port, without the background jobs.
+ *
+ * <p>{@code java -jar rased.jar verify-audit} checks the audit hash chain and exits: 0 intact,
+ * 1 broken (TC-40, after a restore).
  */
 @SpringBootApplication
 public class RasedApplication {
 
     /** The first argument that turns the app into the one-off replay command. */
     public static final String REPLAY = "replay";
+
+    /** The first argument that turns the app into the one-off audit chain check. */
+    public static final String VERIFY_AUDIT = "verify-audit";
+
+    /** Every one-off command: started without a web port or background jobs, then exits. */
+    static final Set<String> COMMANDS = Set.of(REPLAY, VERIFY_AUDIT);
 
     /** Background work a one-off command must not start. Command-line values beat the environment. */
     static final List<String> COMMAND_SETTINGS = List.of(
@@ -34,7 +44,7 @@ public class RasedApplication {
             "--rased.outbox.relay-enabled=false");
 
     public static void main(String[] args) {
-        if (args.length > 0 && REPLAY.equals(args[0])) {
+        if (args.length > 0 && COMMANDS.contains(args[0])) {
             var all = new ArrayList<>(List.of(args));
             all.addAll(COMMAND_SETTINGS);
             ConfigurableApplicationContext context =
