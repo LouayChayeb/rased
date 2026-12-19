@@ -1,5 +1,6 @@
 package com.rased.audit.application;
 
+import com.rased.assistant.api.AssistantInteracted;
 import com.rased.audit.domain.AuditEntry;
 import com.rased.audit.domain.NewAuditEntry;
 import com.rased.audit.port.AuditStore;
@@ -62,6 +63,32 @@ public class AuditLog {
         payload.put("commentSha256", e.commentSha256());
         return store.append(new NewAuditEntry(
                 "CASE_" + e.action(), e.actor(), e.at(), NONE, NONE, NONE, json.writeValueAsString(payload)));
+    }
+
+    /**
+     * Records an assistant answer (FR-AUD-04, AC-US-20.4): the prompt's and answer's SHA-256, the
+     * corpus sections used and the model version. The full text is in {@code
+     * assistant_interaction}; these hashes prove it hasn't changed since.
+     */
+    public AuditEntry assistantInteraction(AssistantInteracted e) {
+        var payload = new LinkedHashMap<String, Object>();
+        payload.put("interactionId", e.interactionId().toString());
+        payload.put("caseId", e.caseId().toString());
+        payload.put("task", e.task());
+        payload.put("promptSha256", e.promptSha256());
+        payload.put("sources", e.sourceRefs());
+        payload.put("answerSha256", e.answerSha256());
+        payload.put("dontKnow", e.dontKnow());
+        payload.put("injectionFlagged", e.injectionFlagged());
+        payload.put("tokensUsed", e.tokensUsed());
+        return store.append(new NewAuditEntry(
+                "ASSISTANT_INTERACTION",
+                e.actor(),
+                e.at(),
+                NONE,
+                NONE,
+                e.modelVersion(),
+                json.writeValueAsString(payload)));
     }
 
     /** Records a four-eyes decision, naming both the maker and the checker (AC-US-15.3). */
