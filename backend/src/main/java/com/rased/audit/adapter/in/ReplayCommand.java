@@ -17,7 +17,7 @@ import org.springframework.boot.ExitCodeGenerator;
 import org.springframework.stereotype.Component;
 
 /**
- * {@code java -jar rased.jar replay --decision <id>} (US-25, AC-US-25.1): prints the payment's
+ * {@code java -jar rased.jar replay --decision=<id>} (US-25, AC-US-25.1): prints the payment's
  * inputs, the recorded versions, the evidence before and after, and {@code IDENTICAL}, {@code
  * DIFFERENT} or {@code NOT_REPLAYABLE}. Does nothing when the app is started as a server.
  *
@@ -57,7 +57,7 @@ class ReplayCommand implements ApplicationRunner, ExitCodeGenerator {
 
     int execute(List<String> decision) {
         if (decision == null || decision.size() != 1) {
-            out.println("Usage: java -jar rased.jar replay --decision <decision id>");
+            out.println("Usage: java -jar rased.jar replay --decision=<decision id>");
             return USAGE;
         }
         UUID id;
