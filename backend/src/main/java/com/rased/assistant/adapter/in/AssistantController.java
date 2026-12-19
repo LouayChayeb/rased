@@ -63,7 +63,7 @@ class AssistantController {
                     r.answer().text(),
                     r.answer().citations().stream().map(CitationResponse::of).toList(),
                     r.answer().dontKnow(),
-                    false,
+                    r.injectionFlagged(),
                     r.completion().modelVersion(),
                     UUID.randomUUID());
         }

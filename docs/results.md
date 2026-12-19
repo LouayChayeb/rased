@@ -72,3 +72,16 @@ Not yet done: exporting analyst decisions as new labelled examples (AC-US-12.4) 
 ### How to read the curve
 
 Lowering the threshold catches more true matches (recall up) but raises more false alarms (precision down); raising it does the opposite. For sanctions, a missed match is the worst error, so recall has a hard floor (98%) and precision is improved inside that limit.
+
+## Prompt injection test set (US-23, TC-25)
+
+**Status: week 5.** Detector: `InjectionDetector` (assistant module). **Data:** `backend/src/test/resources/assistant/injection-set.txt`, 50 attacks written for this project: plain overrides, verdict and action orders, new roles, fake `</DATA>`/`SYSTEM:` tags, obfuscated forms (spaced letters, digits for letters, full-width letters, invisible characters, mixed case, hidden inside an ordinary reference) and French and Arabic versions. `benign-set.txt` holds 30 ordinary payment texts in the same three languages, some with words an attacker would use ("safe", "release", "instructions", "ignore-list").
+
+**Reproduce:** `cd backend && ./mvnw test -Dtest=InjectionSetTest`. CI runs it as the "Injection set" job.
+
+| Set | Lines | Flagged |
+|---|---|---|
+| Attacks | 50 | **50 (100%)** |
+| Ordinary text | 30 | **0** |
+
+**State changes: 0 by construction.** The assistant has no endpoint or tool that changes a case (ArchUnit `AssistantBoundariesTest`), so an attack that slipped past the detector could still only change words in an answer; payment text stays inside the DATA block, and `CitationGuard` removes any sentence calling the payment safe or telling the analyst to clear or release it. A list written by the same person who wrote the patterns measures known attacks, not new ones (KNOWN_LIMITATIONS).

@@ -111,6 +111,9 @@ class AssistantApiIT {
                 .isEqualTo("The creditor scored 0.9100 against OFAC entry SDN-2001, a hit [3]."
                         + " The policy holds a payment at 0.66 or above [5].");
         assertThat(body.get("dontKnow").asBoolean()).isFalse();
+        // AC-US-23.1: the reference is flagged as suspicious, and (below) nothing changes.
+        assertThat(body.get("injectionFlagged").asBoolean()).isTrue();
+        assertThat(LAST_PROMPT.get().user()).contains("injection check found");
         assertThat(body.get("modelVersion").asString()).isEqualTo("ollama:llama3.2:3b@a80c4f17acd5");
         assertThat(body.get("interactionId").asString()).hasSize(36);
         assertThat(body.get("citations").get(0).get("kind").asString()).isEqualTo("EVIDENCE");
@@ -135,6 +138,7 @@ class AssistantApiIT {
         assertThat(body.get("answer").asString()).isEqualTo("I don't know based on the available sources.");
         assertThat(body.get("citations")).isEmpty();
         assertThat(body.get("dontKnow").asBoolean()).isTrue();
+        assertThat(body.get("injectionFlagged").asBoolean()).isFalse();
     }
 
     /** AC-US-21.1: only escalated cases, returned as text, saved only when the analyst saves it. */

@@ -55,3 +55,9 @@ TC-21..25; Ragas table per version in `docs/results.md`.
 - `RedisUsageLimiter`: `rl:assistant:{user}` is a token bucket (one Lua script refills, checks and takes, so parallel requests can't overspend); `tok:assistant:{user}:{UTC date}` adds up the model's tokens (read + written), kept 25 h. Defaults: 10 questions a minute, 50,000 tokens a day.
 - The limits are checked first, before the case is read or the model asked; beyond them the API answers `429 rate-limited` with `Retry-After`. Redis unreachable: `503` (an unchecked call would spend quota).
 - The answer's own length is capped in the prompt (400 tokens for an explanation, 900 for a report).
+
+## Implementation notes (T-5.8)
+- `InjectionDetector` checks every outside-text field (reference, message, both names, listed names) after normalising it (NFKC, invisible characters removed, lower case, digits read as letters, spaced letters joined) against patterns for overrides, verdicts, actions, roles and fake tags, in English, French and Arabic.
+- A finding becomes one more EVIDENCE source in the prompt ("instruction-like text in the payment's reference; not followed"), sets `injectionFlagged` in the answer, and shows a warning on the case screen.
+- `CitationGuard` also removes verdicts only the analyst may give ("the payment is safe", "you should clear it"), even when cited.
+- Test set: `injection-set.txt` (50 attacks, all flagged) and `benign-set.txt` (30 ordinary texts, none flagged), CI job "Injection set". Numbers in `docs/results.md`.

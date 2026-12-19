@@ -42,6 +42,7 @@ Being honest about limits is part of quality. This content goes into the README'
 - **The rule explanation on the case screen is in English** in both languages; the rule's name is translated. The detail comes from the server, which doesn't know the reader's language.
 - **Counters are kept in arrival order.** A payment arriving long after its own time (a late retry) can see a slightly shorter history. The decision is stored once, so this never changes an existing decision.
 - **The assistant's re-rank is rule-based, not a model.** After merging keyword and vector results (reciprocal rank fusion), chunks that contain an exact rule name, hold reason or section ID from the question move up. A cross-encoder model would judge meaning better but adds seconds per question on a laptop CPU and another model to download (ADR-0010).
+- **The injection detector knows the attacks it was written for.** It flags all 50 lines of its test set, but a new phrasing could pass it. That would not change anything (the assistant has no tool that acts, payment text stays in the DATA block, verdicts are removed from answers); the analyst would only miss the warning.
 
 ## Hosting
 - **The live demo may not be hosted.** If Azure for Students credit isn't available, the project ships a 2-minute video, `docker compose up` instructions, and validated Terraform. Any Azure deployment is temporary and destroyed after recording (ADR-0012).
