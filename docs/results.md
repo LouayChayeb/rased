@@ -105,3 +105,42 @@ Lowering the threshold catches more true matches (recall up) but raises more fal
 - **Context precision is low (0.456)** because each prompt carries every piece of case evidence plus four corpus sections, and most questions need one or two. That is by design (the model must see the whole case), so it is tracked for drops, not pushed up.
 - **5 answerable questions got "I don't know"**: the safe failure when the question's wording and the source differ.
 - The first two rows were judged by the same 3B model that wrote the answers; it marked plainly supported one-sentence answers as half unsupported, so they are not comparable with the rest.
+
+## Load test (US-27, TC-38, TC-30)
+
+_Numbers added after the load run with the partial-name fix._
+
+## Mutation testing (T-6.3)
+
+**Tool:** PIT 1.31.0 with the JUnit 5 plugin, on the pure domain code (`com.rased.*.domain.*`), unit tests only. **Reproduce:** the nightly `mutation` workflow, or `cd backend && ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`. The build fails below 70%.
+
+PIT makes small changes to the code (a `<` becomes `<=`, a `+` becomes `-`, a return value is replaced) and runs the tests again. A change the tests don't notice ("survived") is a line where the tests check less than they seem to.
+
+| Mutants | Killed | Mutation score | Test strength |
+|---|---|---|---|
+| 553 | 471 | **85%** | 88% |
+
+Test strength leaves out mutants that no test runs. Most survivors are in messages and `toString` text, or change a value by an amount no rule depends on.
+
+## Security scans (T-6.4)
+
+**Reproduce:** the `security` workflow (every PR that touches dependencies, Dockerfiles or the API, and weekly). No third-party actions: Trivy is downloaded with a checked SHA-256, ZAP runs from its official image.
+
+| Scan | Target | Result |
+|---|---|---|
+| Trivy 0.77.0 (dependencies, secrets, misconfiguration) | repository, backend jar, anomaly image | **0 high or critical** after the fixes below |
+| OWASP ZAP API scan | running backend, from `api/openapi.yaml`, with a channel token | 120 checks passed, **0 warnings, 0 high** |
+
+The first scan found three things, all fixed: `lz4-java` and `snappy-java` (pulled in by the Kafka client) had known CVEs, so their fixed versions are pinned in `pom.xml`; and the anomaly image still carried `pip` with its own bundled libraries, which the service never uses at run time, so the image removes it. Each scan also writes a CycloneDX SBOM (list of every component).
+
+## Backup and restore drill (T-6.5)
+
+**Reproduce:** the monthly `restore` workflow, or `infra/postgres/backup.sh` and `infra/postgres/restore.sh <file> --yes`. Last run 2026-12-19.
+
+The drill screens 20 payments (one to a listed name), takes a backup (5.8 MB with both lists), **deletes the database and its volume**, restores, and then checks:
+
+| Check | Result |
+|---|---|
+| Rows in every table, before and after | identical |
+| Audit chain (`java -jar rased.jar verify-audit`) | **valid**, 20 entries |
+| Replay of the held decision (`replay --decision=<id>`) | **IDENTICAL** |
