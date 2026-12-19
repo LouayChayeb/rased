@@ -29,3 +29,10 @@
 
 ## How we'll know it was right
 TC-21..25; Ragas table per version in `docs/results.md`.
+
+## Implementation notes (T-5.2)
+- `corpus/` at the repository root holds the documents: screening policy, rule descriptions, FATF R.6/10/16/20 summary notes, and supervisor guidance (`access: SUPERVISOR`). Maven packs it into the jar.
+- `corpus/CHECKSUMS.sha256` is the reviewed list. `CorpusIngestor` refuses any file that is not listed or whose SHA-256 differs, and keeps the reviewed version already loaded. `ReviewedCorpusTest` fails the build when a document changed without its checksum.
+- `MarkdownChunker` makes one chunk per `##`/`###` section (long sections are cut at paragraph ends, about 1,500 characters). Headings start with a section ID (`4.2`, `R.16`, `STRUCTURING`), which is what citations name: `corpus/screening-policy.md#4.2`.
+- Tables `rag_document` and `rag_chunk` (V15): `vector(768)` with an HNSW cosine index, and a generated `tsvector` with a GIN index for the keyword half of the search.
+- Loading runs 20 s after start and every 10 minutes; unchanged documents (same checksum and embedding model) are skipped. If the embedding model is down, the run stops and the next one tries again.

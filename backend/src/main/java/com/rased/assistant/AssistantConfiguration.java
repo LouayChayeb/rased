@@ -1,17 +1,26 @@
 package com.rased.assistant;
 
+import com.rased.assistant.adapter.in.CorpusLoadJob;
 import com.rased.assistant.adapter.out.AssistantProperties;
+import com.rased.assistant.adapter.out.ClasspathCorpusSource;
 import com.rased.assistant.adapter.out.FallbackAssistant;
 import com.rased.assistant.adapter.out.GeminiAssistant;
 import com.rased.assistant.adapter.out.GeminiEmbedder;
+import com.rased.assistant.adapter.out.JdbcCorpusStore;
 import com.rased.assistant.adapter.out.OllamaAssistant;
 import com.rased.assistant.adapter.out.OllamaEmbedder;
+import com.rased.assistant.application.CorpusIngestor;
 import com.rased.assistant.port.Assistant;
+import com.rased.assistant.port.CorpusStore;
 import com.rased.assistant.port.Embedder;
+import java.time.Clock;
 import java.util.Locale;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -52,6 +61,22 @@ class AssistantConfiguration {
                 throw new IllegalStateException(
                         "rased.assistant.embedding.provider must be ollama or gemini, not " + e.provider());
         };
+    }
+
+    @Bean
+    CorpusStore corpusStore(JdbcClient jdbc, JdbcTemplate template) {
+        return new JdbcCorpusStore(jdbc, template, Clock.systemUTC());
+    }
+
+    @Bean
+    CorpusIngestor corpusIngestor(CorpusStore store, Embedder embedder) {
+        return new CorpusIngestor(new ClasspathCorpusSource("corpus"), store, embedder);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "rased.assistant.corpus.load", havingValue = "true", matchIfMissing = true)
+    CorpusLoadJob corpusLoadJob(CorpusIngestor ingestor) {
+        return new CorpusLoadJob(ingestor);
     }
 
     private static Assistant chat(String name, AssistantProperties p, JsonMapper json, String property) {

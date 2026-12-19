@@ -178,14 +178,19 @@ erDiagram
   RAG_DOCUMENT ||--o{ RAG_CHUNK : "split into"
   RAG_DOCUMENT {
     uuid id PK
-    text source_path
+    text source_path UK
+    text title
     text version_checksum
     text access_scope
+    text embedding_model
+    timestamptz ingested_at
   }
   RAG_CHUNK {
     uuid id PK
     uuid document_id FK
+    int position
     text section
+    text heading
     text content
     vector embedding
     tsvector content_tsv

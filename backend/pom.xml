@@ -225,6 +225,19 @@
   </profiles>
 
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <!-- The assistant's reviewed documents (ADR-0010), loaded into pgvector at start. -->
+        <directory>../corpus</directory>
+        <targetPath>corpus</targetPath>
+        <excludes>
+          <exclude>README.md</exclude>
+        </excludes>
+      </resource>
+    </resources>
     <testResources>
       <testResource>
         <directory>src/test/resources</directory>
