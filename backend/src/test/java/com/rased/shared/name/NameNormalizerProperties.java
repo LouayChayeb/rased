@@ -87,4 +87,41 @@ public class NameNormalizerProperties {
                 "Ould");
         return Arbitraries.oneOf(latin, arabic, known).list().ofMinSize(1).ofMaxSize(6);
     }
+
+    @Property(tries = 2000)
+    void plainAscii_skipsTransliteration_withTheSameResult(@ForAll("ascii") String text) { // T-6.1 fast path
+        assertThat(NameNormalizer.toAscii(text)).isEqualTo(NameNormalizer.toAsciiAlways(text));
+    }
+
+    @Property(tries = 2000)
+    void spellingKey_isTheSameAsTheRegexVersion(@ForAll("tokens") String token) { // T-6.1
+        assertThat(SpellingKey.of(token)).isEqualTo(regexSpellingKey(token));
+    }
+
+    @Provide
+    Arbitrary<String> ascii() {
+        return Arbitraries.strings().withCharRange(' ', '~').ofMaxLength(40);
+    }
+
+    @Provide
+    Arbitrary<String> tokens() {
+        return Arbitraries.strings().withCharRange('a', 'z').ofMaxLength(14);
+    }
+
+    /** SpellingKey as it was before T-6.1 (regular expression), to check the faster one. */
+    private static String regexSpellingKey(String token) {
+        String s = token.toLowerCase(java.util.Locale.ROOT)
+                .replace("dh", "d")
+                .replace("th", "t")
+                .replace("kh", "k")
+                .replace("gh", "g")
+                .replace("sh", "s")
+                .replace("ch", "s")
+                .replace("ph", "f")
+                .replace("dj", "j")
+                .replace("ou", "u");
+        s = s.replace('q', 'k').replace('c', 'k').replace('z', 's').replace("x", "ks");
+        s = s.replaceAll("[aeiouwy]", "");
+        return s.replaceAll("(.)\\1+", "$1");
+    }
 }

@@ -40,14 +40,21 @@ public final class SpellingKey {
                 .replace("dj", "j")
                 .replace("ou", "u");
         s = s.replace('q', 'k').replace('c', 'k').replace('z', 's').replace("x", "ks");
-        s = s.replaceAll("[aeiouwy]", "");
-        return collapseRepeats(s);
+        return withoutVowelsAndRepeats(s);
     }
 
-    private static String collapseRepeats(String s) {
+    /**
+     * Drops a, e, i, o, u, w, y, then collapses repeated letters ("mhhmd" → "mhmd"), in one pass.
+     * It was a regular expression, compiled again on every call; the scorer asks for keys
+     * thousands of times a second.
+     */
+    private static String withoutVowelsAndRepeats(String s) {
         var out = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
+            if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' || c == 'w' || c == 'y') {
+                continue;
+            }
             if (out.isEmpty() || out.charAt(out.length() - 1) != c) {
                 out.append(c);
             }
