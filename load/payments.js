@@ -26,6 +26,9 @@ const OUT = __ENV.OUT || 'load/out';
 // es-down; in steady it shows how often the production time limits were missed under load.
 const failClosed = new Rate('fail_closed');
 const held = new Rate('held');
+// Share of screened answers (not held as unavailable) held as SANCTIONS_MATCH. The load names are
+// ordinary Tunisian names and companies, so this is the false-alarm rate against the real lists.
+const listHit = new Rate('list_hit');
 const status5xx = new Counter('status_5xx');
 
 const SCENARIOS = {
@@ -81,6 +84,7 @@ const THRESHOLDS = {
     'http_req_failed{phase:measured}': ['rate<0.01'],
     status_5xx: ['count==0'],
     fail_closed: ['rate<0.01'],
+    list_hit: ['rate<0.05'],
   },
   spike: {
     'http_req_failed{phase:measured}': ['rate<0.01'],
@@ -108,6 +112,7 @@ if (!SCENARIOS[SCENARIO]) {
 const ALWAYS_REPORTED = {
   'http_req_duration{phase:measured}': ['max>=0'],
   'http_req_failed{phase:measured}': ['rate>=0'],
+  list_hit: ['rate>=0'],
 };
 
 function thresholds(name) {
@@ -232,6 +237,9 @@ export default function (data) {
     const outcome = res.json('outcome');
     const reasons = res.json('holdReasons') || [];
     held.add(outcome === 'HOLD');
+    if (!reasons.includes('SCREENING_UNAVAILABLE')) {
+      listHit.add(reasons.includes('SANCTIONS_MATCH'));
+    }
     if (judgedForFailClosed(data)) {
       failClosed.add(outcome === 'HOLD' && reasons.includes('SCREENING_UNAVAILABLE'));
     }
@@ -259,6 +267,7 @@ export function handleSummary(data) {
     status5xx: metric(data, 'status_5xx', 'count') || 0,
     held: metric(data, 'held', 'rate'),
     failClosed: metric(data, 'fail_closed', 'rate'),
+    listHit: metric(data, 'list_hit', 'rate'),
     thresholdsPassed: Object.values(data.metrics).every((m) => !m.thresholds
       || Object.values(m.thresholds).every((t) => t.ok)),
   };
@@ -266,7 +275,7 @@ export function handleSummary(data) {
   const pct = (v) => (v === null ? '–' : `${(v * 100).toFixed(2)} %`);
   const md = `| ${SCENARIO} | ${result.requests} | ${result.ratePerSecond ? result.ratePerSecond.toFixed(1) : '–'} `
     + `| ${ms(result.p50)} | ${ms(result.p95)} | ${ms(result.p99)} | ${pct(result.failed)} | ${result.status5xx} `
-    + `| ${pct(result.held)} | ${pct(result.failClosed)} | ${result.thresholdsPassed ? 'pass' : '**fail**'} |\n`;
+    + `| ${pct(result.held)} | ${pct(result.failClosed)} | ${pct(result.listHit)} | ${result.thresholdsPassed ? 'pass' : '**fail**'} |\n`;
   return {
     stdout: `${JSON.stringify(result, null, 2)}\n`,
     [`${OUT}/${SCENARIO}.json`]: JSON.stringify(result, null, 2),

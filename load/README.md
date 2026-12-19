@@ -5,7 +5,7 @@ client credentials (US-27, TC-38, TC-30). One scenario per run, picked with `SCE
 
 | Scenario | Traffic | Gate |
 |---|---|---|
-| `steady` | 1 min warm-up at 50/s, then 100/s for 5 min | p95 < 200 ms, < 1 % errors, no 5xx (NFR-PERF-01) |
+| `steady` | 1 min warm-up at 50/s, then 100/s for 5 min | p95 < 200 ms, < 1 % errors, no 5xx (NFR-PERF-01), < 1 % held as unavailable, < 5 % list hits |
 | `spike` | 20/s, 300/s for 1 min, back to 20/s | < 1 % errors, no 5xx |
 | `kafka-down` | 100/s for 2 min with Kafka stopped | p95 < 200 ms (decisions wait in the outbox) |
 | `es-down` | 50/s for 2 min, Elasticsearch stopped `ES_STOP_AT` s in | every payment from 10 s after the stop is held as `SCREENING_UNAVAILABLE`, no 5xx (fail closed) |
@@ -13,6 +13,11 @@ client credentials (US-27, TC-38, TC-30). One scenario per run, picked with `SCE
 `load/demo.sh` runs a fifth, ungated scenario, `demo`: 2 payments a second, one in ten paying a listed name, as background traffic for the demo video.
 
 Only the measured part (`phase:measured`) counts: the warm-up lets the JVM and caches settle.
+
+**List hits** is the share of screened payments (not held as unavailable) held as
+`SANCTIONS_MATCH`. The load names are ordinary Tunisian names and companies, so this is the
+false-alarm rate against the real lists: a high number means the matching is too loose for real
+traffic, even when the labelled set looks fine.
 
 ## In CI
 
