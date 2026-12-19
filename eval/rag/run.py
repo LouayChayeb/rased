@@ -57,7 +57,7 @@ def judge():
         # missed required fields in about half of the judgements.
         mode=instructor.Mode.JSON_SCHEMA,
         temperature=0,
-        max_tokens=1024,
+        max_tokens=4096,
     )
     embeddings = embedding_factory(
         "openai", model=os.environ.get("JUDGE_EMBEDDING_MODEL", "nomic-embed-text"), client=client
@@ -126,6 +126,7 @@ async def score(answers: list[str], out_path: str) -> None:
             scored = await score_row(row, metrics)
             scored["judgeSeconds"] = round(time.monotonic() - start, 1)
             print(json.dumps({k: scored.get(k) for k in ["id", *RAGAS_METRICS, "judgeSeconds"]}), flush=True)
+            print(f"  {row['id']} answer (dontKnow={row['dontKnow']}): {row['answer'][:600]!r}", flush=True)
             for name, error in scored["errors"].items():
                 print(f"  {scored['id']} {name}: {error[:200]!r}", flush=True)
             f.write(json.dumps(scored) + "\n")
