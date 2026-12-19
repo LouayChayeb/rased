@@ -66,3 +66,9 @@ TC-21..25; Ragas table per version in `docs/results.md`.
 - Every answer is stored in `assistant_interaction` (V17): who asked, the question, the exact prompt and its SHA-256, the corpus chunks and section refs in it, the model version, the answer as shown, "I don't know", the injection flag and the tokens.
 - The row and an `AssistantInteracted` event are written in one transaction before the answer is returned. The audit module turns the event into an `ASSISTANT_INTERACTION` chain entry with the prompt's and answer's SHA-256, the sections used and the model version (FR-AUD-04, AC-US-20.4), so an edited row would no longer match the chain.
 - If the log can't be written, the call fails: no answer is shown that isn't on record. The response's `interactionId` is the row's id.
+
+## Implementation notes (T-5.7)
+- Golden set `eval/rag/golden-set.json` (50 questions, 9 test cases): reference answers and expected corpus sections; 3 unanswerable, 1 permission check, 2 report drafts.
+- `GoldenSetRun` runs it through the real assistant (Ollama chat and embeddings, PostgreSQL in Testcontainers); `eval/rag/run.py` scores with Ragas 0.4, the judge on Ollama's OpenAI-compatible API. The "retrieved contexts" are exactly the numbered sources the model was given, plus the payment data.
+- "I don't know" answers aren't scored by Ragas (no claims to check); they are counted separately: answerable questions answered, unanswerable ones refused.
+- CI job `rag-eval` on the free GitHub runner, split over 10 machines. Gate: faithfulness ≥ 0.9 and no metric below the baseline minus its tolerance.

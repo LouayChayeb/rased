@@ -30,7 +30,7 @@ flowchart LR
 | test | `e2e` (Playwright + axe) | GitHub-hosted (`.github/workflows/e2e.yml`) | Failure or any serious axe issue |
 | test | `sonar` | self-hosted (SonarQube on laptop) | Coverage < 80% or duplication > 3% on new code, new bugs/vulns |
 | evaluate | `accuracy` | **self-hosted** | Recall < 98% or precision < 50% |
-| evaluate | `rag-eval` (Ragas, judge on Ollama) | **self-hosted** | Faithfulness < 0.9 or any metric below baseline |
+| evaluate | `rag-eval` (Ragas, judge on Ollama) | GitHub-hosted (`.github/workflows/rag-eval.yml`, 10 shards in parallel, CPU only) | Faithfulness < 0.9, any metric below `eval/rag/baseline.json` minus its tolerance, an unanswerable question answered, or a forbidden section retrieved |
 | evaluate | `injection-set` | self-hosted | Any injection not flagged, any state change |
 | security | `deps-scan`, `trivy-fs`, `gitleaks`, `sbom` | shared | Any high/critical; any secret |
 | build | `image-app`, `image-ui`, `image-anomaly` + `trivy-image` | shared | High/critical in image |
