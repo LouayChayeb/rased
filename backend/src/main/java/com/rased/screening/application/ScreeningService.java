@@ -331,10 +331,13 @@ public class ScreeningService implements ScreeningApi {
             scored.put(PartyRole.CREDITOR, score(request.creditor(), versionsUsed));
             return engine.decide(scored, ruleHits(behaviour), versions);
         } catch (RuntimeException e) {
+            // The cause's type tells a timeout from an open circuit or a refused connection; its
+            // message is left out because it could carry a name.
             LOG.error(
-                    "screening.unavailable payment={} reason={}",
+                    "screening.unavailable payment={} reason={} cause={}",
                     request.paymentId(),
-                    e.getClass().getName());
+                    e.getClass().getName(),
+                    e.getCause() == null ? "-" : e.getCause().getClass().getSimpleName());
             return DecisionEngine.unavailable(versions(versionsUsed, modelVersion, monitoringVersion));
         }
     }

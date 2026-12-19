@@ -21,6 +21,8 @@ import { Counter, Rate } from 'k6/metrics';
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 const SCENARIO = __ENV.SCENARIO || 'steady';
 const OUT = __ENV.OUT || 'load/out';
+// Row name in the summary; the capacity runs add their rate (capacity-50).
+const LABEL = SCENARIO === 'capacity' ? `capacity-${__ENV.RATE || 50}` : SCENARIO;
 
 // Share of answers held as SCREENING_UNAVAILABLE (a dependency was too slow or down). Must be 1 in
 // es-down; in steady it shows how often the production time limits were missed under load.
@@ -68,6 +70,14 @@ const SCENARIOS = {
       preAllocatedVUs: 5, maxVUs: 20, tags: { phase: 'measured' },
     },
   },
+  // Capacity sweep: one rate per run (RATE), to find the highest rate this machine screens
+  // without missing the time limits. Reported, not gated.
+  capacity: {
+    capacity: {
+      executor: 'constant-arrival-rate', rate: Number(__ENV.RATE || 50), timeUnit: '1s', duration: '1m',
+      preAllocatedVUs: 50, maxVUs: 300, tags: { phase: 'measured' },
+    },
+  },
   'kafka-down': {
     kafkadown: {
       executor: 'constant-arrival-rate', rate: 100, timeUnit: '1s', duration: '2m',
@@ -95,6 +105,7 @@ const THRESHOLDS = {
     status_5xx: ['count==0'],
   },
   demo: {},
+  capacity: {},
   'kafka-down': {
     'http_req_duration{phase:measured}': ['p(95)<200'],
     'http_req_failed{phase:measured}': ['rate<0.01'],
@@ -256,7 +267,7 @@ function metric(data, name, stat) {
 export function handleSummary(data) {
   const measured = 'http_req_duration{phase:measured}';
   const result = {
-    scenario: SCENARIO,
+    scenario: LABEL,
     requests: metric(data, 'http_reqs', 'count'),
     ratePerSecond: metric(data, 'http_reqs', 'rate'),
     p50: metric(data, measured, 'med'),
@@ -273,12 +284,12 @@ export function handleSummary(data) {
   };
   const ms = (v) => (v === null ? '–' : `${v.toFixed(1)} ms`);
   const pct = (v) => (v === null ? '–' : `${(v * 100).toFixed(2)} %`);
-  const md = `| ${SCENARIO} | ${result.requests} | ${result.ratePerSecond ? result.ratePerSecond.toFixed(1) : '–'} `
+  const md = `| ${LABEL} | ${result.requests} | ${result.ratePerSecond ? result.ratePerSecond.toFixed(1) : '–'} `
     + `| ${ms(result.p50)} | ${ms(result.p95)} | ${ms(result.p99)} | ${pct(result.failed)} | ${result.status5xx} `
     + `| ${pct(result.held)} | ${pct(result.failClosed)} | ${pct(result.listHit)} | ${result.thresholdsPassed ? 'pass' : '**fail**'} |\n`;
   return {
     stdout: `${JSON.stringify(result, null, 2)}\n`,
-    [`${OUT}/${SCENARIO}.json`]: JSON.stringify(result, null, 2),
-    [`${OUT}/${SCENARIO}.md`]: md,
+    [`${OUT}/${LABEL}.json`]: JSON.stringify(result, null, 2),
+    [`${OUT}/${LABEL}.md`]: md,
   };
 }
