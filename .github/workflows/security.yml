@@ -1,0 +1,191 @@
+# Security scans (T-6.4, TC-39, SECURITY_DESIGN "Security testing"): 0 high or critical findings.
+#
+#   trivy  Known vulnerabilities in the dependencies (Maven, npm, pip), in the backend jar as
+#          built, and in the anomaly service image; SBOMs (CycloneDX) for all three.
+#   zap    OWASP ZAP API scan of the running backend, driven by api/openapi.yaml, with a real
+#          payment-channel token so it reaches the code behind the login. Fails on any high alert.
+#
+# Secret scanning (gitleaks) runs in ci.yml on every push.
+name: security
+
+on:
+  pull_request:
+    paths: ['backend/**', 'ui/package*.json', 'ml/**', 'eval/rag/requirements.txt', 'api/**', '.trivyignore',
+            '.github/workflows/security.yml']
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TRIVY_VERSION: 0.77.0
+  TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+
+jobs:
+  trivy:
+    name: Trivy (dependencies, jar, image) + SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Install Trivy
+        working-directory: ${{ runner.temp }}
+        run: |
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${file}"
+          echo "${TRIVY_SHA256}  ${file}" | sha256sum -c -
+          tar -xzf "$file" trivy
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      # The vulnerability database changes daily; one download per day is plenty.
+      - name: Date for the database cache
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ steps.day.outputs.day }}
+          restore-keys: trivy-db-
+
+      - name: Build the backend jar and the anomaly image
+        run: |
+          (cd backend && ./mvnw -B -ntp -q -U package -DskipTests -Dspotless.check.skip -Dcheckstyle.skip -Djacoco.skip)
+          docker build -q -t rased-anomaly:scan ml
+
+      - name: Scan
+        run: |
+          mkdir -p security
+          common="--scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress"
+          status=0
+          trivy fs $common --skip-dirs ui/node_modules --skip-dirs e2e/node_modules \
+            --format json --output security/deps.json . || status=1
+          trivy rootfs $common --format json --output security/jar.json backend/target/rased-backend-*.jar || status=1
+          trivy image $common --format json --output security/anomaly-image.json rased-anomaly:scan || status=1
+          for f in deps jar anomaly-image; do trivy convert --format table security/$f.json; done
+          {
+            echo "## Trivy: high and critical with a fix available"
+            echo
+            echo "| Target | High | Critical |"
+            echo "|---|---|---|"
+            for f in deps jar anomaly-image; do
+              jq -r --arg t "$f" '[.Results[]?.Vulnerabilities[]?] as $v
+                | "| \($t) | \([$v[] | select(.Severity=="HIGH")] | length) | \([$v[] | select(.Severity=="CRITICAL")] | length) |"' \
+                security/$f.json
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          # --exit-code would stop at the first target; counting here reports all three first.
+          total=$(jq -s '[.[].Results[]?.Vulnerabilities[]?] | length' security/*.json)
+          echo "high or critical: $total"
+          [ "$total" = "0" ] || status=1
+          exit $status
+
+      - name: SBOM (CycloneDX)
+        if: ${{ !cancelled() }}
+        run: |
+          trivy fs --format cyclonedx --skip-dirs ui/node_modules --skip-dirs e2e/node_modules --output security/sbom-repo.cdx.json .
+          trivy rootfs --format cyclonedx --output security/sbom-backend-jar.cdx.json backend/target/rased-backend-*.jar
+          trivy image --format cyclonedx --output security/sbom-anomaly-image.cdx.json rased-anomaly:scan
+          for f in security/sbom-*.json; do echo "$f: $(jq '.components | length' "$f") components"; done
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: trivy-and-sbom
+          retention-days: 30
+          path: security/
+
+  zap:
+    name: OWASP ZAP API scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Generate throwaway secrets
+        run: |
+          for name in POSTGRES_ADMIN_PASSWORD DB_PASSWORD_APP DB_PASSWORD_MIGRATE KEYCLOAK_ADMIN_PASSWORD \
+                      RASED_DEMO_PASSWORD RASED_CHANNEL_SECRET; do
+            value=$(openssl rand -hex 16)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          key=$(openssl rand -base64 32)
+          echo "::add-mask::$key"
+          echo "ACCOUNT_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
+
+      - name: Start PostgreSQL, Redis and Keycloak
+        run: docker compose --profile core up -d --wait postgres redis keycloak
+
+      - name: Build and start the backend
+        working-directory: backend
+        env:
+          # Same reduced stack as e2e.yml: without a search index every payment is held (fail
+          # closed), which does not change what ZAP looks at (headers, errors, input handling).
+          KAFKA_LISTENER_ENABLED: 'false'
+          OUTBOX_RELAY_ENABLED: 'false'
+          LIST_SCHEDULER_ENABLED: 'false'
+          ANOMALY_ENABLED: 'false'
+        run: |
+          ./mvnw -B -ntp -q -U package -DskipTests -Dspotless.check.skip -Dcheckstyle.skip -Djacoco.skip
+          nohup java -jar target/rased-backend-*.jar > backend.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -fs http://localhost:8080/actuator/health/readiness > /dev/null && break
+            sleep 2
+          done
+
+      - name: ZAP API scan
+        run: |
+          token=$(curl -fs -d grant_type=client_credentials -d client_id=rased-channel \
+            -d "client_secret=$RASED_CHANNEL_SECRET" \
+            http://localhost:8180/realms/rased/protocol/openid-connect/token | jq -r .access_token)
+          echo "::add-mask::$token"
+          mkdir -p zap && cp api/openapi.yaml zap/ && chmod 777 zap
+          # ZAP_AUTH_HEADER_VALUE: the packaged scans add it as the Authorization header of every
+          # request. -I: warnings don't fail the step; high alerts are checked below.
+          docker run --rm --network host -e ZAP_AUTH_HEADER_VALUE="Bearer $token" \
+            -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py -t openapi.yaml -f openapi -O http://localhost:8080 -I \
+              -r zap-report.html -J zap-report.json
+
+      - name: No high alerts
+        run: |
+          {
+            echo "## ZAP API scan"
+            echo
+            echo "| Risk | Alert | Instances |"
+            echo "|---|---|---|"
+            jq -r '.site[].alerts[] | "| \(.riskdesc) | \(.name) | \(.count) |"' zap/zap-report.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          high=$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' zap/zap-report.json)
+          echo "high alerts: $high"
+          [ "$high" = "0" ]
+
+      - name: Backend log
+        if: failure()
+        run: tail -n 60 backend/backend.log || true
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: zap-report
+          retention-days: 30
+          path: zap/zap-report.*
