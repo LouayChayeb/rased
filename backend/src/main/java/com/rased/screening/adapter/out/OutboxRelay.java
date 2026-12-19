@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
@@ -37,6 +38,7 @@ class OutboxRelay {
 
     private static final Logger LOG = LoggerFactory.getLogger(OutboxRelay.class);
     private static final Duration SEND_TIMEOUT = Duration.ofSeconds(10);
+    private static final int MAX_ROUNDS = 20;
 
     private final JdbcClient jdbc;
     private final KafkaTemplate<String, String> kafka;
@@ -67,9 +69,13 @@ class OutboxRelay {
     @Scheduled(fixedDelayString = "${rased.outbox.poll-interval:500ms}")
     void publishPending() {
         try {
-            Integer sent = tx.execute(status -> publishBatch());
-            if (sent != null && sent > 0) {
-                LOG.debug("outbox.published count={}", sent);
+            // A full batch means more are waiting: keep going (up to 20 batches) instead of
+            // sleeping until the next round.
+            for (int round = 0; round < MAX_ROUNDS; round++) {
+                Integer sent = tx.execute(status -> publishBatch());
+                if (sent == null || sent < batchSize) {
+                    break;
+                }
             }
         } catch (RuntimeException e) {
             // Kafka or the database is down: the rows stay pending and are retried next round.
@@ -104,24 +110,39 @@ class OutboxRelay {
         }
     }
 
+    /**
+     * Sends the whole batch at once and waits for every acknowledgement, then marks the rows in
+     * one statement. It used to wait for each message before sending the next, which capped
+     * publishing near 100 a second: after a Kafka outage the backlog took minutes to clear (load
+     * test, T-6.1). If any send fails, no row is marked and the whole batch is sent again next
+     * round; Kafka may then hold some decisions twice, which consumers ignore (at-least-once).
+     */
     private int publishBatch() {
         List<Row> rows = jdbc.sql("select id, topic, event_key, payload::text as payload from outbox_event"
                         + " where published_at is null order by created_at limit ? for update skip locked")
                 .param(batchSize)
                 .query(Row.class)
                 .list();
-        for (Row row : rows) {
-            send(row);
-            jdbc.sql("update outbox_event set published_at = ? where id = ?")
-                    .params(Timestamp.from(clock.instant()), row.id())
-                    .update();
+        if (rows.isEmpty()) {
+            return 0;
         }
+        var sends = rows.stream()
+                .map(row -> kafka.send(row.topic(), row.eventKey(), row.payload()))
+                .toList();
+        for (int i = 0; i < sends.size(); i++) {
+            await(sends.get(i), rows.get(i));
+        }
+        jdbc.sql("update outbox_event set published_at = ? where id = any(?)")
+                .params(
+                        Timestamp.from(clock.instant()),
+                        rows.stream().map(Row::id).toArray(UUID[]::new))
+                .update();
         return rows.size();
     }
 
-    private void send(Row row) {
+    private static void await(CompletableFuture<?> send, Row row) {
         try {
-            kafka.send(row.topic(), row.eventKey(), row.payload()).get(SEND_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+            send.get(SEND_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("interrupted while publishing outbox row " + row.id(), e);

@@ -8,6 +8,19 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/rased}
     username: ${DB_USER_APP:rased_app}
     password: ${DB_PASSWORD_APP:}
+    hikari:
+      # The default of 10 was shared by payment requests and the background listeners (audit,
+      # cases). Audit appends wait for one lock each, so busy listeners could hold most of the
+      # connections while payments queued for the rest (load test, T-6.1).
+      maximum-pool-size: ${DB_POOL_SIZE:30}
+      # Opened on demand: test contexts and a laptop keep only a few open.
+      minimum-idle: 5
+  task:
+    execution:
+      pool:
+        # Background listeners (audit, cases, assistant log). Audit appends take one lock in turn,
+        # so more threads only means more connections waiting on it.
+        core-size: 4
   flyway:
     # Flyway runs with its own, more powerful user; the app user only reads and writes rows.
     user: ${DB_USER_MIGRATE:rased_migrate}
@@ -104,6 +117,9 @@ rased:
     breaker-window: 100
     breaker-failure-rate: 50
     breaker-open-for: 2s
+    # Names whose candidates are kept in memory per list version (CachingCandidateSearch). A
+    # published version never changes, so a remembered answer is the one Elasticsearch would give.
+    cached-names: ${SCREENING_CACHED_NAMES:200000}
 
   monitoring:
     # Which monitoring/rules-vN.yaml the behaviour rules use; stored with every decision.

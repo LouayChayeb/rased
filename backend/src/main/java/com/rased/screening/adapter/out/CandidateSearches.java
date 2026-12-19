@@ -18,8 +18,11 @@ public final class CandidateSearches {
 
     public static CandidateSearch resilientElasticsearch(
             ElasticsearchClient client, ScreeningProperties properties, MeterRegistry meters) {
-        return new ResilientCandidateSearch(
-                new ElasticsearchCandidateSearch(client), breaker(properties, meters), properties);
+        return new CachingCandidateSearch(
+                new ResilientCandidateSearch(
+                        new ElasticsearchCandidateSearch(client), breaker(properties, meters), properties),
+                properties.cachedNames(),
+                meters);
     }
 
     static CircuitBreaker breaker(ScreeningProperties p, MeterRegistry meters) {

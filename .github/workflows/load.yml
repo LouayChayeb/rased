@@ -66,7 +66,9 @@ jobs:
         working-directory: backend
         run: |
           ./mvnw -B -ntp -q -U package -DskipTests -Dspotless.check.skip -Dcheckstyle.skip -Djacoco.skip
-          nohup java -jar target/rased-backend-*.jar > backend.log 2>&1 &
+          # A flight recording (JFR, built into Java) shows where the backend spends its CPU.
+          nohup java -XX:StartFlightRecording=name=load,settings=profile,maxsize=200m \
+            -jar target/rased-backend-*.jar > backend.log 2>&1 &
 
       - name: Wait for the backend and both lists
         run: |
@@ -150,6 +152,12 @@ jobs:
           for RATE in 25 50 75; do run capacity -e RATE=$RATE; done
           RATE=
 
+          # CPU per container and per process every 10 s during steady (where does the machine go?).
+          (for i in $(seq 1 36); do
+             docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' | sed 's/^rased-//; s/-1 / /; s/%//'
+             ps -eo comm,%cpu --sort=-%cpu | awk 'NR>1 && ($1=="java" || $1=="k6") {print $1, $2}'
+             sleep 10
+           done > cpu-samples.txt) &
           run steady
           run spike
 
@@ -226,9 +234,23 @@ jobs:
           cat load-summary.md
           exit $status
 
+      - name: Where the CPU went
+        if: ${{ !cancelled() }}
+        run: |
+          echo "Average CPU during steady (100 % = one core, the machine has $(nproc)):"
+          awk '{sum[$1] += $2; n[$1]++} END {for (k in sum) printf "%-16s %6.1f %%\n", k, sum[k] / n[k]}' cpu-samples.txt | sort -k2 -rn || true
+          pid=$(pgrep -f 'rased-backend-.*\.jar' | head -1)
+          jcmd "$pid" JFR.dump name=load filename="$PWD/backend.jfr" > /dev/null && {
+            jfr view --width 160 hot-methods backend.jfr | head -45
+            jfr view --width 160 contention-by-site backend.jfr | head -25
+            jfr view --width 160 allocation-by-class backend.jfr | head -20
+          } || echo "no flight recording"
+
       - name: Why payments were held as unavailable
         if: ${{ !cancelled() }}
         run: |
+          echo "name search cache (last count):"
+          grep -o 'screening.cache .*' backend/backend.log | tail -1 || echo "no cache line"
           echo "screening.unavailable by cause:"
           grep -o 'screening.unavailable.*reason=[^ ]*\( cause=[^ ]*\)\?' backend/backend.log | sed 's/payment=[^ ]* //' | sort | uniq -c | sort -rn | head -20 || true
           echo "monitoring and dependency warnings:"
@@ -260,5 +282,7 @@ jobs:
           path: |
             load/out/
             load-summary.md
+            cpu-samples.txt
+            backend.jfr
             backend/backend.log
             compose.log
