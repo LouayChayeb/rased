@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Bean;
  * <p>Every direct sub-package of {@code com.rased} is a Spring Modulith application module. See
  * ADR-0001 (modular monolith) and ADR-0002 (hexagonal domain).
  *
- * <p>{@code java -jar rased.jar replay --decision <id>} replays one past decision and exits (US-25):
+ * <p>{@code java -jar rased.jar replay --decision=<id>} replays one past decision and exits (US-25):
  * 0 identical, 1 different, 2 not replayable, 3 unknown decision or bad arguments. It uses the same
  * database and Elasticsearch settings as the server, on a random port, without the background jobs.
  *

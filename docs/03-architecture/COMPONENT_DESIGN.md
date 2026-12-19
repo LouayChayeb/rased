@@ -164,7 +164,7 @@ The assistant has **read-only** access: it depends on `CasesApi` query methods o
 | `DecisionAuditListener` | adapter/in | `@ApplicationModuleListener` for `DecisionMade`: runs after the decision commits, in its own transaction; Spring Modulith re-sends the event if it fails |
 | `ChainVerifier` | application | Walks the chain in pages of 1,000, recomputes hashes, reports the first broken entry |
 | `AuditVerifyController`, `NightlyChainCheck` | adapter/in | `POST /api/v1/audit/verify`; nightly run (`AUDIT_VERIFY_CRON`) that sets gauge `rased.audit.chain.valid` |
-| `ReplayCommand` | adapter/in | CLI (`rased replay --decision <id>`) and admin endpoint |
+| `ReplayCommand` | adapter/in | CLI (`rased replay --decision=<id>`) and admin endpoint |
 | `ReplayService` | application | Loads stored inputs + versions, calls `DecisionEngine` with historical list index and rule file, compares |
 
 **Serialising appends:** to keep a single chain, appends take a PostgreSQL advisory lock (recommendation). At 100 payments/s this is fine; measure it in the load test.

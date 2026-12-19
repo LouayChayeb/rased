@@ -26,6 +26,10 @@ jobs:
     name: Backup, wipe, restore, verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        # -o pipefail: `java ... | tee` must fail when java does.
+        shell: bash
     env:
       KAFKA_LISTENER_ENABLED: 'false'
       OUTBOX_RELAY_ENABLED: 'false'
@@ -92,6 +96,10 @@ jobs:
             | jq -c '{outcome, holdReasons}'
           done
           sleep 5  # cases and audit entries are written just after the decision
+          echo "What the name matches hit (list side only):"
+          docker compose exec -T postgres psql -U postgres -d rased -c "
+            select party, matched_name, final_score, count(*) from decision_evidence where hit
+            group by 1, 2, 3 order by 4 desc limit 15"
 
       - name: Count rows and back up
         run: |
@@ -133,7 +141,7 @@ jobs:
           java -jar "$jar" verify-audit | tee verify.txt
           held=$(docker compose exec -T postgres psql -U postgres -d rased -tAc \
             "select id from screening_decision where outcome = 'HOLD' order by decided_at limit 1")
-          java -jar "$jar" replay --decision "$held" | tee replay.txt
+          java -jar "$jar" replay --decision="$held" | tee replay.txt
           {
             echo "## Restore test"
             echo

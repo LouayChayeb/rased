@@ -71,7 +71,7 @@ Only PostgreSQL needs a backup: Elasticsearch is rebuilt from the list versions 
 
 - **Back up:** `infra/postgres/backup.sh` → `backups/rased-<UTC time>.dump` (pg_dump custom format, with the database and its grants) and a `.sha256`. The script reads the file back with `pg_restore --list` before it says it worked. For a nightly copy on a laptop, a cron or Task Scheduler entry that runs it is enough; keep the last 7.
 - **Restore:** stop the backend, then `infra/postgres/restore.sh backups/<file>.dump --yes`. It checks the checksum, drops `rased` (closing open connections) and creates it again from the file.
-- **Check:** `java -jar backend/target/rased-backend-*.jar verify-audit` (exit 0 = hash chain intact) and `... replay --decision <id>` for one decision (`IDENTICAL`).
+- **Check:** `java -jar backend/target/rased-backend-*.jar verify-audit` (exit 0 = hash chain intact) and `... replay --decision=<id>` for one decision (`IDENTICAL`).
 - **Tested restore (TC-40):** the `restore` workflow does all of the above on a real stack monthly and on demand: payments in, backup, database volume deleted, new PostgreSQL, restore, same row count in every table, chain intact, replay identical. Date and result of the last run: `docs/results.md`.
 - Azure: rely on Flexible Server automated backups; do one point-in-time restore during the demo week if credit allows.
 
