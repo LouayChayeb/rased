@@ -10,6 +10,7 @@ import com.rased.assistant.adapter.out.OllamaAssistant;
 import com.rased.assistant.adapter.out.OllamaEmbedder;
 import com.rased.assistant.port.Assistant;
 import com.rased.assistant.port.Embedder;
+import com.rased.cases.api.CaseReadApi;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,6 +25,7 @@ class AssistantConfigurationTest {
             .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
             .withBean(JdbcClient.class, () -> mock(JdbcClient.class))
             .withBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class))
+            .withBean(CaseReadApi.class, () -> mock(CaseReadApi.class))
             .withPropertyValues(
                     "rased.assistant.provider=ollama",
                     "rased.assistant.fallback=gemini",

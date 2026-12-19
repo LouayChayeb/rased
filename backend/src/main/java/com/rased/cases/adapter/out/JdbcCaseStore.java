@@ -99,6 +99,24 @@ class JdbcCaseStore implements CaseStore {
     }
 
     @Override
+    public void saveReportDraft(UUID caseId, ReportDraft d) {
+        jdbc.sql("insert into case_report_draft (case_id, text, updated_by, updated_at) values (?, ?, ?, ?)"
+                        + " on conflict (case_id) do update set text = excluded.text,"
+                        + " updated_by = excluded.updated_by, updated_at = excluded.updated_at")
+                .params(caseId, d.text(), d.updatedBy(), ts(d.updatedAt()))
+                .update();
+    }
+
+    @Override
+    public Optional<ReportDraft> reportDraft(UUID caseId) {
+        return jdbc.sql("select text, updated_by, updated_at from case_report_draft where case_id = ?")
+                .param(caseId)
+                .query((rs, n) -> new ReportDraft(
+                        rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant()))
+                .optional();
+    }
+
+    @Override
     public void saveAction(CaseAction a) {
         jdbc.sql("insert into case_action (id, case_id, action, actor, comment, risky, at)"
                         + " values (?, ?, ?, ?, ?, ?, ?)")

@@ -151,6 +151,18 @@ public record ReviewCase(
         return withStatus(decided.proposed() == CaseAction.Kind.CLEAR ? CaseStatus.CLEARED : CaseStatus.ESCALATED);
     }
 
+    /**
+     * The analyst saved the report draft (FR-AST-02): only once the escalation was approved, and it
+     * can be saved again while it is being edited. Rased never sends the report anywhere.
+     */
+    public ReviewCase reportDrafted() {
+        if (status != CaseStatus.ESCALATED && status != CaseStatus.REPORT_DRAFTED) {
+            throw new InvalidTransitionException(
+                    "case " + id + " is " + status + "; a report draft needs an escalated case");
+        }
+        return withStatus(CaseStatus.REPORT_DRAFTED);
+    }
+
     private ReviewCase withStatus(CaseStatus next) {
         return new ReviewCase(id, decisionId, listMatch, paymentId, next, riskScore, holdReasons, openedAt, version);
     }

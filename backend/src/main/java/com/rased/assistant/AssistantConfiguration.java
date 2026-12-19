@@ -2,6 +2,7 @@ package com.rased.assistant;
 
 import com.rased.assistant.adapter.in.CorpusLoadJob;
 import com.rased.assistant.adapter.out.AssistantProperties;
+import com.rased.assistant.adapter.out.CasesFactsLookup;
 import com.rased.assistant.adapter.out.ClasspathCorpusSource;
 import com.rased.assistant.adapter.out.FallbackAssistant;
 import com.rased.assistant.adapter.out.GeminiAssistant;
@@ -10,12 +11,14 @@ import com.rased.assistant.adapter.out.JdbcChunkSearch;
 import com.rased.assistant.adapter.out.JdbcCorpusStore;
 import com.rased.assistant.adapter.out.OllamaAssistant;
 import com.rased.assistant.adapter.out.OllamaEmbedder;
+import com.rased.assistant.application.AssistantService;
 import com.rased.assistant.application.CorpusIngestor;
 import com.rased.assistant.application.Explainer;
 import com.rased.assistant.application.HybridRetriever;
 import com.rased.assistant.port.Assistant;
 import com.rased.assistant.port.CorpusStore;
 import com.rased.assistant.port.Embedder;
+import com.rased.cases.api.CaseReadApi;
 import java.time.Clock;
 import java.util.Locale;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -84,6 +87,11 @@ class AssistantConfiguration {
     @Bean
     Explainer explainer(HybridRetriever retriever, Assistant assistant) {
         return new Explainer(retriever, assistant);
+    }
+
+    @Bean
+    AssistantService assistantService(CaseReadApi cases, Explainer explainer) {
+        return new AssistantService(new CasesFactsLookup(cases), explainer);
     }
 
     @Bean

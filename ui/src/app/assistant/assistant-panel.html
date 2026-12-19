@@ -1,0 +1,167 @@
+<section class="ask" aria-labelledby="assistant-title">
+  <h2 id="assistant-title" class="visually-hidden" i18n="@@assistant.title">AI assistant</h2>
+  <form class="prompt" (ngSubmit)="ask()">
+    <app-icon name="sparkles" class="spark" />
+    <label for="assistant-q" class="visually-hidden" i18n="@@assistant.questionLabel"
+      >Question about this case</label
+    >
+    <input
+      id="assistant-q"
+      name="question"
+      class="input"
+      maxlength="500"
+      autocomplete="off"
+      i18n-placeholder="@@assistant.placeholder"
+      placeholder="Ask about this case"
+      [(ngModel)]="question"
+      [disabled]="asking()"
+    />
+    <button
+      type="submit"
+      class="btn btn-primary btn-icon"
+      [disabled]="asking()"
+      i18n-aria-label="@@assistant.ask"
+      aria-label="Ask"
+    >
+      <app-icon name="send" />
+    </button>
+  </form>
+  <div class="chips" role="group" i18n-aria-label="@@assistant.suggested" aria-label="Suggested">
+    @for (s of suggestions; track s) {
+      <button type="button" class="chip" [disabled]="asking()" (click)="ask(s)">{{ s }}</button>
+    }
+  </div>
+</section>
+
+<section class="answer" aria-live="polite" [attr.aria-busy]="asking()">
+  @if (asking()) {
+    <div class="thinking">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="dim" i18n="@@assistant.thinking">Reading the case and the policy…</span>
+    </div>
+  } @else if (error(); as e) {
+    <p class="notice error" role="alert"><app-icon name="cloudOff" />{{ e }}</p>
+  } @else if (answer(); as a) {
+    @if (a.injectionFlagged) {
+      <p class="notice warn" role="alert">
+        <app-icon name="shieldAlert" /><ng-container i18n="@@assistant.injection"
+          >Instructions found in the payment text. Ignored.</ng-container
+        >
+      </p>
+    }
+    @if (a.dontKnow) {
+      <p class="unknown"><app-icon name="info" />{{ a.answer }}</p>
+    } @else {
+      <p class="text" data-testid="assistant-answer">
+        @for (p of parts(); track $index) {
+          @if (p.kind === 'text') {
+            <span>{{ p.text }}</span>
+          } @else {
+            <sup class="marks">
+              @for (id of p.ids; track id) {
+                <button
+                  type="button"
+                  class="cite"
+                  [class.on]="focused() === id"
+                  (click)="focused.set(focused() === id ? null : id)"
+                  [attr.aria-label]="'[' + id + ']'"
+                >
+                  {{ id }}
+                </button>
+              }
+            </sup>
+          }
+        }
+      </p>
+      <ol class="sources">
+        @for (c of a.citations; track c.id) {
+          <li [class.on]="focused() === c.id" [attr.data-kind]="c.kind">
+            <span class="n num">{{ c.id }}</span>
+            <app-icon [name]="icon(c.kind)" />
+            <span class="kind">{{ kindLabel(c.kind) }}</span>
+            <span class="ref mono" [title]="c.ref">{{ shortRef(c.ref) }}</span>
+            @if (c.version) {
+              <span class="ver mono dim" [title]="c.version">{{ c.version.slice(0, 7) }}</span>
+            }
+          </li>
+        }
+      </ol>
+    }
+    <p class="model mono dim"><app-icon name="layers" />{{ a.modelVersion }}</p>
+  } @else {
+    <div class="idle"><app-icon name="sparkles" /></div>
+  }
+</section>
+
+@if (canDraft()) {
+  <section class="report" aria-labelledby="report-title">
+    <header>
+      <h2 id="report-title" class="section-label" i18n="@@assistant.reportTitle">
+        Suspicious activity report
+      </h2>
+      <span class="badge" data-tone="warning" i18n="@@assistant.draftBadge">Draft</span>
+      <span class="grow"></span>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        [disabled]="drafting() || saving()"
+        (click)="draftReport()"
+      >
+        <app-icon name="sparkles" />
+        @if (draft() === null) {
+          <ng-container i18n="@@assistant.draft">Draft with AI</ng-container>
+        } @else {
+          <ng-container i18n="@@assistant.redraft">Draft again</ng-container>
+        }
+      </button>
+    </header>
+    @if (drafting()) {
+      <div class="thinking">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="dim" i18n="@@assistant.drafting">Writing the draft…</span>
+      </div>
+    }
+    @if (draft() !== null) {
+      <label for="report-text" class="visually-hidden" i18n="@@assistant.reportLabel"
+        >Report text</label
+      >
+      <textarea
+        id="report-text"
+        class="input"
+        rows="14"
+        maxlength="20000"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+        [disabled]="saving()"
+      ></textarea>
+      <div class="report-foot">
+        @if (savedAt(); as at) {
+          <span class="dim small"
+            ><app-icon name="check" /><ng-container i18n="@@assistant.savedShort"
+              >Saved</ng-container
+            ></span
+          >
+        } @else if (draftModel(); as m) {
+          <span class="mono dim small"><app-icon name="layers" />{{ m }}</span>
+        }
+        <span class="grow"></span>
+        <span class="dim small"
+          ><app-icon name="lock" /><ng-container i18n="@@assistant.notSent"
+            >Never sent from Rased</ng-container
+          ></span
+        >
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="saving() || !draft()?.trim()"
+          (click)="saveDraft()"
+        >
+          <app-icon name="check" /><ng-container i18n="@@assistant.save">Save draft</ng-container>
+        </button>
+      </div>
+    }
+    @if (draftError(); as e) {
+      <p class="notice error" role="alert"><app-icon name="x" />{{ e }}</p>
+    }
+  </section>
+}

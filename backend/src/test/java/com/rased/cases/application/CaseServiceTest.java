@@ -83,6 +83,18 @@ class CaseServiceTest {
             return false;
         }
 
+        final Map<UUID, ReportDraft> drafts = new HashMap<>();
+
+        @Override
+        public void saveReportDraft(UUID caseId, ReportDraft draft) {
+            drafts.put(caseId, draft);
+        }
+
+        @Override
+        public Optional<ReportDraft> reportDraft(UUID caseId) {
+            return Optional.ofNullable(drafts.get(caseId));
+        }
+
         @Override
         public void saveAction(CaseAction action) {
             actions.add(action);
