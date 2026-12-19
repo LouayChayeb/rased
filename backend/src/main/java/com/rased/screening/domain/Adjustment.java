@@ -14,7 +14,9 @@ public record Adjustment(Kind kind, BigDecimal delta, String detail) {
 
     public enum Kind {
         BIRTH_YEAR_DIFFERS,
-        NATIONALITY_DIFFERS
+        NATIONALITY_DIFFERS,
+        /** The names share only some of their words, e.g. a one-word alias inside a longer name. */
+        PARTIAL_NAME
     }
 
     public Adjustment {

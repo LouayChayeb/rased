@@ -172,4 +172,71 @@ class MatchScorerTest {
         assertThat(nameScore("Abdelkader Hamdi", "Abd el Kader Al-Hamdi"))
                 .isEqualTo(nameScore("Abd el Kader Al-Hamdi", "Abdelkader Hamdi"), within(1e-12));
     }
+
+    // ---- partial names (thresholds-v3) ----
+
+    private static final ScoringRules PARTIAL_RULES =
+            new ScoringRules("partial", RULES.weights(), 0.66, 1, 0.15, 0.05, 0.35);
+
+    private boolean partial(String a, String b) {
+        return MatchScorer.isPartial(normalizer.normalize(a), normalizer.normalize(b));
+    }
+
+    @Test
+    void oneSharedFirstName_isPartial() {
+        assertThat(partial("bilal", "Bilel Haddad")).isTrue();
+        assertThat(partial("Leila Gharbi", "karimi leila")).isTrue();
+    }
+
+    @Test
+    void oneSharedCompanyWord_isPartial() {
+        assertThat(partial("Atlas Export SARL", "atlas")).isTrue();
+    }
+
+    @Test
+    void leftOutMiddleNames_orOtherOrder_areNotPartial() {
+        assertThat(partial("Mohamed Trabelsi", "Mohamed Ben Ali Trabelsi")).isFalse();
+        assertThat(partial("Mohamed Ben Ali", "BEN ALI, Mohamed")).isFalse();
+        assertThat(partial("Atlas Export SARL", "Atlas Export")).isFalse();
+    }
+
+    @Test
+    void twoSingleWords_areNotPartial() {
+        assertThat(partial("Bilal", "Bilel")).isFalse();
+    }
+
+    @Test
+    void partialName_isPenalised_andNoLongerAHit() {
+        var partialScorer = new MatchScorer(PARTIAL_RULES);
+        NameHit hit = partialScorer.score(party("bilal", null, null), candidate(null, Set.of(), "Bilel Haddad"));
+
+        assertThat(hit.adjustments()).anySatisfy(a -> {
+            assertThat(a.kind()).isEqualTo(Adjustment.Kind.PARTIAL_NAME);
+            assertThat(a.delta()).isEqualByComparingTo("-0.35");
+        });
+        assertThat(hit.hit()).isFalse();
+    }
+
+    @Test
+    void penaltyOff_keepsTheOldScore() {
+        NameHit hit = scorer.score(party("bilal", null, null), candidate(null, Set.of(), "Bilel Haddad"));
+
+        assertThat(hit.adjustments()).noneMatch(a -> a.kind() == Adjustment.Kind.PARTIAL_NAME);
+    }
+
+    @Test
+    void fullAlias_beatsAOneWordAlias_afterThePenalty() {
+        var partialScorer = new MatchScorer(PARTIAL_RULES);
+        NameHit hit = partialScorer.score(
+                party("Mohamed Ben Ali", null, null), candidate(null, Set.of(), "Mohamed", "Mohamed Ben Aly"));
+
+        assertThat(hit.adjustments()).noneMatch(a -> a.kind() == Adjustment.Kind.PARTIAL_NAME);
+        assertThat(hit.hit()).isTrue();
+    }
+
+    @Test
+    void partialPenalty_isValidated() {
+        assertThatThrownBy(() -> new ScoringRules("x", RULES.weights(), 0.6, 1, 0.1, 0.1, 1.5))
+                .hasMessageContaining("partialNamePenalty");
+    }
 }
