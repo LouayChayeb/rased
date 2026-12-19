@@ -14,6 +14,7 @@ import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
 import com.rased.screening.api.ScreeningResult;
+import com.rased.shared.Ids;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -58,7 +59,7 @@ public class IntakeService implements PaymentLookup {
             throw new InvalidPaymentException(errors);
         }
         Payment payment = validator.toPayment(
-                draft, UUID.randomUUID(), idempotencyKey, clock.instant().truncatedTo(ChronoUnit.MICROS));
+                draft, Ids.newId(), idempotencyKey, clock.instant().truncatedTo(ChronoUnit.MICROS));
 
         if (!store.insert(payment)) {
             StoredPayment stored = store.findByKey(idempotencyKey)

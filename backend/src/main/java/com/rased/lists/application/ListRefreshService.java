@@ -11,6 +11,7 @@ import com.rased.lists.domain.ListVersion;
 import com.rased.lists.port.ListFileFetcher;
 import com.rased.lists.port.ListIndex;
 import com.rased.lists.port.ListVersionStore;
+import com.rased.shared.Ids;
 import com.rased.shared.ListVersionId;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -19,7 +20,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -96,7 +96,7 @@ public class ListRefreshService {
             List<ListEntry> entries = parserFor(source).parse(file.content());
             long sequence = latest.map(v -> v.versionId().sequence() + 1).orElse(1L);
             var version = new ListVersion(
-                    UUID.randomUUID(),
+                    Ids.newId(),
                     new ListVersionId(source.name(), sequence),
                     checksum,
                     file.sourceUrl(),

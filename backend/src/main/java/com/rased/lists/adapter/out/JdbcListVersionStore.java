@@ -7,6 +7,7 @@ import com.rased.lists.domain.ListSource;
 import com.rased.lists.domain.ListVersion;
 import com.rased.lists.port.ListVersionStore;
 import com.rased.lists.port.ListVersionSummary;
+import com.rased.shared.Ids;
 import com.rased.shared.ListVersionId;
 import java.sql.Array;
 import java.sql.Date;
@@ -183,7 +184,7 @@ class JdbcListVersionStore implements ListVersionStore {
         var entryRows = new ArrayList<Object[]>();
         var aliasRows = new ArrayList<Object[]>();
         for (ListEntry e : entries) {
-            UUID entryId = UUID.randomUUID();
+            UUID entryId = Ids.newId();
             entryRows.add(new Object[] {
                 entryId,
                 versionId,
@@ -195,10 +196,10 @@ class JdbcListVersionStore implements ListVersionStore {
                 e.nationalities().toArray(String[]::new)
             });
             for (String alias : e.aliases()) {
-                aliasRows.add(new Object[] {UUID.randomUUID(), entryId, alias, false});
+                aliasRows.add(new Object[] {Ids.newId(), entryId, alias, false});
             }
             for (String alias : e.weakAliases()) {
-                aliasRows.add(new Object[] {UUID.randomUUID(), entryId, alias, true});
+                aliasRows.add(new Object[] {Ids.newId(), entryId, alias, true});
             }
         }
         template.batchUpdate(
