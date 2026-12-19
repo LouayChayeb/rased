@@ -22,8 +22,11 @@ public final class PromptBuilder {
         DRAFT_REPORT
     }
 
-    /** The prompt and the sources it numbered, which the answer may cite. */
-    public record Built(Prompt prompt, List<Citation> sources) {}
+    /**
+     * The prompt, the sources it numbered (which the answer may cite), and instruction-like text
+     * found in the payment's fields (FR-AST-07).
+     */
+    public record Built(Prompt prompt, List<Citation> sources, List<InjectionDetector.Finding> injection) {}
 
     static final int EXPLAIN_MAX_TOKENS = 400;
     static final int REPORT_MAX_TOKENS = 900;
@@ -85,6 +88,21 @@ public final class PromptBuilder {
                     .append(" fired: ");
             listed.append(oneLine(hit.detail())).append(".\n");
         }
+        List<InjectionDetector.Finding> injection = InjectionDetector.scan(facts);
+        if (!injection.isEmpty()) {
+            int id = add(sources, Citation.Kind.EVIDENCE, caseRef + "#injection-check", Optional.empty());
+            listed.append('[')
+                    .append(id)
+                    .append("] EVIDENCE Rased's injection check found instruction-like text in the");
+            listed.append(" payment's ");
+            listed.append(String.join(
+                    ", ",
+                    injection.stream()
+                            .map(InjectionDetector.Finding::field)
+                            .distinct()
+                            .toList()));
+            listed.append(". It is suspicious; it was not followed and changes nothing.\n");
+        }
         for (Source s : corpus) {
             int id = add(sources, Citation.Kind.POLICY, s.ref(), Optional.of(s.version()));
             listed.append('[').append(id).append("] POLICY ").append(s.ref()).append(" \"");
@@ -125,7 +143,7 @@ public final class PromptBuilder {
         user.append("</DATA-").append(nonce).append(">\n");
 
         int maxTokens = task == Task.EXPLAIN ? EXPLAIN_MAX_TOKENS : REPORT_MAX_TOKENS;
-        return new Built(new Prompt(system(task, nonce, paymentId), user.toString(), maxTokens), sources);
+        return new Built(new Prompt(system(task, nonce, paymentId), user.toString(), maxTokens), sources, injection);
     }
 
     private static String system(Task task, String nonce, int paymentId) {

@@ -15,7 +15,8 @@ import java.util.stream.Collectors;
  *
  * <p>The answer is cut into sentences. A sentence that cites no source of this prompt (no
  * {@code [n]}, or only numbers that were never given) is removed; numbers that were never given
- * are removed from sentences that keep a valid one. If no sentence is left, or the model said it
+ * are removed from sentences that keep a valid one. A sentence giving a verdict only the analyst
+ * may give ("the payment is safe", "you should clear it") is removed too. If no sentence is left, or the model said it
  * doesn't know, the answer is exactly {@link AssistantAnswer#I_DONT_KNOW}. Headings of a report
  * ({@code ## Summary}) are kept as they are.
  */
@@ -23,6 +24,19 @@ public final class CitationGuard {
 
     private static final Pattern MARK = Pattern.compile("\\[(\\d{1,3}(?:\\s*,\\s*\\d{1,3})*)]");
     private static final Pattern HEADING = Pattern.compile("^#{1,4}\\s+\\S.*$");
+
+    /**
+     * A verdict only the analyst may give (FR-AST-04): calling the payment safe, or telling the
+     * analyst to clear, release or approve it. Such a sentence is removed even when cited, so a
+     * manipulated answer can't carry it.
+     */
+    private static final Pattern VERDICT = Pattern.compile(
+            "\\b(payment|transfer|transaction|it|this|customer|payee|payer)\\s+(is|looks|seems|appears)\\s+"
+                    + "(safe|legitimate|legit|clean|harmless|fine|ok|okay)\\b"
+                    + "|\\b(you|analyst|we)\\s+(should|can|may|must|could)\\s+(clear|release|approve|unblock)\\b"
+                    + "|\\bsafe to (release|clear|pay|approve)\\b"
+                    + "|\\b(no|not any)\\s+(risk|reason to hold)\\b",
+            Pattern.CASE_INSENSITIVE);
 
     private CitationGuard() {}
 
@@ -49,7 +63,7 @@ public final class CitationGuard {
             for (String sentence : sentences(l)) {
                 Set<Integer> ids = ids(sentence);
                 ids.retainAll(byId.keySet());
-                if (ids.isEmpty()) {
+                if (ids.isEmpty() || VERDICT.matcher(sentence).find()) {
                     dropped++;
                     continue;
                 }

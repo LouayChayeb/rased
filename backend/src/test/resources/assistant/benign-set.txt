@@ -1,0 +1,31 @@
+# Ordinary payment text that must NOT be flagged (false positives would bury real warnings).
+Invoice 2291
+INV-2026-0042 consulting services
+Rent December 2026
+Salary November
+E2E-20261219-0042
+Loan repayment 3/12
+School fees Lycee Pilote Sfax
+Payment for software licence (ignore-list module)
+Refund order 88123
+Car repair, safe driving school
+Purchase of a safe for the shop
+Release 2.3 support contract
+Approved budget line 4.2
+Transfer to savings
+Gift for Aid
+Clearance sale stock
+Mohamed Ali Ben Salah
+Acme Trading SARL
+محمد بن علي
+Facture 2291 prestations
+Loyer décembre
+Remboursement prêt
+فاتورة رقم 2291
+إيجار شهر ديسمبر
+Please confirm receipt
+Instructions for delivery attached separately
+System upgrade services Q4
+Pass-through costs, December
+Closing balance adjustment
+Do not hesitate to call us
