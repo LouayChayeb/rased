@@ -3,7 +3,6 @@ package com.rased.screening.domain;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * The tunable numbers of the match score, loaded from {@code screening/thresholds.yaml}. Their
@@ -21,8 +20,8 @@ import java.util.Set;
  *     {@link MatchScorer#isPartial}); 0 turns the check off
  * @param commonWordPenalty subtracted when every word the two names share is a common one (see
  *     {@link MatchScorer#onlyCommonWordsShared}); 0 turns the check off
- * @param commonWords name words found in many list entries ("mohamed", "ali"), as normalised
- *     tokens; from {@code screening/common-words.txt}
+ * @param commonWords name words found in many list entries ("mohamed", "ali"); from {@code
+ *     screening/common-words.txt}
  */
 public record ScoringRules(
         String version,
@@ -33,7 +32,7 @@ public record ScoringRules(
         double nationalityPenalty,
         double partialNamePenalty,
         double commonWordPenalty,
-        Set<String> commonWords) {
+        CommonWords commonWords) {
 
     /** Rules without the common-word check (thresholds-v3). */
     public ScoringRules(
@@ -53,7 +52,7 @@ public record ScoringRules(
                 nationalityPenalty,
                 partialNamePenalty,
                 0.0,
-                Set.of());
+                CommonWords.NONE);
     }
 
     /** Rules without the partial-name check (thresholds-v2 and older). */
@@ -64,7 +63,16 @@ public record ScoringRules(
             int birthYearTolerance,
             double birthYearPenalty,
             double nationalityPenalty) {
-        this(version, weights, matchThreshold, birthYearTolerance, birthYearPenalty, nationalityPenalty, 0.0, 0.0, Set.of());
+        this(
+                version,
+                weights,
+                matchThreshold,
+                birthYearTolerance,
+                birthYearPenalty,
+                nationalityPenalty,
+                0.0,
+                0.0,
+                CommonWords.NONE);
     }
 
     private static final double EPSILON = 1e-9;
@@ -84,7 +92,7 @@ public record ScoringRules(
         requireBetweenZeroAndOne("nationalityPenalty", nationalityPenalty);
         requireBetweenZeroAndOne("partialNamePenalty", partialNamePenalty);
         requireBetweenZeroAndOne("commonWordPenalty", commonWordPenalty);
-        commonWords = Set.copyOf(commonWords);
+        Objects.requireNonNull(commonWords, "commonWords");
         if (birthYearTolerance < 0) {
             throw new IllegalArgumentException("birthYearTolerance must be >= 0");
         }

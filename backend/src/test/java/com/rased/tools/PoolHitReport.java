@@ -48,11 +48,11 @@ public final class PoolHitReport {
         for (String f : FIRST) for (String l : LAST) pool.add(f + " " + l);
         pool.addAll(List.of(COMPANIES));
         ScoringRules v3 = YamlScoringRules.fromClasspath();
-        for (double share : new double[] {0, 0.0025, 0.005, 0.01, 0.02}) {
-            Set<String> common = new HashSet<>();
-            df.forEach((w, c) -> { if (share > 0 && (double) c / entries.size() >= share) common.add(w); });
+        for (int minEntries : new int[] {0, 150, 80, 60}) {
+            var common = minEntries == 0 ? com.rased.screening.domain.CommonWords.NONE
+                    : com.rased.screening.domain.CommonWords.from(df, minEntries, 0.88);
             var rules = new ScoringRules(v3.version(), v3.weights(), v3.matchThreshold(), v3.birthYearTolerance(),
-                    v3.birthYearPenalty(), v3.nationalityPenalty(), v3.partialNamePenalty(), share > 0 ? 0.35 : 0, common);
+                    v3.birthYearPenalty(), v3.nationalityPenalty(), v3.partialNamePenalty(), minEntries > 0 ? 0.35 : 0, common);
             var scorer = new MatchScorer(rules);
             int hits = 0;
             var sample = new StringBuilder();
@@ -75,8 +75,8 @@ public final class PoolHitReport {
                     sample.append(String.format("   %-24s %.3f  %s%n", p, best, bestName));
                 }
             }
-            System.out.printf("share>=%.4f common=%d words: %d of %d pool names hit (%.1f%%)%n",
-                    share, common.size(), hits, pool.size(), 100.0 * hits / pool.size());
+            System.out.printf("minEntries>=%d common=%d words: %d of %d pool names hit (%.1f%%)%n",
+                    minEntries, common.size(), hits, pool.size(), 100.0 * hits / pool.size());
             System.out.print(sample);
         }
     }

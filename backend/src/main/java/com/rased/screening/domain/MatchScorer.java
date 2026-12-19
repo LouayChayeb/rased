@@ -79,8 +79,7 @@ public final class MatchScorer {
             adjustments.add(new Adjustment(
                     Adjustment.Kind.COMMON_WORDS_ONLY,
                     round(-rules.commonWordPenalty()),
-                    "only common words match: "
-                            + sharedWords(party.name().nameTokens(), best.nameTokens())));
+                    "only common words match: " + sharedWords(party.name().nameTokens(), best.nameTokens())));
         } else if (partialPenalty(party.name(), best) > 0) {
             adjustments.add(new Adjustment(
                     Adjustment.Kind.PARTIAL_NAME,
@@ -175,9 +174,9 @@ public final class MatchScorer {
      * <p>Two names that match word for word ("Omar Hammami" and "Hammami Omar", or "Mohamed Ali"
      * and "Muhammad Aly") are never affected, even when all their words are common: that is the
      * listed name, and the birth year and nationality checks decide the rest. A shared pair is
-     * common when either of its two words is in {@code common}.
+     * common when either of its two words is in {@code common} (spellings included, see {@link CommonWords}).
      */
-    public static boolean onlyCommonWordsShared(NormalizedName a, NormalizedName b, Set<String> common) {
+    public static boolean onlyCommonWordsShared(NormalizedName a, NormalizedName b, CommonWords common) {
         if (common.isEmpty()) {
             return false;
         }
