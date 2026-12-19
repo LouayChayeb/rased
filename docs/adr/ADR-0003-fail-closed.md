@@ -25,6 +25,7 @@ The API answers `200` with `outcome: HOLD`, not a `5xx`, so a caller can't mista
 - Innocent payments are delayed during outages. This is the accepted trade-off for compliance.
 - Outages create held cases; analysts need a bulk "re-screen held-for-unavailability" action once services recover (recommendation).
 - Operations must alert quickly on `SCREENING_UNAVAILABLE` rate.
+- **Update (week 6):** candidate searches are remembered per name and list version (`CachingCandidateSearch`). A published version never changes, so a remembered answer is exactly what Elasticsearch would return. During an Elasticsearch outage, names already searched in the current version are still checked, from memory; only new names are held. Fail closed still holds: no payment passes without its names being checked.
 
 ## How we'll know it was right
-Integration test stops Elasticsearch mid-run and asserts 100% Hold (TC-13); hands-on experiment during a k6 run (TC-30).
+Integration test stops Elasticsearch mid-run and asserts 100% Hold for names not yet searched, and a correct answer for a remembered one (TC-13); hands-on experiment during a k6 run (TC-30).

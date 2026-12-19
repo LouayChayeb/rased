@@ -8,7 +8,7 @@ client credentials (US-27, TC-38, TC-30). One scenario per run, picked with `SCE
 | `steady` | 1 min warm-up at 50/s, then 100/s for 5 min | p95 < 200 ms, < 1 % errors, no 5xx (NFR-PERF-01), < 1 % held as unavailable, < 5 % list hits |
 | `spike` | 20/s, 300/s for 1 min, back to 20/s | < 1 % errors, no 5xx |
 | `kafka-down` | 100/s for 2 min with Kafka stopped | p95 < 200 ms (decisions wait in the outbox) |
-| `es-down` | 50/s for 2 min, Elasticsearch stopped `ES_STOP_AT` s in | every payment from 10 s after the stop is held as `SCREENING_UNAVAILABLE`, no 5xx (fail closed) |
+| `es-down` | 50/s for 2 min, only new names, Elasticsearch stopped `ES_STOP_AT` s in | every payment from 10 s after the stop is held as `SCREENING_UNAVAILABLE`, no 5xx (fail closed) |
 
 After the outages the workflow also checks recovery: the outbox drains once Kafka is back, payments are screened again once Elasticsearch is back (no restart), and at the end every accepted payment has exactly one decision and every decision reached Kafka.
 
