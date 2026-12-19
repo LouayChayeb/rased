@@ -90,6 +90,25 @@ jobs:
           retention-days: 30
           path: backend/target/accuracy/
 
+  injection:
+    name: Injection set (assistant)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # TC-25 / AC-US-23.2: every line of src/test/resources/assistant/injection-set.txt is
+      # flagged, ordinary payment text (benign-set.txt) is not, and verdicts like "the payment is
+      # safe" never reach an answer. Takes seconds, so it runs on every PR.
+      - name: Injection test set
+        run: ./mvnw -B -ntp test -Dtest=InjectionSetTest -Dspotless.check.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
+
   ui:
     name: UI (format, lint, tests, build)
     runs-on: ubuntu-latest

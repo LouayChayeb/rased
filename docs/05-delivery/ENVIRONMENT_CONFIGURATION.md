@@ -52,12 +52,13 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `ASSISTANT_FALLBACK` | `gemini` | no | Asked only when the main model can't answer: `gemini`, `ollama` or `none`. Gemini without a key counts as `none` |
 | `ASSISTANT_TIMEOUT` | `120s` | no | Longest wait for one answer (a small model on a laptop CPU is slow) |
 | `ASSISTANT_EMBEDDING_PROVIDER` | `ollama` | no | Model that turns text into vectors. No fallback: vectors from two models can't be mixed |
+| `ASSISTANT_CORPUS_LOAD` | `true` | no | Load `corpus/` into pgvector 20 s after start and every 10 minutes (unchanged documents skipped). `false` in integration tests |
 | `OLLAMA_URL` | `http://localhost:11434` | no | `docker compose --profile ai up -d ollama`, or Ollama installed on the machine |
 | `OLLAMA_CHAT_MODEL` / `OLLAMA_EMBEDDING_MODEL` | `llama3.2:3b` / `nomic-embed-text` | no | `ollama pull` both once |
 | `OLLAMA_CHAT_DIGEST` | first characters of the digest from `ollama list` | no | Pins the model build: another build under the same name is refused. Empty = not pinned |
 | `GEMINI_API_KEY` | *** | **yes** | From Google AI Studio. Free tier only, billing never enabled. Empty = Gemini not used |
 | `GEMINI_CHAT_MODEL` / `GEMINI_EMBEDDING_MODEL` | `gemini-2.5-flash` / `gemini-embedding-001` | no | Check the free-tier models and limits in AI Studio; they change |
-| `ASSISTANT_RATE_PER_MIN` / `ASSISTANT_TOKENS_PER_DAY` | `10` / `50000` | no | LLM10 caps (recommendation) |
+| `ASSISTANT_RATE_PER_MIN` / `ASSISTANT_TOKENS_PER_DAY` | `10` / `50000` | no | Per-user limits (LLM10, FR-AST-06): questions per minute (bursts up to this, refilled evenly) and model tokens per UTC day. Beyond either: `429` with `Retry-After`. Redis down: the assistant answers `503` (fail closed on cost) |
 | `LIST_OFAC_URL` / `LIST_UN_URL` | official URLs | no | Check current URLs and terms before use |
 | `LIST_REFRESH_CRON` | `0 0 3 * * *` | no | 03:00 UTC daily |
 | `SCREENING_SEARCH_TIMEOUT` | `100ms` | no | Longest wait for one candidate search; slower means Hold (US-11). Tests use 3 s |

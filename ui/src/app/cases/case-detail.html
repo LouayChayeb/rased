@@ -250,6 +250,13 @@
               </div>
             }
           }
+          @case ('assistant') {
+            <app-assistant-panel
+              [caseId]="c.caseId"
+              [status]="c.status"
+              (changed)="detail.reload()"
+            />
+          }
           @case ('timeline') {
             <div class="timeline-view"><app-timeline class="history" [items]="history()" /></div>
           }

@@ -132,6 +132,46 @@ public class CaseService {
                 c.id(), outcome.updated().status(), outcome.approval().map(Approval::id));
     }
 
+    /** Longest report draft accepted. */
+    public static final int MAX_REPORT_CHARS = 20_000;
+
+    /**
+     * Saves the analyst's edited report draft (US-21) and marks the case REPORT_DRAFTED. Only for
+     * an escalated case (AC-US-21.1). The draft stays in Rased: nothing sends it anywhere. The audit
+     * chain gets a {@code CASE_REPORT_DRAFTED} entry with the text's SHA-256, not the text.
+     */
+    @Transactional
+    public CaseStatus saveReportDraft(UUID caseId, String text, String actor) {
+        if (text == null || text.isBlank() || text.length() > MAX_REPORT_CHARS) {
+            throw new IllegalArgumentException("report draft must be 1 to " + MAX_REPORT_CHARS + " characters");
+        }
+        ReviewCase c = store.find(caseId).orElseThrow(() -> new CaseNotFoundException(caseId));
+        ReviewCase updated = c.reportDrafted();
+        if (!store.updateStatus(updated)) {
+            throw new ConcurrentChangeException(caseId);
+        }
+        Instant now = now();
+        store.saveReportDraft(caseId, new CaseStore.ReportDraft(text, actor, now));
+        events.publishEvent(new CaseActionTaken(
+                c.id(),
+                c.paymentId(),
+                UUID.randomUUID(),
+                "REPORT_DRAFTED",
+                actor,
+                false,
+                updated.status().name(),
+                sha256(text),
+                now));
+        LOG.info("case.report_drafted case={}", c.id());
+        return updated.status();
+    }
+
+    /** The saved report draft, if any. */
+    public Optional<CaseStore.ReportDraft> reportDraft(UUID caseId) {
+        store.find(caseId).orElseThrow(() -> new CaseNotFoundException(caseId));
+        return store.reportDraft(caseId);
+    }
+
     /** Approvals waiting for a supervisor. */
     public List<CaseStore.PendingApproval> pendingApprovals() {
         return store.pendingApprovals();

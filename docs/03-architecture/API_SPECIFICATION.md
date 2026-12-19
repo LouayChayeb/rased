@@ -92,30 +92,35 @@ As built (US-06):
 | `POST /api/v1/cases/{caseId}/actions` | analyst, supervisor | `{ "action": "CLEAR" \| "ESCALATE", "comment": "..." }` → `200` `{ "caseId", "status", "approvalId" }`. A low-risk clear gives `CLEARED`; an escalate, or a clear with risk at or above `CASES_HIGH_RISK_THRESHOLD` (0.85), gives `PENDING_APPROVAL` and an `approvalId`. The actor is taken from the token. `400 comment-required`, `409 invalid-transition`, `409 concurrent-change` |
 | `GET /api/v1/approvals` | supervisor | Pending approvals, oldest first: `[{ "approvalId", "caseId", "paymentId", "proposed", "maker", "makerComment", "riskScore", "holdReasons", "requestedAt" }]` |
 | `POST /api/v1/approvals/{approvalId}` | supervisor | `{ "result": "APPROVE" \| "REJECT", "comment": "..." }`. `200` with the case's new status. `403 /problems/four-eyes-violation` if checker = maker; `409 invalid-transition` if already decided |
-| `PUT /api/v1/cases/{caseId}/report-draft` | analyst | Save edited report draft |
 | `GET /api/v1/cases/export/labels` | admin | Export analyst decisions as labelled pairs (FR-CAS-06, built): `text/csv` download `analyst-labels.csv` in the format of `backend/src/test/resources/screening/labelled-pairs.csv` (`id,name_a,name_b,label,kind`, ids from 100001). Only cases held for a name match alone: cleared → `0`, escalated or reported → `1`; pairs analysts labelled both ways are left out. Holds customers' names: review before adding rows to the set |
 
 ## Assistant (FR-AST-*)
 
 | Method & path | Role | Purpose |
 |---|---|---|
-| `POST /api/v1/cases/{caseId}/assistant/explain` | analyst, supervisor | `{ "question": "Why was this held?" }` (question optional) |
-| `POST /api/v1/cases/{caseId}/assistant/draft-report` | analyst | Only for `ESCALATED` cases |
+| `POST /api/v1/cases/{caseId}/assistant/explain` | analyst, supervisor | `{ "question": "Why was this held?" }` (question optional, at most 500 characters). Built (T-5.5) |
+| `POST /api/v1/cases/{caseId}/assistant/draft-report` | analyst | Only for `ESCALATED` (or `REPORT_DRAFTED`) cases, else `409 not-escalated`. Returns the draft as text; nothing is saved or sent. Built (T-5.5) |
 
 Response:
 ```json
 {
-  "answer": "The payment was held because the creditor name matches UN entry QDe.123 on 3 of 3 tokens [1]. Policy section 4.2 requires a hold for matches above 0.85 [2].",
+  "answer": "The payment was held because the creditor name matches OFAC entry 900001 on 3 of 3 tokens [3]. Policy section 4.2 holds matches at or above 0.66 [5].",
   "citations": [
-    { "id": 1, "kind": "EVIDENCE", "ref": "decision/0193a0c3#nameHit/0" },
-    { "id": 2, "kind": "POLICY", "ref": "corpus/screening-policy.md#4.2", "version": "a91c..." }
+    { "id": 3, "kind": "EVIDENCE", "ref": "case/0193a0c3-…#evidence/0", "version": null },
+    { "id": 5, "kind": "POLICY", "ref": "corpus/screening-policy.md#4.2", "version": "8c78a33e…" }
   ],
+  "dontKnow": false,
   "injectionFlagged": false,
-  "modelVersion": "ollama:<model>@<digest>",
-  "interactionId": "0193..."
+  "modelVersion": "ollama:llama3.2:3b@a80c4f17acd5",
+  "interactionId": "0193…"
 }
 ```
-"I don't know" answers return `answer: "I don't know based on the available sources."` and empty citations. `429` when the per-user limit is reached.
+`kind` is `PAYMENT` (the payment's own fields), `EVIDENCE` (what Rased computed for the case: `#decision`, `#evidence/<n>`, `#rule/<RULE>`) or `POLICY` (a corpus section, with the document's SHA-256 as `version`). Only sources the answer cites are listed. "I don't know" answers return `answer: "I don't know based on the available sources."`, `dontKnow: true` and empty citations. `404 not-found`, `400 validation`, `503 assistant-unavailable` (no model answered), `429` when the per-user limit is reached (T-5.6). The answer is plain text: clients show it escaped, never as HTML. `interactionId` names the stored interaction (`assistant_interaction`, T-5.9): every answer is logged with its prompt, sources, model version and answer, and audited as `ASSISTANT_INTERACTION`, before it is returned; if the log can't be written, the call fails instead of answering.
+
+| Method & path | Role | Purpose |
+|---|---|---|
+| `GET /api/v1/cases/{caseId}/report-draft` | analyst, supervisor | The saved draft `{ "caseId", "text", "updatedBy", "updatedAt" }`; `404` when none was saved |
+| `PUT /api/v1/cases/{caseId}/report-draft` | analyst | `{ "text": "..." }` (1 to 20,000 characters). Saves the analyst's edited draft and moves the case to `REPORT_DRAFTED` (`409 invalid-transition` unless `ESCALATED` or `REPORT_DRAFTED`). Audited as `CASE_REPORT_DRAFTED` with the text's SHA-256. Never sent outside Rased |
 
 There is deliberately **no** assistant endpoint that changes a case (FR-AST-04).
 

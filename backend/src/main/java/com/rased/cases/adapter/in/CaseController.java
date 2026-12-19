@@ -11,10 +11,12 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -84,6 +86,28 @@ class CaseController {
     @GetMapping("/{caseId}")
     CaseDetailResponse detail(@PathVariable UUID caseId) {
         return CaseDetailResponse.of(details.detail(caseId));
+    }
+
+    record ReportDraftRequest(String text) {}
+
+    record ReportDraftResponse(UUID caseId, String status, String text, String updatedBy, Instant updatedAt) {}
+
+    /** The saved report draft (US-21); 404 when none was saved yet. */
+    @GetMapping("/{caseId}/report-draft")
+    ResponseEntity<ReportDraftResponse> reportDraft(@PathVariable UUID caseId) {
+        return cases.reportDraft(caseId)
+                .map(d -> ResponseEntity.ok(
+                        new ReportDraftResponse(caseId, null, d.text(), d.updatedBy(), d.updatedAt())))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** Saves the analyst's edited draft; the case becomes REPORT_DRAFTED. Never sent anywhere. */
+    @PutMapping("/{caseId}/report-draft")
+    ReportDraftResponse saveReportDraft(
+            @PathVariable UUID caseId, @RequestBody ReportDraftRequest request, Authentication user) {
+        CaseStatus status = cases.saveReportDraft(caseId, request.text(), user.getName());
+        var saved = cases.reportDraft(caseId).orElseThrow();
+        return new ReportDraftResponse(caseId, status.name(), saved.text(), saved.updatedBy(), saved.updatedAt());
     }
 
     /** Who acts comes from the token, never from the request body. */

@@ -131,6 +131,17 @@ rased:
       # Check the free-tier models and limits in Google AI Studio; they change.
       chat-model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
       embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    corpus:
+      # Load corpus/ (reviewed in Git, checked against CHECKSUMS.sha256) into pgvector 20 s after
+      # start, then check again every 10 minutes; unchanged documents are skipped.
+      load: ${ASSISTANT_CORPUS_LOAD:true}
+      first-check-after: 20s
+      check-every: 10m
+    limits:
+      # Per user (LLM10): questions per minute (bursts up to this), and model tokens per UTC day.
+      # Beyond either, the answer is 429 with Retry-After.
+      per-minute: ${ASSISTANT_RATE_PER_MIN:10}
+      tokens-per-day: ${ASSISTANT_TOKENS_PER_DAY:50000}
   cases:
     # Clearing a case at or above this risk needs a second person's approval (four-eyes,
     # FR-CAS-04); escalations always do.
