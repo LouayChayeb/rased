@@ -190,11 +190,13 @@ jobs:
             -d "client_secret=$CLIENT_SECRET" "$TOKEN_URL" | jq -r .access_token)
           start=$(date +%s); recovered=no
           for i in $(seq 1 60); do
+            # A name never searched before, so the answer can't come from the name cache.
+            fresh=$(tr -dc a-z < /dev/urandom | head -c 9)
             reasons=$(curl -s -X POST "$BASE_URL/api/v1/payments" \
               -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
               -H "Idempotency-Key: recovery-$i-$(openssl rand -hex 6)" \
               -d '{"endToEndId":"RECOVERY-'$i'","debtor":{"name":"Sami Trabelsi","account":"TN5910006035183598478831","country":"TN","customerId":"C-R"},
-                   "creditor":{"name":"Hela Mejri","account":"TN5904018104004942712345","country":"TN"},
+                   "creditor":{"name":"Hela '$fresh'","account":"TN5904018104004942712345","country":"TN"},
                    "instructedAmount":{"amount":"120.000","currency":"TND"},"channel":"TRANSFER",
                    "requestedExecutionDate":"'$(date -u +%F)'"}' | jq -c '.holdReasons // []')
             case "$reasons" in *SCREENING_UNAVAILABLE*) sleep 2 ;; *) recovered=yes; break ;; esac

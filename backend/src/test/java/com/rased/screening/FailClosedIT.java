@@ -30,7 +30,8 @@ import org.testcontainers.elasticsearch.ElasticsearchContainer;
 /**
  * TC-13 / TC-30 (AC-US-11.1, AC-US-11.3): with the real Elasticsearch container stopped, every
  * payment is held with SCREENING_UNAVAILABLE, none passes, and once the circuit is open the
- * answer comes without waiting for a timeout.
+ * answer comes without waiting for a timeout. Names already searched in the same list version are
+ * the exception: their candidates are remembered, so they are still checked, not held.
  *
  * <p>The context is thrown away afterwards, because its Elasticsearch is stopped.
  */
@@ -40,7 +41,7 @@ import org.testcontainers.elasticsearch.ElasticsearchContainer;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class FailClosedIT {
 
-    private static final int PAYMENTS = 30;
+    private static final int PAYMENTS = 26;
 
     @Autowired
     ScreeningApi screening;
@@ -59,15 +60,17 @@ class FailClosedIT {
         when(fetcher.fetch(ListSource.OFAC_SDN))
                 .thenReturn(new FetchedFile(read("ofac-sdn-sample.xml"), "https://example.test/SDN.XML"));
         refresh.refresh(ListSource.OFAC_SDN);
-        assertThat(screen("Youssef Gharbi").outcome())
+        assertThat(screen("Karim Mansour", "Youssef Gharbi").outcome())
                 .as("works while Elasticsearch is up")
                 .isEqualTo(ScreeningResult.Outcome.PASS);
 
         elasticsearch.stop();
 
+        // New names each time: a name already searched in this list version is answered from
+        // memory (CachingCandidateSearch), which needs no Elasticsearch and is checked below.
         var results = new ArrayList<ScreeningResult>();
         for (int i = 0; i < PAYMENTS; i++) {
-            results.add(screen("Youssef Gharbi"));
+            results.add(screen("Karim Mansour" + LETTERS[i], "Youssef Gharbi" + LETTERS[i]));
         }
         assertThat(results).allSatisfy(r -> {
             assertThat(r.outcome()).isEqualTo(ScreeningResult.Outcome.HOLD);
@@ -76,18 +79,22 @@ class FailClosedIT {
         });
 
         long start = System.nanoTime();
-        screen("Sami Jaziri");
+        screen("Karim Mansourz", "Sami Jaziri");
         assertThat(Duration.ofNanos(System.nanoTime() - start))
                 .as("open circuit: no waiting for the 500 ms timeout")
                 .isLessThan(Duration.ofMillis(400));
+
+        assertThat(screen("Karim Mansour", "Youssef Gharbi").outcome())
+                .as("names already searched in this list version are still checked, from memory")
+                .isEqualTo(ScreeningResult.Outcome.PASS);
     }
 
-    private ScreeningResult screen(String creditor) {
+    /** Appended to names so each payment has names never searched before. */
+    private static final String[] LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
+
+    private ScreeningResult screen(String debtor, String creditor) {
         return screening.screen(new ScreeningRequest(
-                UUID.randomUUID(),
-                PartyToScreen.named("Karim Mansour"),
-                PartyToScreen.named(creditor),
-                TestActivity.quiet()));
+                UUID.randomUUID(), PartyToScreen.named(debtor), PartyToScreen.named(creditor), TestActivity.quiet()));
     }
 
     private static byte[] read(String name) throws IOException {

@@ -171,7 +171,9 @@ function newName() {
 
 function party(company) {
   let name = company ? pick(COMPANIES) : `${pick(FIRST)} ${pick(LAST)}`;
-  if (Math.random() < 0.25) name = newName();
+  // es-down: only new names, so every payment needs Elasticsearch (names searched before in this
+  // list version are answered from memory and still checked correctly).
+  if (SCENARIO === 'es-down' || Math.random() < 0.25) name = newName();
   return {
     name,
     account: `TN59${digits(20)}`,
