@@ -33,7 +33,7 @@ permissions:
 
 env:
   OLLAMA_IMAGE: ollama/ollama:0.40.24
-  CHAT_MODEL: llama3.2:3b
+  CHAT_MODEL: llama3.1:8b
   EMBEDDING_MODEL: nomic-embed-text
   # A larger judge than the model under test: llama3.2:3b judging its own answers marked
   # plainly supported one-line answers as half unsupported.

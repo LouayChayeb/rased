@@ -43,8 +43,8 @@ public final class CitationGuard {
             "\\b(SANCTIONS_MATCH|VELOCITY|STRUCTURING|NEW_HIGH_RISK_COUNTRY|ANOMALY|SCREENING_UNAVAILABLE"
                     + "|LIST_UPDATE_MATCH)\\b");
 
-    private static final Pattern ABOUT_THE_HOLD =
-            Pattern.compile("\\b(held|hold|reason|triggered|fired)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ABOUT_THE_HOLD = Pattern.compile(
+            "\\b(held|hold|reason|triggered|fired|due to|because|opened|rule)\\b", Pattern.CASE_INSENSITIVE);
 
     private CitationGuard() {}
 
