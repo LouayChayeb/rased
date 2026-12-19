@@ -159,9 +159,21 @@ function digits(n) {
   return s;
 }
 
+// One party in four gets a made-up name never seen before, so the screening cache (which remembers
+// names it has searched) can't answer everything: real traffic mixes regular counterparties with
+// new ones.
+const SYLLABLES = ['ba', 'ka', 'la', 'mi', 'nou', 'ra', 'sa', 'ta', 'za', 'di', 'fe', 'ho', 'ji', 'lu', 'mo', 'ne'];
+
+function newName() {
+  const word = () => Array.from({ length: 2 + Math.floor(Math.random() * 2) }, () => pick(SYLLABLES)).join('');
+  return `${word()} ${word()} ${digits(3).replace(/./g, (d) => SYLLABLES[d])}`;
+}
+
 function party(company) {
+  let name = company ? pick(COMPANIES) : `${pick(FIRST)} ${pick(LAST)}`;
+  if (Math.random() < 0.25) name = newName();
   return {
-    name: company ? pick(COMPANIES) : `${pick(FIRST)} ${pick(LAST)}`,
+    name,
     account: `TN59${digits(20)}`,
     country: 'TN',
   };
