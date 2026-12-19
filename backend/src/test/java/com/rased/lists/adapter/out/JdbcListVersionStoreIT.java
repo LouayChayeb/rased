@@ -50,7 +50,12 @@ class JdbcListVersionStoreIT {
                         "select count(*) from list_alias a join list_entry e on e.id = a.list_entry_id"
                                 + " where e.list_version_id = ?",
                         v1.id()))
-                .isEqualTo(4);
+                .isEqualTo(6);
+        assertThat(count(
+                        "select count(*) from list_alias a join list_entry e on e.id = a.list_entry_id"
+                                + " where e.list_version_id = ? and a.weak",
+                        v1.id()))
+                .isEqualTo(2);
     }
 
     @Test
@@ -125,11 +130,13 @@ class JdbcListVersionStoreIT {
         assertThat(store.find(new ListVersionId("UN_CONSOLIDATED", 999_999_999)))
                 .isEmpty();
         assertThat(store.entries(v))
-                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("aliases")
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("aliases", "weakAliases")
                 .as("ordered by the list's own reference")
                 .containsExactly(bare, entry("QDi.7"));
         assertThat(store.entries(v).getLast().aliases())
                 .containsExactlyInAnyOrderElementsOf(entry("QDi.7").aliases());
+        assertThat(store.entries(v).getLast().weakAliases())
+                .containsExactlyInAnyOrderElementsOf(entry("QDi.7").weakAliases());
     }
 
     private long count(String sql, UUID id) {
@@ -154,6 +161,7 @@ class JdbcListVersionStoreIT {
                 List.of("Alias One " + ref, "عبد الله " + ref),
                 Optional.of(LocalDate.of(1970, 1, 1)),
                 Optional.of(1970),
-                List.of("Testland"));
+                List.of("Testland"),
+                List.of("Abu Weak " + ref));
     }
 }
