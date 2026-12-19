@@ -131,19 +131,24 @@ jobs:
           psql() { docker compose exec -T postgres psql -U postgres -d rased -tAc "$1"; }
 
           run() {
-            local scenario="$1"; shift
-            rm -f "$OUT/$scenario.md"
+            local scenario="$1" label="$1"; shift
+            [ "$scenario" = capacity ] && label="capacity-$RATE"
+            rm -f "$OUT/$label.md"
             k6 run -q --no-usage-report -e SCENARIO="$scenario" "$@" load/payments.js || status=1
-            if [ -f "$OUT/$scenario.md" ]; then
-              cat "$OUT/$scenario.md" >> load-summary.md
+            if [ -f "$OUT/$label.md" ]; then
+              cat "$OUT/$label.md" >> load-summary.md
             else
-              echo "| $scenario | no report (k6 did not finish) | | | | | | | | | | **fail** |" >> load-summary.md
+              echo "| $label | no report (k6 did not finish) | | | | | | | | | | **fail** |" >> load-summary.md
               status=1
             fi
           }
 
           # Puts Kafka and Elasticsearch back even when a step above failed.
           trap 'docker compose start kafka elasticsearch >/dev/null 2>&1 || true' EXIT
+
+          # Capacity sweep first, on a fresh stack: the highest rate screened within the limits.
+          for RATE in 25 50 75; do run capacity -e RATE=$RATE; done
+          RATE=
 
           run steady
           run spike
@@ -225,7 +230,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           echo "screening.unavailable by cause:"
-          grep -o 'screening.unavailable.*reason=[^ ]*' backend/backend.log | sed 's/payment=[^ ]* //' | sort | uniq -c | sort -rn | head -20 || true
+          grep -o 'screening.unavailable.*reason=[^ ]*\( cause=[^ ]*\)\?' backend/backend.log | sed 's/payment=[^ ]* //' | sort | uniq -c | sort -rn | head -20 || true
           echo "monitoring and dependency warnings:"
           grep -E ' (WARN|ERROR) ' backend/backend.log | sed -E 's/^.{0,40}(WARN|ERROR)/\1/; s/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g' \
             | cut -c1-220 | sort | uniq -c | sort -rn | head -25 || true
