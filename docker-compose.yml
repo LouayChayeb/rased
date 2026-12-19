@@ -139,6 +139,19 @@ services:
         limits:
           memory: 384m
 
+  ollama:
+    profiles: [ai]
+    # Local models for the AI assistant (week 5, ADR-0004). Not in `core`: the models take a few
+    # GB of disk and RAM. After the first start, pull them once:
+    #   docker compose exec ollama ollama pull llama3.2:3b
+    #   docker compose exec ollama ollama pull nomic-embed-text
+    # Ollama installed directly on the machine works too (same port).
+    image: ollama/ollama:0.40.24
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+
   keycloak:
     profiles: [core]
     # Login (OpenID Connect, SECURITY_DESIGN.md). Dev mode: built-in file database, plain
@@ -188,6 +201,7 @@ services:
           memory: 2g
 
 volumes:
+  ollamadata:
   keycloakdata:
   redisdata:
   kafkadata:

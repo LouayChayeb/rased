@@ -48,10 +48,15 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `ANOMALY_URL` | `http://anomaly-svc:8000` | no | |
 | `ANOMALY_TIMEOUT_MS` | `50` | no | |
 | `ES_TIMEOUT_MS` / `REDIS_TIMEOUT_MS` | `100` / `20` | no | Fail-closed budget |
-| `RASED_ASSISTANT_PROVIDER` | `ollama` | no | `ollama` or `gemini` (ADR-0004) |
-| `OLLAMA_URL` | `http://ollama:11434` | no | |
-| `OLLAMA_CHAT_MODEL` / `OLLAMA_EMBED_MODEL` | pinned names | no | Pin with digest |
-| `GEMINI_API_KEY` | *** | **yes** | Free tier only, billing never enabled |
+| `ASSISTANT_PROVIDER` | `ollama` | no | Main chat model: `ollama` or `gemini` (ADR-0004) |
+| `ASSISTANT_FALLBACK` | `gemini` | no | Asked only when the main model can't answer: `gemini`, `ollama` or `none`. Gemini without a key counts as `none` |
+| `ASSISTANT_TIMEOUT` | `120s` | no | Longest wait for one answer (a small model on a laptop CPU is slow) |
+| `ASSISTANT_EMBEDDING_PROVIDER` | `ollama` | no | Model that turns text into vectors. No fallback: vectors from two models can't be mixed |
+| `OLLAMA_URL` | `http://localhost:11434` | no | `docker compose --profile ai up -d ollama`, or Ollama installed on the machine |
+| `OLLAMA_CHAT_MODEL` / `OLLAMA_EMBEDDING_MODEL` | `llama3.2:3b` / `nomic-embed-text` | no | `ollama pull` both once |
+| `OLLAMA_CHAT_DIGEST` | first characters of the digest from `ollama list` | no | Pins the model build: another build under the same name is refused. Empty = not pinned |
+| `GEMINI_API_KEY` | *** | **yes** | From Google AI Studio. Free tier only, billing never enabled. Empty = Gemini not used |
+| `GEMINI_CHAT_MODEL` / `GEMINI_EMBEDDING_MODEL` | `gemini-2.5-flash` / `gemini-embedding-001` | no | Check the free-tier models and limits in AI Studio; they change |
 | `ASSISTANT_RATE_PER_MIN` / `ASSISTANT_TOKENS_PER_DAY` | `10` / `50000` | no | LLM10 caps (recommendation) |
 | `LIST_OFAC_URL` / `LIST_UN_URL` | official URLs | no | Check current URLs and terms before use |
 | `LIST_REFRESH_CRON` | `0 0 3 * * *` | no | 03:00 UTC daily |

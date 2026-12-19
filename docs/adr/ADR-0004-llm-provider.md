@@ -29,3 +29,10 @@ The assistant needs a chat model and an embedding model. The project must cost n
 
 ## How we'll know it was right
 The demo runs fully offline; RAG evaluation passes in CI on the Ollama adapter (TC-21).
+
+## Implementation notes (T-5.1)
+- Port `com.rased.assistant.port.Assistant` (`complete(Prompt) → Completion`) and `Embedder` (`embed(text) → vector`). Adapters in `assistant/adapter/out`: `OllamaAssistant`, `OllamaEmbedder`, `GeminiAssistant`, `GeminiEmbedder`.
+- `ASSISTANT_PROVIDER=ollama|gemini` picks the main chat model. `ASSISTANT_FALLBACK` (default `gemini`) is asked only when the main one can't answer, and only if `GEMINI_API_KEY` is set. The answer's model version says which one answered.
+- Embeddings have no fallback (`ASSISTANT_EMBEDDING_PROVIDER`, default `ollama`): vectors from two models can't be compared, so each stored vector keeps its model version.
+- Defaults: `llama3.2:3b` and `nomic-embed-text` (768 numbers) on Ollama; `gemini-2.5-flash` and `gemini-embedding-001` (cut to 768) on Gemini. The model version is `ollama:<name>@<12 characters of the digest>`. `OLLAMA_CHAT_DIGEST` pins the build: a different build under the same name is refused.
+- Ollama runs in Compose with `--profile ai` (not in `core`: the models take a few GB).

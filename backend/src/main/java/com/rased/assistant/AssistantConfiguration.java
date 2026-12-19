@@ -1,0 +1,76 @@
+package com.rased.assistant;
+
+import com.rased.assistant.adapter.out.AssistantProperties;
+import com.rased.assistant.adapter.out.FallbackAssistant;
+import com.rased.assistant.adapter.out.GeminiAssistant;
+import com.rased.assistant.adapter.out.GeminiEmbedder;
+import com.rased.assistant.adapter.out.OllamaAssistant;
+import com.rased.assistant.adapter.out.OllamaEmbedder;
+import com.rased.assistant.port.Assistant;
+import com.rased.assistant.port.Embedder;
+import java.util.Locale;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Picks the model adapters from {@code rased.assistant.*} (ADR-0004). A wrong value stops the
+ * start with a clear message instead of failing on the first question.
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(AssistantProperties.class)
+class AssistantConfiguration {
+
+    @Bean
+    Assistant assistant(AssistantProperties p, JsonMapper json) {
+        Assistant main = chat(p.provider(), p, json, "rased.assistant.provider");
+        String fallback = p.fallback() == null ? "none" : p.fallback().strip().toLowerCase(Locale.ROOT);
+        if (fallback.equals("none")
+                || fallback.equals(p.provider().strip().toLowerCase(Locale.ROOT))
+                || (fallback.equals("gemini") && !p.gemini().hasKey())) {
+            return main;
+        }
+        return new FallbackAssistant(main, chat(fallback, p, json, "rased.assistant.fallback"));
+    }
+
+    @Bean
+    Embedder embedder(AssistantProperties p, JsonMapper json) {
+        var e = p.embedding();
+        return switch (e.provider().strip().toLowerCase(Locale.ROOT)) {
+            case "ollama" ->
+                new OllamaEmbedder(p.ollama().url(), p.ollama().embeddingModel(), e.dimensions(), e.timeout(), json);
+            case "gemini" ->
+                new GeminiEmbedder(
+                        p.gemini().url(),
+                        p.gemini().embeddingModel(),
+                        requireKey(p, "rased.assistant.embedding.provider"),
+                        e.dimensions(),
+                        e.timeout(),
+                        json);
+            default ->
+                throw new IllegalStateException(
+                        "rased.assistant.embedding.provider must be ollama or gemini, not " + e.provider());
+        };
+    }
+
+    private static Assistant chat(String name, AssistantProperties p, JsonMapper json, String property) {
+        return switch (name.strip().toLowerCase(Locale.ROOT)) {
+            case "ollama" ->
+                new OllamaAssistant(
+                        p.ollama().url(), p.ollama().chatModel(), p.ollama().chatDigest(), p.timeout(), json);
+            case "gemini" ->
+                new GeminiAssistant(
+                        p.gemini().url(), p.gemini().chatModel(), requireKey(p, property), p.timeout(), json);
+            default -> throw new IllegalStateException(property + " must be ollama or gemini, not " + name);
+        };
+    }
+
+    private static String requireKey(AssistantProperties p, String property) {
+        if (!p.gemini().hasKey()) {
+            throw new IllegalStateException(
+                    property + " is gemini, but GEMINI_API_KEY is empty (create one in Google AI Studio)");
+        }
+        return p.gemini().apiKey();
+    }
+}
