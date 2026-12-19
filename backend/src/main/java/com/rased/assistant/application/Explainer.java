@@ -70,7 +70,8 @@ public class Explainer {
                 retriever.retrieve(query.strip(), viewer, CORPUS_SOURCES).sources();
         PromptBuilder.Built built = PromptBuilder.build(task, facts, question, corpus, nonces.get());
         Completion completion = model.complete(built.prompt());
-        AssistantAnswer answer = CitationGuard.check(completion.text(), built.sources());
+        AssistantAnswer answer =
+                CitationGuard.check(completion.text(), built.sources(), java.util.Set.copyOf(facts.holdReasons()));
         String hash = CorpusManifest.sha256(
                 (built.prompt().system() + "\n\n" + built.prompt().user()).getBytes(StandardCharsets.UTF_8));
         return new Result(answer, completion, built.prompt(), hash, corpus, built.injection());

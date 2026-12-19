@@ -57,7 +57,14 @@ import tools.jackson.databind.json.JsonMapper;
 @EnabledIfEnvironmentVariable(named = "RAG_EVAL_OUT", matches = ".+")
 class GoldenSetRun {
 
-    private static final Pattern MARKS = Pattern.compile("\\s*(\\[\\d+])+");
+    /**
+     * Citation marks, and "according to source [4]," which reads as a broken sentence once the
+     * mark is gone; the judge scores the plain text.
+     */
+    private static final Pattern MARKS = Pattern.compile(
+            "(?i)(according to|as stated in|per)\\s+(the\\s+)?(source|policy)?\\s*(\\[\\d+(,\\s*\\d+)*])+,?\\s*"
+                    + "|\\s*(\\[\\d+(,\\s*\\d+)*])+");
+
     private static final Pattern SOURCE_LINE = Pattern.compile("^\\[(\\d+)] (PAYMENT|EVIDENCE|POLICY) (.*)$");
 
     @Autowired

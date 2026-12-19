@@ -181,7 +181,9 @@ public final class PromptBuilder {
                     + " English, why a payment was held.\n"
                     + common
                     + "7. Answer only the analyst question, in at most 4 short sentences. Say only what the"
-                    + " cited source says: never add causes, guesses or advice. No Markdown.\n";
+                    + " cited source says: never add causes, guesses or advice. Only talk about this"
+                    + " case's own hold reasons. Put the source number at the end of the sentence, never"
+                    + " \"according to source [n]\". No Markdown.\n";
         }
         return "You are the Rased assistant. You write a first DRAFT of a suspicious activity report for an"
                 + " analyst to check and edit. It is never filed automatically.\n"
