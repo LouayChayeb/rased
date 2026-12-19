@@ -59,6 +59,12 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
+    <!-- Traces and metrics over OTLP to the OpenTelemetry Collector (NFR-OBS-01). Off unless
+         OTEL_EXPORTER_OTLP_ENDPOINT / OTEL_METRICS_EXPORT_ENABLED are set. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-opentelemetry</artifactId>
+    </dependency>
 
     <!-- Database: PostgreSQL driver + Flyway migrations. -->
     <dependency>
