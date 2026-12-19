@@ -246,6 +246,11 @@ jobs:
             jfr view --width 160 hot-methods backend.jfr | head -45
             jfr view --width 160 contention-by-site backend.jfr | head -25
             jfr view --width 160 allocation-by-class backend.jfr | head -20
+            # Who waits on the most contended locks: the first app or library frame under each.
+            echo "Callers of contended locks (top 15):"
+            jfr print --events jdk.JavaMonitorEnter --stack-depth 10 backend.jfr \
+              | grep -E '^\s+[a-z].*line:' | grep -vE 'java\.(lang|util\.concurrent)\.|sun\.security|jdk\.internal' \
+              | sed -E 's/line:.*//; s/^\s+//' | sort | uniq -c | sort -rn | head -15
           } || echo "no flight recording"
 
       - name: Why payments were held as unavailable
