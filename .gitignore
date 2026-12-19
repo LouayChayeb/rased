@@ -18,3 +18,4 @@ node_modules/
 .jqwik-database
 load/out/
 ml/build/
+backups/

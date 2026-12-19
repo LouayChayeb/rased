@@ -10,7 +10,10 @@ COPY rased_ml ./rased_ml
 RUN pip install . \
     && python -m rased_ml.train --seed 42 --data /tmp/payments.csv --out "$MODEL_PATH" \
     && rm /tmp/payments.csv \
-    && useradd --uid 10001 --no-create-home rased
+    && useradd --uid 10001 --no-create-home rased \
+    # pip is not needed to run the service, and it carries its own copies of urllib3, msgpack and
+    # setuptools code that Trivy flags (T-6.4). Removing it leaves nothing to patch.
+    && python -m pip uninstall --yes pip
 
 USER rased
 EXPOSE 8000

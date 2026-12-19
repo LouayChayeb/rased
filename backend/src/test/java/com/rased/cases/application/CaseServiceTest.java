@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 class CaseServiceTest {
@@ -234,6 +235,9 @@ class CaseServiceTest {
 
         assertThat(result.status()).isEqualTo(CaseStatus.CLEARED);
         assertThat(result.approvalId()).isEmpty();
+        // Opened at 10:00 (decidedAt), decided at 12:00 (the clock): two hours of review time.
+        assertThat(meters.timer("rased.cases.review", "result", "CLEARED").totalTime(TimeUnit.SECONDS))
+                .isEqualTo(7200);
         assertThat(store.actions).singleElement().satisfies(a -> {
             assertThat(a.comment()).isEqualTo("Different birth year and nationality.");
             assertThat(a.risky()).isFalse();
@@ -258,6 +262,19 @@ class CaseServiceTest {
         assertThat(service.pendingApprovals())
                 .singleElement()
                 .satisfies(p -> assertThat(p.approval().maker()).isEqualTo("analyst1"));
+    }
+
+    @Test
+    void reviewTime_isCountedOnce_whenTheCaseLeavesTheQueue() {
+        UUID caseId = openCase("0.9500");
+
+        service.act(caseId, CaseAction.Kind.CLEAR, "Same name, other person.", "analyst1");
+
+        // Waiting for a supervisor counts as decided by the analyst; the approval adds no second count.
+        assertThat(meters.find("rased.cases.review").timers()).singleElement().satisfies(t -> {
+            assertThat(t.getId().getTag("result")).isEqualTo("PENDING_APPROVAL");
+            assertThat(t.count()).isEqualTo(1);
+        });
     }
 
     @Test

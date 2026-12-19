@@ -8,7 +8,7 @@
 # docs/03-architecture/TECH_STACK.md):
 #   core    : PostgreSQL + pgvector, Elasticsearch, Kafka, Keycloak. Redis joins in week 3.
 #   ai      : Ollama (week 5)
-#   obs     : OpenTelemetry Collector, Prometheus, Grafana (week 6)
+#   obs     : OpenTelemetry Collector, Prometheus, Jaeger, Grafana (week 6, docs/04-engineering/LOGGING_AND_MONITORING.md)
 #   quality : SonarQube Community Build, started on demand only
 #
 # Every service has a memory cap so the stack can't eat the whole machine.
@@ -185,6 +185,76 @@ services:
       timeout: 5s
       retries: 30
 
+  otel-collector:
+    profiles: [obs]
+    # Receives traces and metrics from the backend over OTLP (NFR-OBS-01). Turn the export on in
+    # .env: OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 and OTEL_METRICS_EXPORT_ENABLED=true.
+    image: otel/opentelemetry-collector-contrib:0.160.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./infra/observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:${OTLP_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${OTLP_HTTP_PORT:-4318}:4318"
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+
+  prometheus:
+    profiles: [obs]
+    # Stores metrics and evaluates the alert rules (infra/observability/alerts.yml).
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  jaeger:
+    profiles: [obs]
+    # Traces: one payment through intake, screening and cases. UI on http://localhost:16686.
+    # Kept in memory only (lost on restart), which is enough to look at recent payments.
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:${JAEGER_PORT:-16686}:16686"
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  grafana:
+    profiles: [obs]
+    # Dashboards on http://localhost:3000, read-only for everyone on this machine: there is no
+    # login and no admin account to protect, and the dashboards come from
+    # infra/observability/grafana (edit the JSON there, not in the UI).
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/rased-overview.json
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
   sonarqube:
     profiles: [quality]
     image: sonarqube:community
@@ -201,6 +271,7 @@ services:
           memory: 2g
 
 volumes:
+  promdata:
   ollamadata:
   keycloakdata:
   redisdata:
