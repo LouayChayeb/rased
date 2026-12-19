@@ -6,10 +6,12 @@ import com.rased.assistant.adapter.out.ClasspathCorpusSource;
 import com.rased.assistant.adapter.out.FallbackAssistant;
 import com.rased.assistant.adapter.out.GeminiAssistant;
 import com.rased.assistant.adapter.out.GeminiEmbedder;
+import com.rased.assistant.adapter.out.JdbcChunkSearch;
 import com.rased.assistant.adapter.out.JdbcCorpusStore;
 import com.rased.assistant.adapter.out.OllamaAssistant;
 import com.rased.assistant.adapter.out.OllamaEmbedder;
 import com.rased.assistant.application.CorpusIngestor;
+import com.rased.assistant.application.HybridRetriever;
 import com.rased.assistant.port.Assistant;
 import com.rased.assistant.port.CorpusStore;
 import com.rased.assistant.port.Embedder;
@@ -71,6 +73,11 @@ class AssistantConfiguration {
     @Bean
     CorpusIngestor corpusIngestor(CorpusStore store, Embedder embedder) {
         return new CorpusIngestor(new ClasspathCorpusSource("corpus"), store, embedder);
+    }
+
+    @Bean
+    HybridRetriever hybridRetriever(JdbcClient jdbc, Embedder embedder) {
+        return new HybridRetriever(new JdbcChunkSearch(jdbc), embedder);
     }
 
     @Bean
