@@ -38,6 +38,9 @@ public final class MatchScorer {
     /** A token counts as "matched" when its Jaro-Winkler with a partner reaches this. */
     private static final double TOKEN_MATCH = 0.85;
 
+    /** Looser than {@link #TOKEN_MATCH}: only used to count shared words ("ahmet" and "ahmad"). */
+    private static final double SHARED_WORD = 0.80;
+
     private static final int SCALE = 4;
 
     private final ScoringRules rules;
@@ -50,23 +53,39 @@ public final class MatchScorer {
         return rules;
     }
 
-    /** Scores the party against every name of the candidate and keeps the best. */
+    /**
+     * Scores the party against every name of the candidate and keeps the best, after the
+     * partial-name penalty: a full alias beats a one-word alias that happens to score higher.
+     */
     public NameHit score(Party party, Candidate candidate) {
-        NormalizedName best = candidate.names().getFirst();
-        Map<Matcher, Double> bestScores = matcherScores(party.name(), best);
-        double bestScore = combine(bestScores);
-        for (NormalizedName name :
-                candidate.names().subList(1, candidate.names().size())) {
+        NormalizedName best = null;
+        Map<Matcher, Double> bestScores = null;
+        double bestScore = 0;
+        double bestAfterPenalty = Double.NEGATIVE_INFINITY;
+        for (NormalizedName name : candidate.names()) {
             Map<Matcher, Double> scores = matcherScores(party.name(), name);
             double s = combine(scores);
-            if (s > bestScore) {
+            double afterPenalty = s - penalty(party.name(), name);
+            if (afterPenalty > bestAfterPenalty) {
                 best = name;
                 bestScores = scores;
                 bestScore = s;
+                bestAfterPenalty = afterPenalty;
             }
         }
 
-        List<Adjustment> adjustments = adjustments(party, candidate);
+        List<Adjustment> adjustments = new ArrayList<>(3);
+        if (penalty(party.name(), best) > 0) {
+            adjustments.add(new Adjustment(
+                    Adjustment.Kind.PARTIAL_NAME,
+                    round(-rules.partialNamePenalty()),
+                    matchedTokens(party.name().nameTokens(), best.nameTokens()).size() + " of "
+                            + party.name().nameTokens().size() + " screened words and "
+                            + matchedTokens(best.nameTokens(), party.name().nameTokens())
+                                    .size() + " of "
+                            + best.nameTokens().size() + " listed words match"));
+        }
+        adjustments.addAll(adjustments(party, candidate));
         double finalScore = bestScore;
         for (Adjustment a : adjustments) {
             finalScore += a.delta().doubleValue();
@@ -88,11 +107,90 @@ public final class MatchScorer {
     }
 
     /**
-     * Name-only score from 0 to 1, without secondary checks. Used by the accuracy job, whose
-     * labelled pairs have names only.
+     * True when two names have at most one word in common (T-6.1, thresholds-v3), and at least one
+     * of them has more words. Against the real lists, one shared first name ("bilal" in "Bilel
+     * Haddad") or one company word ("atlas" in "Atlas Export SARL") was enough for a hit, and
+     * almost every ordinary payment was held. Two names that are the same person usually share two
+     * words or more, also when a father's name is left out or the order changes.
+     *
+     * <p>Words count as shared when they are close (Jaro-Winkler 0.80), have the same spelling key,
+     * or one contains the other (glued forms: "bouzaid" and "zaid"). Company forms (co, sarl, ltd...)
+     * don't count.
+     */
+    public static boolean isPartial(NormalizedName a, NormalizedName b) {
+        SortedSet<String> tokensA = withoutCompanyForms(a.nameTokens());
+        SortedSet<String> tokensB = withoutCompanyForms(b.nameTokens());
+        if (tokensA.isEmpty() || tokensB.isEmpty() || tokensA.equals(tokensB)) {
+            return false;
+        }
+        if (tokensA.size() == 1 && tokensB.size() == 1) {
+            return false;
+        }
+        return Math.min(shared(tokensA, tokensB), shared(tokensB, tokensA)) <= 1;
+    }
+
+    private static final Set<String> COMPANY_FORMS = Set.of(
+            "co",
+            "company",
+            "corp",
+            "corporation",
+            "inc",
+            "llc",
+            "ltd",
+            "limited",
+            "plc",
+            "sa",
+            "sarl",
+            "suarl",
+            "gmbh",
+            "ag",
+            "bv",
+            "spa",
+            "srl",
+            "group",
+            "holding",
+            "the",
+            "and",
+            "of");
+
+    private static SortedSet<String> withoutCompanyForms(SortedSet<String> tokens) {
+        var kept = new TreeSet<>(tokens);
+        kept.removeAll(COMPANY_FORMS);
+        return kept.isEmpty() ? tokens : kept;
+    }
+
+    /** How many words of {@code from} have a partner in {@code to}. */
+    private static int shared(Set<String> from, Set<String> to) {
+        int n = 0;
+        for (String f : from) {
+            String key = SpellingKey.of(f);
+            for (String t : to) {
+                if (JARO_WINKLER.apply(f, t) >= SHARED_WORD
+                        || (!key.isEmpty() && key.equals(SpellingKey.of(t)))
+                        || contains(f, t)
+                        || contains(t, f)) {
+                    n++;
+                    break;
+                }
+            }
+        }
+        return n;
+    }
+
+    private static boolean contains(String longer, String shorter) {
+        return shorter.length() >= 4 && longer.length() > shorter.length() && longer.contains(shorter);
+    }
+
+    private double penalty(NormalizedName a, NormalizedName b) {
+        return rules.partialNamePenalty() > 0 && isPartial(a, b) ? rules.partialNamePenalty() : 0.0;
+    }
+
+    /**
+     * Name-only score from 0 to 1: the matchers and the partial-name penalty, without the birth-year
+     * and nationality checks. Used by the accuracy job, whose labelled pairs have names only.
      */
     public double nameScore(NormalizedName a, NormalizedName b) {
-        return combine(matcherScores(a, b));
+        return Math.max(0.0, combine(matcherScores(a, b)) - penalty(a, b));
     }
 
     /** Every matcher's score for two names. Symmetric: swapping a and b gives the same scores. */
