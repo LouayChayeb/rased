@@ -49,7 +49,7 @@ def judge():
     base = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/") + "/v1"
     client = AsyncOpenAI(base_url=base, api_key="ollama", timeout=float(os.environ.get("JUDGE_TIMEOUT", "900")))
     llm = llm_factory(
-        os.environ.get("JUDGE_MODEL", "llama3.2:3b"),
+        os.environ.get("JUDGE_MODEL", "qwen2.5:7b"),
         provider="openai",
         client=client,
         # JSON_SCHEMA sends the answer's schema as response_format, and Ollama then constrains the

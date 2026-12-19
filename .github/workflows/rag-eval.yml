@@ -4,7 +4,7 @@
 # eval/rag/baseline.json. Everything runs on the free GitHub runner: no API key, no cost.
 #
 # A CPU-only runner needs about a minute per answer and several per judgement, so the set is
-# split over 10 machines that run at the same time.
+# split over 20 machines that run at the same time.
 name: rag-eval
 
 on:
@@ -35,8 +35,10 @@ env:
   OLLAMA_IMAGE: ollama/ollama:0.40.24
   CHAT_MODEL: llama3.2:3b
   EMBEDDING_MODEL: nomic-embed-text
-  JUDGE_MODEL: llama3.2:3b
-  SHARDS: 10
+  # A larger judge than the model under test: llama3.2:3b judging its own answers marked
+  # plainly supported one-line answers as half unsupported.
+  JUDGE_MODEL: qwen2.5:7b
+  SHARDS: 20
 
 jobs:
   # Downloads the Maven dependencies once. Ten shards fetching them at the same moment get
@@ -70,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6

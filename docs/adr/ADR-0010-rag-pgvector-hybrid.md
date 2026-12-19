@@ -71,4 +71,4 @@ TC-21..25; Ragas table per version in `docs/results.md`.
 - Golden set `eval/rag/golden-set.json` (50 questions, 9 test cases): reference answers and expected corpus sections; 3 unanswerable, 1 permission check, 2 report drafts.
 - `GoldenSetRun` runs it through the real assistant (Ollama chat and embeddings, PostgreSQL in Testcontainers); `eval/rag/run.py` scores with Ragas 0.4, the judge on Ollama's OpenAI-compatible API. The "retrieved contexts" are exactly the numbered sources the model was given, plus the payment data.
 - "I don't know" answers aren't scored by Ragas (no claims to check); they are counted separately: answerable questions answered, unanswerable ones refused.
-- CI job `rag-eval` on the free GitHub runner, split over 10 machines. Gate: faithfulness ≥ 0.9 and no metric below the baseline minus its tolerance.
+- CI job `rag-eval` on the free GitHub runner, split over 20 machines; the judge is `qwen2.5:7b`. Gate: faithfulness ≥ 0.9 and no metric below the baseline minus its tolerance.

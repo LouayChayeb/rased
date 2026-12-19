@@ -12,12 +12,12 @@ How it runs (CI job `rag-eval`, `.github/workflows/rag-eval.yml`):
    question through the real assistant (retriever, prompt builder, Ollama, citation guard). It
    writes one JSON line per answer: the answer, the sources the model was given, what it cited.
 2. `run.py score` scores each answer with Ragas: faithfulness, answer relevancy, context precision
-   and context recall. The judge is also on Ollama (OpenAI-compatible API).
+   and context recall. The judge, `qwen2.5:7b`, is also on Ollama (OpenAI-compatible API).
 3. `run.py report` adds them up and fails when faithfulness < 0.9, a metric is below
    `baseline.json` by more than its tolerance, an unanswerable question got an answer, or a
    forbidden section was retrieved.
 
-Run it on your own machine (Ollama running with `llama3.2:3b` and `nomic-embed-text`, Docker for
+Run it on your own machine (Ollama running with `llama3.2:3b`, `nomic-embed-text` and `qwen2.5:7b`, Docker for
 the test database):
 
 ```bash
