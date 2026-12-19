@@ -20,8 +20,8 @@ jobs:
           java-version: '21'
           cache: maven
       - run: |
-          curl -fsSL -o /tmp/sdn.xml https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML
-          curl -fsSL -o /tmp/un.xml https://scsanctions.un.org/resources/xml/en/consolidated.xml
+          curl -fsSL --retry 6 --retry-delay 20 --retry-all-errors --connect-timeout 30 -o /tmp/sdn.xml https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML
+          curl -fsSL --retry 6 --retry-delay 20 --retry-all-errors --connect-timeout 30 -o /tmp/un.xml https://scsanctions.un.org/resources/xml/en/consolidated.xml
           sha256sum /tmp/sdn.xml /tmp/un.xml
       - run: ./mvnw -B -ntp -q test-compile dependency:build-classpath -Dmdep.outputFile=/tmp/cp.txt -Dmdep.includeScope=test -Dspotless.check.skip -Dcheckstyle.skip
       - run: java -cp target/classes:target/test-classes:$(cat /tmp/cp.txt) com.rased.tools.CommonWordsReport /tmp/sdn.xml /tmp/un.xml 0.001 /tmp/common-words.txt
