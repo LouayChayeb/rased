@@ -1,6 +1,8 @@
 package com.rased.shared.name;
 
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reduces one Latin name token to a key that most spellings of the same Arabic name share.
@@ -29,6 +31,28 @@ public final class SpellingKey {
      * example "ali" → "l" but "aya" → "").
      */
     public static String of(String token) {
+        String known = KNOWN.get(token);
+        if (known != null) {
+            return known;
+        }
+        String key = compute(token);
+        if (KNOWN.size() >= MAX_KNOWN) {
+            KNOWN.clear();
+        }
+        KNOWN.put(token, key);
+        return key;
+    }
+
+    /**
+     * Keys already computed. Names repeat a lot (the scorer asks for the key of the same list words
+     * for every payment), and computing one makes up to 13 string copies: in the load test these
+     * copies were about 15% of the backend's CPU. Cleared when it reaches {@link #MAX_KNOWN} words.
+     */
+    private static final Map<String, String> KNOWN = new ConcurrentHashMap<>();
+
+    static final int MAX_KNOWN = 200_000;
+
+    static String compute(String token) {
         String s = token.toLowerCase(Locale.ROOT);
         s = s.replace("dh", "d")
                 .replace("th", "t")
