@@ -33,3 +33,5 @@ rased:
     fallback: none
     ollama:
       url: http://localhost:1
+    corpus:
+      load: false

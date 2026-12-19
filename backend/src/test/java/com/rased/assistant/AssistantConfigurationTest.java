@@ -1,6 +1,7 @@
 package com.rased.assistant;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import com.rased.assistant.adapter.out.FallbackAssistant;
 import com.rased.assistant.adapter.out.GeminiAssistant;
@@ -11,6 +12,8 @@ import com.rased.assistant.port.Assistant;
 import com.rased.assistant.port.Embedder;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The config switch {@code rased.assistant.provider} and friends (ADR-0004). */
@@ -19,6 +22,8 @@ class AssistantConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(AssistantConfiguration.class)
             .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+            .withBean(JdbcClient.class, () -> mock(JdbcClient.class))
+            .withBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class))
             .withPropertyValues(
                     "rased.assistant.provider=ollama",
                     "rased.assistant.fallback=gemini",
@@ -31,7 +36,8 @@ class AssistantConfigurationTest {
                     "rased.assistant.ollama.embedding-model=nomic-embed-text",
                     "rased.assistant.gemini.url=https://generativelanguage.googleapis.com",
                     "rased.assistant.gemini.chat-model=gemini-2.5-flash",
-                    "rased.assistant.gemini.embedding-model=gemini-embedding-001");
+                    "rased.assistant.gemini.embedding-model=gemini-embedding-001",
+                    "rased.assistant.corpus.load=false");
 
     @Test
     void ollamaAloneWhenGeminiHasNoKey() {
