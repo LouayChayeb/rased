@@ -16,6 +16,8 @@ import java.util.Objects;
  * @param birthYearTolerance years of difference ignored (typing errors, lists that round)
  * @param birthYearPenalty subtracted when birth years differ by more than the tolerance
  * @param nationalityPenalty subtracted when both nationalities are known and none is shared
+ * @param partialNamePenalty subtracted when the two names only share part of their words (see
+ *     {@link MatchScorer#isPartial}); 0 turns the check off
  */
 public record ScoringRules(
         String version,
@@ -23,7 +25,19 @@ public record ScoringRules(
         double matchThreshold,
         int birthYearTolerance,
         double birthYearPenalty,
-        double nationalityPenalty) {
+        double nationalityPenalty,
+        double partialNamePenalty) {
+
+    /** Rules without the partial-name check (thresholds-v2 and older). */
+    public ScoringRules(
+            String version,
+            Map<Matcher, Double> weights,
+            double matchThreshold,
+            int birthYearTolerance,
+            double birthYearPenalty,
+            double nationalityPenalty) {
+        this(version, weights, matchThreshold, birthYearTolerance, birthYearPenalty, nationalityPenalty, 0.0);
+    }
 
     private static final double EPSILON = 1e-9;
 
@@ -40,6 +54,7 @@ public record ScoringRules(
         requireBetweenZeroAndOne("matchThreshold", matchThreshold);
         requireBetweenZeroAndOne("birthYearPenalty", birthYearPenalty);
         requireBetweenZeroAndOne("nationalityPenalty", nationalityPenalty);
+        requireBetweenZeroAndOne("partialNamePenalty", partialNamePenalty);
         if (birthYearTolerance < 0) {
             throw new IllegalArgumentException("birthYearTolerance must be >= 0");
         }
