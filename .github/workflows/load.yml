@@ -86,6 +86,23 @@ jobs:
           docker compose exec -T postgres psql -U postgres -d rased -c \
             "select v.source, v.sequence, v.entry_count from list_current c join list_version v on v.id = c.list_version_id"
 
+      - name: Smoke test (one payment at a time)
+        env:
+          TOKEN_URL: http://localhost:8180/realms/rased/protocol/openid-connect/token
+        run: |
+          token=$(curl -fs -d grant_type=client_credentials -d client_id=rased-channel \
+            -d "client_secret=$RASED_CHANNEL_SECRET" "$TOKEN_URL" | jq -r .access_token)
+          for i in $(seq 1 10); do
+            curl -s -X POST http://localhost:8080/api/v1/payments \
+              -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+              -H "Idempotency-Key: smoke-$i-$(openssl rand -hex 6)" \
+              -w ' %{time_total}s\n' \
+              -d '{"endToEndId":"SMOKE-'$i'","debtor":{"name":"Sami Trabelsi","account":"TN5910006035183598478831","country":"TN","customerId":"C-'$i'"},
+                   "creditor":{"name":"Atlas Export SARL","account":"TN5904018104004942712345","country":"TN"},
+                   "instructedAmount":{"amount":"120.000","currency":"TND"},"remittanceInformation":"Invoice 1",
+                   "channel":"TRANSFER","requestedExecutionDate":"'$(date -u +%F)'"}' | jq -c '{outcome, holdReasons}' 2>/dev/null || true
+          done
+
       - name: Record the machine
         run: |
           {
@@ -124,6 +141,15 @@ jobs:
           cat load-summary.md >> "$GITHUB_STEP_SUMMARY"
           cat load-summary.md
           exit $status
+
+      - name: Why payments were held as unavailable
+        if: ${{ !cancelled() }}
+        run: |
+          echo "screening.unavailable by cause:"
+          grep -o 'screening.unavailable.*reason=[^ ]*' backend/backend.log | sed 's/payment=[^ ]* //' | sort | uniq -c | sort -rn | head -20 || true
+          echo "monitoring and dependency warnings:"
+          grep -E ' (WARN|ERROR) ' backend/backend.log | sed -E 's/^.{0,40}(WARN|ERROR)/\1/; s/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g' \
+            | cut -c1-220 | sort | uniq -c | sort -rn | head -25 || true
 
       - name: Save logs
         if: failure()

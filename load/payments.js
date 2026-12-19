@@ -66,10 +66,13 @@ const SCENARIOS = {
 };
 
 const THRESHOLDS = {
+  // fail_closed < 1 %: a run where most payments were held because a dependency timed out
+  // would show a fast p95 that means nothing (same limit as the RasedFailClosedSpike alert).
   steady: {
     'http_req_duration{phase:measured}': ['p(95)<200'],
     'http_req_failed{phase:measured}': ['rate<0.01'],
     status_5xx: ['count==0'],
+    fail_closed: ['rate<0.01'],
   },
   spike: {
     'http_req_failed{phase:measured}': ['rate<0.01'],
@@ -83,6 +86,7 @@ const THRESHOLDS = {
     'http_req_duration{phase:measured}': ['p(95)<200'],
     'http_req_failed{phase:measured}': ['rate<0.01'],
     status_5xx: ['count==0'],
+    fail_closed: ['rate<0.01'],
   },
 };
 
