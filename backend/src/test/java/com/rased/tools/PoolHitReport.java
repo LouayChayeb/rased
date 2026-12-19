@@ -59,7 +59,12 @@ public final class PoolHitReport {
             for (String p : pool) {
                 NormalizedName pn = normalizer.normalize(p);
                 double best = 0; String bestName = "";
-                for (int i = 0; i < names.size(); i++) {
+                var jw = new org.apache.commons.text.similarity.JaroWinklerSimilarity();
+                List<Integer> near = java.util.stream.IntStream.range(0, names.size()).parallel()
+                        .filter(i -> names.get(i).stream().anyMatch(ln -> ln.nameTokens().stream()
+                                .anyMatch(t -> pn.nameTokens().stream().anyMatch(q -> jw.apply(q, t) >= 0.75))))
+                        .boxed().toList();
+                for (int i : near) {
                     for (NormalizedName ln : names.get(i)) {
                         double s = scorer.nameScore(pn, ln);
                         if (s > best) { best = s; bestName = labels.get(i) + " / " + ln.asText(); }
