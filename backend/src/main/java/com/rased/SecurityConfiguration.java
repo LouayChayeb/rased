@@ -51,6 +51,16 @@ class SecurityConfiguration {
                         .hasAnyRole(ANALYST, SUPERVISOR)
                         .requestMatchers(HttpMethod.POST, "/api/v1/cases/*/actions")
                         .hasAnyRole(ANALYST, SUPERVISOR)
+                        // The report draft (US-21): analysts write it; both may read it.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/cases/*/report-draft")
+                        .hasAnyRole(ANALYST, SUPERVISOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/cases/*/report-draft")
+                        .hasRole(ANALYST)
+                        // The assistant (FR-AST): explanations for both, report drafts for analysts.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/cases/*/assistant/explain")
+                        .hasAnyRole(ANALYST, SUPERVISOR)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/cases/*/assistant/draft-report")
+                        .hasRole(ANALYST)
                         // Four-eyes approvals: supervisors only (FR-CAS-04).
                         .requestMatchers(HttpMethod.GET, "/api/v1/approvals")
                         .hasRole(SUPERVISOR)

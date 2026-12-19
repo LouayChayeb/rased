@@ -51,6 +51,14 @@ public interface CaseStore {
     /** The case's approvals, pending or decided, oldest first. */
     List<Approval> approvals(UUID caseId);
 
+    /** Saves (or replaces) the case's report draft. */
+    void saveReportDraft(UUID caseId, ReportDraft draft);
+
+    Optional<ReportDraft> reportDraft(UUID caseId);
+
+    /** The analyst's edited suspicious-activity report; never sent outside Rased. */
+    record ReportDraft(String text, String updatedBy, java.time.Instant updatedAt) {}
+
     record Page(List<ReviewCase> items, int page, int size, long total) {}
 
     record PendingApproval(Approval approval, ReviewCase reviewCase, String makerComment) {}

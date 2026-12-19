@@ -3,6 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CaseDetail, CasesApi, PartyDetail } from '../alerts/cases-api';
+import { AssistantPanel } from '../assistant/assistant-panel';
 import { EntityGraph, GraphSelection } from '../graph/entity-graph';
 import { caseToGraph, ENTITY_LOOK, EntityType } from '../graph/graph-model';
 import { Meter, ReasonChip, RiskIndicator, StatusChip } from '../shared/bits';
@@ -14,7 +15,7 @@ import { caseHistory } from './case-history';
 
 const ARABIC = /\p{Script=Arabic}/u;
 
-type View = 'graph' | 'payment' | 'evidence' | 'timeline';
+type View = 'graph' | 'payment' | 'evidence' | 'timeline' | 'assistant';
 
 /**
  * Case investigation (US-16, FR-CAS-05), three panels and a timeline:
@@ -36,6 +37,7 @@ const MATCHER_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-case-detail',
   imports: [
+    AssistantPanel,
     DatePipe,
     DecimalPipe,
     RouterLink,
@@ -78,6 +80,7 @@ export class CaseDetailPage {
     { key: 'payment', label: $localize`:@@case.tab.payment:Transactions`, icon: 'arrows' },
     { key: 'evidence', label: $localize`:@@case.tab.evidence:Screening evidence`, icon: 'scale' },
     { key: 'timeline', label: $localize`:@@case.tab.timeline:Timeline`, icon: 'clock' },
+    { key: 'assistant', label: $localize`:@@case.tab.assistant:AI`, icon: 'sparkles' },
   ];
 
   protected readonly payerLabel = $localize`:@@case.payerLower:payer`;

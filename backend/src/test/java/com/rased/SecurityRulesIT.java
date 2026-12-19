@@ -64,6 +64,10 @@ class SecurityRulesIT {
     static final Call DECISION = new Call("GET", "/api/v1/payments/" + UUID.randomUUID() + "/decision");
     static final Call CASES = new Call("GET", "/api/v1/cases");
     static final Call CASE_ACTION = new Call("POST", "/api/v1/cases/" + UUID.randomUUID() + "/actions");
+    static final Call EXPLAIN = new Call("POST", "/api/v1/cases/" + UUID.randomUUID() + "/assistant/explain");
+    static final Call DRAFT_REPORT = new Call("POST", "/api/v1/cases/" + UUID.randomUUID() + "/assistant/draft-report");
+    static final Call REPORT_DRAFT = new Call("GET", "/api/v1/cases/" + UUID.randomUUID() + "/report-draft");
+    static final Call SAVE_REPORT_DRAFT = new Call("PUT", "/api/v1/cases/" + UUID.randomUUID() + "/report-draft");
     static final Call CASE_DETAIL = new Call("GET", "/api/v1/cases/" + UUID.randomUUID());
     static final Call APPROVALS = new Call("GET", "/api/v1/approvals");
     static final Call APPROVE = new Call("POST", "/api/v1/approvals/" + UUID.randomUUID());
@@ -89,6 +93,10 @@ class SecurityRulesIT {
                         row(CASES, "401", ALLOWED, ALLOWED, "403", "403"),
                         row(CASE_DETAIL, "401", ALLOWED, ALLOWED, "403", "403"),
                         row(CASE_ACTION, "401", ALLOWED, ALLOWED, "403", "403"),
+                        row(EXPLAIN, "401", ALLOWED, ALLOWED, "403", "403"),
+                        row(DRAFT_REPORT, "401", ALLOWED, "403", "403", "403"),
+                        row(REPORT_DRAFT, "401", ALLOWED, ALLOWED, "403", "403"),
+                        row(SAVE_REPORT_DRAFT, "401", ALLOWED, "403", "403", "403"),
                         row(APPROVALS, "401", "403", ALLOWED, "403", "403"),
                         row(APPROVE, "401", "403", ALLOWED, "403", "403"),
                         row(LIST_VERSIONS, "401", "403", "403", ALLOWED, "403"),
