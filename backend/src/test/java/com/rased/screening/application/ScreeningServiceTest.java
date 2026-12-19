@@ -200,6 +200,9 @@ class ScreeningServiceTest {
         assertThat(meters.counter("rased.screening.decisions", "outcome", "HOLD")
                         .count())
                 .isEqualTo(1);
+        assertThat(meters.counter("rased.screening.holds", "reason", "SANCTIONS_MATCH")
+                        .count())
+                .isEqualTo(1);
     }
 
     @Test

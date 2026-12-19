@@ -46,8 +46,12 @@ spring:
     producer:
       # Wait until the broker has stored the message before treating it as sent.
       acks: all
+    # Spans for Kafka sends and receives, so a trace follows a payment across the topic.
+    template:
+      observation-enabled: true
     listener:
       auto-startup: ${KAFKA_LISTENER_ENABLED:true}
+      observation-enabled: true
   elasticsearch:
     uris: ${ES_URL:http://localhost:9200}
     connection-timeout: 2s
@@ -85,6 +89,10 @@ rased:
     relay-enabled: ${OUTBOX_RELAY_ENABLED:true}
     poll-interval: 500ms
     batch-size: 100
+  elasticsearch:
+    # Connections to Elasticsearch (ElasticsearchPool). The client's default of 10 was too few at
+    # 100 payments a second: searches waited for a connection and missed the search time limit.
+    max-connections: ${ELASTICSEARCH_MAX_CONNECTIONS:64}
   screening:
     # Fail closed (US-11, ERROR_HANDLING): a candidate search slower than this is abandoned and
     # the payment is held. The circuit opens when half of the last 20 searches failed.
@@ -158,3 +166,28 @@ management:
     web:
       exposure:
         include: health,info
+  # Observability (NFR-OBS-01, LOGGING_AND_MONITORING.md). Nothing is exported unless asked: with
+  # `docker compose --profile obs up -d`, set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+  # (traces) and OTEL_METRICS_EXPORT_ENABLED=true (metrics). No metrics endpoint is opened on the
+  # app itself: metrics are pushed to the collector.
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTEL_METRICS_EXPORT_ENABLED:false}
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: 15s
+        # Seconds, so the series are named like Prometheus expects (..._seconds_bucket).
+        base-time-unit: seconds
+  tracing:
+    sampling:
+      # Every payment is traced on a laptop; lower it for heavy traffic.
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  metrics:
+    distribution:
+      # Latency histograms with a bucket edge at the 200 ms SLO, so p95 and "share under SLO"
+      # can be computed in Prometheus (alerts.yml).
+      percentiles-histogram:
+        http.server.requests: true
+        rased.cases.review: true
+      slo:
+        http.server.requests: 200ms

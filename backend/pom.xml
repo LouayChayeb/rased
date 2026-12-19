@@ -46,6 +46,20 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
+      <!-- Security fixes for libraries kafka-clients brings in (Trivy, T-6.4). Remove once the
+           Kafka version managed by Spring Boot ships these or newer. -->
+      <dependency>
+        <!-- CVE-2026-106451: code execution through an insecure temporary file. -->
+        <groupId>at.yawk.lz4</groupId>
+        <artifactId>lz4-java</artifactId>
+        <version>1.11.4</version>
+      </dependency>
+      <dependency>
+        <!-- CVE-2026-93451, CVE-2026-108106: crash or memory exhaustion on bad compressed input. -->
+        <groupId>org.xerial.snappy</groupId>
+        <artifactId>snappy-java</artifactId>
+        <version>1.1.10.9</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
@@ -58,6 +72,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <!-- Traces and metrics over OTLP to the OpenTelemetry Collector (NFR-OBS-01). Off unless
+         OTEL_EXPORTER_OTLP_ENDPOINT / OTEL_METRICS_EXPORT_ENABLED are set. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-opentelemetry</artifactId>
     </dependency>
 
     <!-- Database: PostgreSQL driver + Flyway migrations. -->
@@ -362,6 +382,44 @@
             <phase>verify</phase>
           </execution>
         </executions>
+      </plugin>
+
+      <!-- PIT: mutation testing (NFR-MAINT-02). Changes the domain code in small ways (flips a
+           condition, drops a call) and checks that some test fails each time. Not part of the
+           normal build: `./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`
+           → target/pit-reports/index.html. Fails under 70 % of mutants killed. -->
+      <plugin>
+        <groupId>org.pitest</groupId>
+        <artifactId>pitest-maven</artifactId>
+        <version>1.31.0</version>
+        <dependencies>
+          <dependency>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-junit5-plugin</artifactId>
+            <version>1.2.3</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <targetClasses>
+            <param>com.rased.*.domain.*</param>
+          </targetClasses>
+          <targetTests>
+            <param>com.rased.*</param>
+          </targetTests>
+          <!-- Integration tests need Docker and minutes each; the domain is covered by unit tests. -->
+          <excludedTestClasses>
+            <param>*IT</param>
+            <param>*Run</param>
+          </excludedTestClasses>
+          <threads>4</threads>
+          <timestampedReports>false</timestampedReports>
+          <outputFormats>
+            <param>HTML</param>
+            <param>XML</param>
+          </outputFormats>
+          <mutationThreshold>70</mutationThreshold>
+          <timeoutConstant>8000</timeoutConstant>
+        </configuration>
       </plugin>
     </plugins>
   </build>

@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
@@ -115,6 +116,14 @@ public class CaseService {
                 outcome.updated().status().name(),
                 sha256(outcome.action().comment()),
                 now));
+        if (c.status().isOpen() && !outcome.updated().status().isOpen()) {
+            // Review time (NFR-OBS-01): from the hold to the analyst's decision, approval or not.
+            meters.timer(
+                            "rased.cases.review",
+                            "result",
+                            outcome.updated().status().name())
+                    .record(Duration.between(c.openedAt(), now));
+        }
         meters.counter(
                         "rased.cases.actions",
                         "action",

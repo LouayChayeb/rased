@@ -1,0 +1,67 @@
+# Mutation testing (T-6.3, NFR-MAINT-02): PIT changes the domain code in small ways and checks
+# that a test fails for each change. Fails under 70 % of mutants killed. About 10 minutes, so it
+# runs nightly and on pull requests that touch domain code, not on every push.
+name: mutation
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'backend/src/main/java/**/domain/**'
+      - 'backend/pom.xml'
+      - '.github/workflows/mutation.yml'
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pit:
+    name: PIT mutation score (domain modules)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Mutation coverage
+        run: ./mvnw -B -ntp -U test-compile org.pitest:pitest-maven:mutationCoverage -Djacoco.skip -Dspotless.check.skip -Dcheckstyle.skip
+
+      - name: Score per module on the run page
+        if: ${{ !cancelled() && hashFiles('backend/target/pit-reports/mutations.xml') != '' }}
+        run: |
+          python3 - target/pit-reports/mutations.xml >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import collections, sys, xml.etree.ElementTree as ET
+          killed_states = {"KILLED", "TIMED_OUT", "MEMORY_ERROR"}
+          per = collections.defaultdict(lambda: [0, 0])
+          for m in ET.parse(sys.argv[1]).getroot():
+              module = m.find("mutatedClass").text.split(".")[2]
+              per[module][0] += m.get("status") in killed_states
+              per[module][1] += 1
+          k = sum(v[0] for v in per.values()); n = sum(v[1] for v in per.values())
+          print("## Mutation score (domain modules)\n")
+          print(f"**{100 * k / n:.0f} %** of {n} mutants killed (gate: 70 %)\n")
+          print("| Module | Killed | Mutants | Score |\n|---|---|---|---|")
+          for module, (a, b) in sorted(per.items()):
+              print(f"| {module} | {a} | {b} | {100 * a / b:.0f} % |")
+          EOF
+
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pit-report
+          retention-days: 14
+          path: backend/target/pit-reports/

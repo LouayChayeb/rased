@@ -130,6 +130,13 @@ public class ScreeningService implements ScreeningApi {
                             "outcome",
                             outcome(decision).name())
                     .increment();
+            // One count per reason, for the "why are payments held" panels and the fail-closed
+            // alert (SCREENING_UNAVAILABLE). A payment held for two reasons counts in both.
+            if (decision instanceof Decision.Hold hold) {
+                hold.reasons()
+                        .forEach(reason -> meters.counter("rased.screening.holds", "reason", reason.name())
+                                .increment());
+            }
         }
         return store.findByPayment(request.paymentId())
                 .orElseThrow(() -> new IllegalStateException("decision for " + request.paymentId() + " not stored"));

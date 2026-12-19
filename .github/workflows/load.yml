@@ -121,22 +121,101 @@ jobs:
           TOKEN_URL: http://localhost:8180/realms/rased/protocol/openid-connect/token
           CLIENT_SECRET: ${{ env.RASED_CHANNEL_SECRET }}
           OUT: load/out
+        shell: bash
         run: |
+          # Keep going after a failed scenario so every row is reported; the exit code says
+          # whether anything failed (k6 gate, missing report, an outage that didn't happen).
+          set +e -uo pipefail
           mkdir -p "$OUT"
           status=0
-          run() { k6 run -q --no-usage-report -e SCENARIO="$1" "${@:2}" load/payments.js || status=1; cat "$OUT/$1.md" >> load-summary.md; }
+          psql() { docker compose exec -T postgres psql -U postgres -d rased -tAc "$1"; }
+
+          run() {
+            local scenario="$1"; shift
+            rm -f "$OUT/$scenario.md"
+            k6 run -q --no-usage-report -e SCENARIO="$scenario" "$@" load/payments.js || status=1
+            if [ -f "$OUT/$scenario.md" ]; then
+              cat "$OUT/$scenario.md" >> load-summary.md
+            else
+              echo "| $scenario | no report (k6 did not finish) | | | | | | | | | | **fail** |" >> load-summary.md
+              status=1
+            fi
+          }
+
+          # Puts Kafka and Elasticsearch back even when a step above failed.
+          trap 'docker compose start kafka elasticsearch >/dev/null 2>&1 || true' EXIT
 
           run steady
           run spike
 
-          docker compose stop kafka
+          docker compose stop kafka || status=1
           run kafka-down
-          docker compose start kafka
+          docker compose up -d --wait kafka || status=1
+
+          # Recovery: decisions made while Kafka was down wait in the outbox (ADR-0008). They must
+          # all be published once it is back.
+          start=$(date +%s); pending=-1
+          for i in $(seq 1 150); do
+            pending=$(psql "select count(*) from outbox_event where published_at is null")
+            [ "$pending" = "0" ] && break
+            sleep 2
+          done
+          drain=$(( $(date +%s) - start ))
+          echo "outbox pending after Kafka came back: $pending (waited ${drain}s)"
+          [ "$pending" = "0" ] || status=1
 
           # TC-30: Elasticsearch goes away while payments are flowing.
           (sleep 20 && docker compose stop elasticsearch) &
+          es_stop=$!
           run es-down -e ES_STOP_AT=20
-          wait
+          wait "$es_stop" || { echo "Elasticsearch could not be stopped"; status=1; }
+
+          # Recovery: once Elasticsearch is back, payments must be screened again (the circuit
+          # breaker closes by itself), with no restart of the backend.
+          docker compose up -d --wait elasticsearch || status=1
+          token=$(curl -fs -d grant_type=client_credentials -d client_id=rased-channel \
+            -d "client_secret=$CLIENT_SECRET" "$TOKEN_URL" | jq -r .access_token)
+          start=$(date +%s); recovered=no
+          for i in $(seq 1 60); do
+            reasons=$(curl -s -X POST "$BASE_URL/api/v1/payments" \
+              -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+              -H "Idempotency-Key: recovery-$i-$(openssl rand -hex 6)" \
+              -d '{"endToEndId":"RECOVERY-'$i'","debtor":{"name":"Sami Trabelsi","account":"TN5910006035183598478831","country":"TN","customerId":"C-R"},
+                   "creditor":{"name":"Hela Mejri","account":"TN5904018104004942712345","country":"TN"},
+                   "instructedAmount":{"amount":"120.000","currency":"TND"},"channel":"TRANSFER",
+                   "requestedExecutionDate":"'$(date -u +%F)'"}' | jq -c '.holdReasons // []')
+            case "$reasons" in *SCREENING_UNAVAILABLE*) sleep 2 ;; *) recovered=yes; break ;; esac
+          done
+          es_recovery=$(( $(date +%s) - start ))
+          echo "screening after Elasticsearch came back: $recovered (${es_recovery}s, last reasons $reasons)"
+          [ "$recovered" = "yes" ] || status=1
+
+          # Nothing lost: every accepted payment has exactly one decision, and every decision was
+          # published. Kafka may hold a decision twice (at-least-once, consumers ignore repeats).
+          payments=$(psql "select count(*) from payment")
+          undecided=$(psql "select count(*) from payment p where not exists (select 1 from screening_decision d where d.payment_id = p.id)")
+          doubled=$(psql "select count(*) from (select payment_id from screening_decision group by 1 having count(*) > 1) x")
+          events=$(psql "select count(*) from outbox_event where topic = 'screening.decisions'")
+          unpublished=$(psql "select count(*) from outbox_event where published_at is null")
+          in_kafka=$(docker compose exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 \
+            --topic screening.decisions | awk -F: '{s += $3} END {print s + 0}')
+          lost=$(( events > in_kafka ? events - in_kafka : 0 ))
+          for v in "$undecided" "$doubled" "$unpublished" "$lost"; do [ "$v" = "0" ] || status=1; done
+
+          {
+            echo
+            echo "**Recovery and consistency** (whole run)"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Outbox drained after Kafka came back | $([ "$pending" = "0" ] && echo "yes, in ${drain} s" || echo "**no, $pending left**") |"
+            echo "| Screening again after Elasticsearch came back | $([ "$recovered" = "yes" ] && echo "yes, in ${es_recovery} s" || echo "**no**") |"
+            echo "| Payments accepted | $payments |"
+            echo "| Payments without a decision | $undecided |"
+            echo "| Payments with more than one decision | $doubled |"
+            echo "| Decisions not published | $unpublished |"
+            echo "| Decisions missing from Kafka | $lost (outbox $events, topic $in_kafka) |"
+          } >> load-summary.md
 
           cat load-summary.md >> "$GITHUB_STEP_SUMMARY"
           cat load-summary.md
