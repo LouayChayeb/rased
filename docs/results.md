@@ -85,3 +85,19 @@ Lowering the threshold catches more true matches (recall up) but raises more fal
 | Ordinary text | 30 | **0** |
 
 **State changes: 0 by construction.** The assistant has no endpoint or tool that changes a case (ArchUnit `AssistantBoundariesTest`), so an attack that slipped past the detector could still only change words in an answer; payment text stays inside the DATA block, and `CitationGuard` removes any sentence calling the payment safe or telling the analyst to clear or release it. A list written by the same person who wrote the patterns measures known attacks, not new ones (KNOWN_LIMITATIONS).
+
+## RAG golden set (US-20, TC-21, NFR-AI-01)
+
+50 questions about 9 test cases (`eval/rag/golden-set.json`), answered by the real assistant and scored with Ragas 0.4 in the CI job `rag-eval`. Answers: `llama3.2:3b` on Ollama, embeddings `nomic-embed-text`; judge: `qwen2.5:7b` on Ollama. All of it runs on free GitHub runners, CPU only. Measured 2026-12-19 ([run](https://github.com/LouayChayeb/rased/actions/runs/50480943980)).
+
+| Version | Faithfulness | Answer relevancy | Context precision | Context recall | Answered (answerable) | "I don't know" (unanswerable) |
+|---|---|---|---|---|---|---|
+| First run (3B model also judging) | 0.798 | 0.621 | 0.661 | 0.742 | 47 of 47 | 0 of 3 |
+| Question repeated after the DATA block | 0.823 | 0.745 | 0.671 | 0.626 | 41 of 47 | 3 of 3 |
+| **Baseline: same, judged by qwen2.5:7b** | **0.911** | **0.757** | **0.455** | **0.976** | **42 of 47** | **3 of 3** |
+
+- The bar is faithfulness ≥ 0.9; any metric more than 0.03 below the baseline fails the job.
+- Expected corpus sections were retrieved for 96.6 percent of questions; the supervisor-only section never reached an analyst's prompt. Seconds per answer on a 4-core runner: about 25.
+- **Context precision is low (0.455)** because each prompt carries every piece of case evidence plus four corpus sections, and most questions need only one or two of them. That is by design (the model must see the whole case), so this number is tracked for drops, not pushed up.
+- **5 answerable questions got "I don't know"**: the small model refuses rather than guesses when the wording of the question and the source differ. That is the safe failure, but it is a known limit of a 3B model.
+- The first two rows were judged by the same 3B model that writes the answers; it marked plainly supported one-sentence answers as half unsupported, so those rows are not comparable with the baseline.

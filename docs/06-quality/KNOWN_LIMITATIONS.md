@@ -18,7 +18,7 @@ Being honest about limits is part of quality. This content goes into the README'
 - **The numeric targets are recommendations** for a portfolio project, not official industry numbers. Real banks set their own based on risk appetite.
 - **The labelled test set is synthetic.** Precision and recall describe that test set, not real-world traffic. This is stated next to the numbers.
 - **Load numbers come from one laptop** (hardware listed with the results) and a single-node Kafka and Elasticsearch, not a production cluster.
-- **RAG scores depend on the model** and on a judge model that is itself an LLM; they are measured on a 50-question golden set, not real analyst usage.
+- **RAG scores depend on the model** and on a judge model that is itself an LLM; they are measured on a 50-question golden set, not real analyst usage. In CI the judge is a larger local model (`qwen2.5:7b`) than the one that writes the answers (`llama3.2:3b`), because it is free and offline; a 7B judge is still noisy, so each metric has a tolerance in `eval/rag/baseline.json` and the scores are a regression check, not an absolute quality claim.
 
 ## Design trade-offs accepted
 - **Fail closed delays innocent payments** during outages (ADR-0003).
