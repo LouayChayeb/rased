@@ -1,0 +1,4 @@
+# RAG evaluation (T-5.7). Pinned so a judge or library update can't move the scores silently.
+ragas==0.4.4
+openai==3.74.1
+instructor==1.18.0
