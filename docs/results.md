@@ -120,7 +120,7 @@ PIT makes small changes to the code (a `<` becomes `<=`, a `+` becomes `-`, a re
 |---|---|---|---|
 | 553 | 471 | **85%** | 88% |
 
-Test strength leaves out mutants that no test runs. Most survivors are in messages and `toString` text, or change a value by an amount no rule depends on.
+Test strength leaves out mutants that no test runs. The HTML report (workflow artifact) lists every surviving mutant by line.
 
 ## Security scans (T-6.4)
 
