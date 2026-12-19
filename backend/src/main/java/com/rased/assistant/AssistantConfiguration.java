@@ -11,6 +11,7 @@ import com.rased.assistant.adapter.out.JdbcCorpusStore;
 import com.rased.assistant.adapter.out.OllamaAssistant;
 import com.rased.assistant.adapter.out.OllamaEmbedder;
 import com.rased.assistant.application.CorpusIngestor;
+import com.rased.assistant.application.Explainer;
 import com.rased.assistant.application.HybridRetriever;
 import com.rased.assistant.port.Assistant;
 import com.rased.assistant.port.CorpusStore;
@@ -78,6 +79,11 @@ class AssistantConfiguration {
     @Bean
     HybridRetriever hybridRetriever(JdbcClient jdbc, Embedder embedder) {
         return new HybridRetriever(new JdbcChunkSearch(jdbc), embedder);
+    }
+
+    @Bean
+    Explainer explainer(HybridRetriever retriever, Assistant assistant) {
+        return new Explainer(retriever, assistant);
     }
 
     @Bean
