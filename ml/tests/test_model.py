@@ -1,11 +1,12 @@
 from statistics import median
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from rased_ml import features
 from rased_ml.generator import NORMAL, generate
-from rased_ml.model import AnomalyModel
+from rased_ml.model import AnomalyModel, _FlatForest, _matrix
 
 
 @pytest.fixture(scope="module")
@@ -89,3 +90,27 @@ def test_service_metrics_showDriftOnceEnoughPayments(tmp_path, monkeypatch, trai
         text = client.get("/metrics").text
         assert f'rased_anomaly_scored_total{{model="{model.version}"}} 120' in text
         assert 'feature="amountVsUsual"' in text
+
+
+def test_flatForest_givesScikitLearnsNumbers(trained):  # T-6.1: same scores, 50x faster
+    _, rows, model = trained
+    rng = np.random.default_rng(3)
+    x = np.vstack(
+        [
+            _matrix(rows),
+            # Far outside the training data too: every tree's deepest and shallowest paths.
+            rng.uniform(-5, 60, size=(2000, len(features.FEATURES))),
+        ]
+    )
+    expected = -model._forest.score_samples(x)
+    got = _FlatForest(model._forest).unusual(x)
+    np.testing.assert_allclose(got, expected, rtol=0, atol=1e-12)
+
+
+def test_flatForest_isNotSaved(trained, tmp_path):
+    _, rows, model = trained
+    model.score_many(rows[:5])
+    model.save(tmp_path / "model.pkl")
+    loaded = AnomalyModel.load(tmp_path / "model.pkl")
+    assert not hasattr(loaded, "_flat")
+    assert loaded.score_many(rows[:5]) == model.score_many(rows[:5])

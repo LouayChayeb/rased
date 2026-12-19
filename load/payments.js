@@ -9,6 +9,7 @@
 //               (default 0: already stopped). Gate: every payment sent from 10 s after the stop on
 //               is held as SCREENING_UNAVAILABLE, and no answer is a 5xx (fail closed, TC-30).
 //   kafka-down  100/s with Kafka stopped. Gate: same p95 as steady; decisions wait in the outbox.
+//   demo        2/s for DURATION (default 10m), one in ten with a listed name (LISTED). No gate.
 //
 // Environment: BASE_URL (default http://localhost:8080), TOKEN_URL, CLIENT_ID, CLIENT_SECRET
 // (the payment channel's client credentials), OUT (folder for the summary, default load/out).
@@ -57,6 +58,13 @@ const SCENARIOS = {
       preAllocatedVUs: 50, maxVUs: 200, tags: { phase: 'measured' },
     },
   },
+  // Background traffic for the demo video (load/demo.sh): slow, with some listed names.
+  demo: {
+    demo: {
+      executor: 'constant-arrival-rate', rate: 2, timeUnit: '1s', duration: __ENV.DURATION || '10m',
+      preAllocatedVUs: 5, maxVUs: 20, tags: { phase: 'measured' },
+    },
+  },
   'kafka-down': {
     kafkadown: {
       executor: 'constant-arrival-rate', rate: 100, timeUnit: '1s', duration: '2m',
@@ -82,6 +90,7 @@ const THRESHOLDS = {
     fail_closed: ['rate==1'],
     status_5xx: ['count==0'],
   },
+  demo: {},
   'kafka-down': {
     'http_req_duration{phase:measured}': ['p(95)<200'],
     'http_req_failed{phase:measured}': ['rate<0.01'],
@@ -142,6 +151,9 @@ function party(company) {
   };
 }
 
+// demo: names from the current lists (load/demo.sh), used for about one payment in ten.
+const LISTED = (__ENV.LISTED || '').split('|').filter((n) => n.trim() !== '');
+
 function payment() {
   const debtor = party(false);
   // Thousands of customers, so the velocity rules see a realistic spread and not one customer
@@ -150,7 +162,9 @@ function payment() {
   return {
     endToEndId: `LOAD-${Date.now()}-${digits(6)}`,
     debtor,
-    creditor: party(Math.random() < 0.4),
+    creditor: LISTED.length > 0 && Math.random() < 0.1
+      ? { ...party(false), name: pick(LISTED) }
+      : party(Math.random() < 0.4),
     instructedAmount: { amount: (10 + Math.random() * 2990).toFixed(3), currency: 'TND' },
     remittanceInformation: `Invoice ${digits(5)}`,
     channel: pick(['TRANSFER', 'WALLET', 'CARD']),

@@ -10,6 +10,8 @@ client credentials (US-27, TC-38, TC-30). One scenario per run, picked with `SCE
 | `kafka-down` | 100/s for 2 min with Kafka stopped | p95 < 200 ms (decisions wait in the outbox) |
 | `es-down` | 50/s for 2 min, Elasticsearch stopped `ES_STOP_AT` s in | every payment from 10 s after the stop is held as `SCREENING_UNAVAILABLE`, no 5xx (fail closed) |
 
+`load/demo.sh` runs a fifth, ungated scenario, `demo`: 2 payments a second, one in ten paying a listed name, as background traffic for the demo video.
+
 Only the measured part (`phase:measured`) counts: the warm-up lets the JVM and caches settle.
 
 ## In CI
