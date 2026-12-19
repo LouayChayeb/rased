@@ -27,3 +27,9 @@ rased:
     # A container on a shared CI runner can be slow on its first queries; the 100 ms production
     # limit would hold payments for the wrong reason. Timeouts are tested on their own.
     search-timeout: 3s
+  assistant:
+    # No model in integration tests: the adapters are tested against stubs, and assistant ITs
+    # replace the Assistant and Embedder beans.
+    fallback: none
+    ollama:
+      url: http://localhost:1
