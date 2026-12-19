@@ -6,6 +6,7 @@ import com.rased.assistant.domain.CitationGuard;
 import com.rased.assistant.domain.Completion;
 import com.rased.assistant.domain.CorpusManifest;
 import com.rased.assistant.domain.InjectionDetector;
+import com.rased.assistant.domain.Prompt;
 import com.rased.assistant.domain.PromptBuilder;
 import com.rased.assistant.domain.Source;
 import com.rased.assistant.domain.Viewer;
@@ -27,13 +28,15 @@ public class Explainer {
     static final int CORPUS_SOURCES = 4;
 
     /**
-     * @param promptHash SHA-256 of the exact prompt sent, for the interaction log (T-5.9)
+     * @param prompt the exact prompt sent, kept in the interaction log (T-5.9)
+     * @param promptHash SHA-256 of the exact prompt sent
      * @param corpusSources the retrieved sections that were in the prompt
      * @param injection instruction-like text found in the payment's fields (FR-AST-07)
      */
     public record Result(
             AssistantAnswer answer,
             Completion completion,
+            Prompt prompt,
             String promptHash,
             List<Source> corpusSources,
             List<InjectionDetector.Finding> injection) {
@@ -69,7 +72,7 @@ public class Explainer {
         AssistantAnswer answer = CitationGuard.check(completion.text(), built.sources());
         String hash = CorpusManifest.sha256(
                 (built.prompt().system() + "\n\n" + built.prompt().user()).getBytes(StandardCharsets.UTF_8));
-        return new Result(answer, completion, hash, corpus, built.injection());
+        return new Result(answer, completion, built.prompt(), hash, corpus, built.injection());
     }
 
     private static final SecureRandom RANDOM = new SecureRandom();

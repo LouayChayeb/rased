@@ -9,6 +9,7 @@ import com.rased.assistant.adapter.out.GeminiAssistant;
 import com.rased.assistant.adapter.out.GeminiEmbedder;
 import com.rased.assistant.adapter.out.JdbcChunkSearch;
 import com.rased.assistant.adapter.out.JdbcCorpusStore;
+import com.rased.assistant.adapter.out.JdbcInteractionLog;
 import com.rased.assistant.adapter.out.OllamaAssistant;
 import com.rased.assistant.adapter.out.OllamaEmbedder;
 import com.rased.assistant.adapter.out.RedisUsageLimiter;
@@ -16,6 +17,7 @@ import com.rased.assistant.application.AssistantService;
 import com.rased.assistant.application.CorpusIngestor;
 import com.rased.assistant.application.Explainer;
 import com.rased.assistant.application.HybridRetriever;
+import com.rased.assistant.application.InteractionRecorder;
 import com.rased.assistant.port.Assistant;
 import com.rased.assistant.port.CorpusStore;
 import com.rased.assistant.port.Embedder;
@@ -25,6 +27,7 @@ import java.time.Clock;
 import java.util.Locale;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -98,8 +101,14 @@ class AssistantConfiguration {
     }
 
     @Bean
-    AssistantService assistantService(CaseReadApi cases, Explainer explainer, UsageLimiter limiter) {
-        return new AssistantService(new CasesFactsLookup(cases), explainer, limiter);
+    InteractionRecorder interactionRecorder(JdbcClient jdbc, ApplicationEventPublisher events) {
+        return new InteractionRecorder(new JdbcInteractionLog(jdbc), events);
+    }
+
+    @Bean
+    AssistantService assistantService(
+            CaseReadApi cases, Explainer explainer, UsageLimiter limiter, InteractionRecorder recorder) {
+        return new AssistantService(new CasesFactsLookup(cases), explainer, limiter, recorder, Clock.systemUTC());
     }
 
     @Bean

@@ -199,11 +199,16 @@ erDiagram
     uuid id PK
     uuid case_id
     text user_id
+    text task
     text question
-    text prompt_hash
+    text prompt_system
+    text prompt_user
+    char64 prompt_hash
     uuid_array source_chunk_ids
+    text_array source_refs
     text model_version
     text answer
+    boolean dont_know
     boolean injection_flagged
     int tokens_used
     timestamptz at
@@ -225,6 +230,7 @@ erDiagram
 | `list_version`, `list_version_file`, `list_entry`, `list_alias` | Trigger refuses `UPDATE`/`DELETE` (and `TRUNCATE`); the changeable "current" pointer lives in `list_current` | Versions immutable | FR-LST-02 |
 | `review_case` (the `CASE` above; `case` is a reserved word) | One row per Hold decision (`decision_id` unique, AC-US-13.1), or per payment, party and list entry for a re-screening case (`list_version`, `list_entry_ref`, `list_party`; unique; exactly one origin, US-03); risk 0–1; at least one hold reason; no foreign key into `screening` tables (module boundary) | Retention ADR-0005 | FR-CAS-01 |
 | `audit_entry` | App role has `INSERT, SELECT` only; trigger refuses `UPDATE`/`DELETE`/`TRUNCATE` even for the owner; `seq` has no gaps; `hash = SHA-256(canonical form)` (see below) | Append-only | FR-AUD-01 |
+| `assistant_interaction` | Written in the same transaction as the `AssistantInteracted` event, before the answer is returned; the audit chain then gets an `ASSISTANT_INTERACTION` entry with the prompt's and answer's SHA-256, the corpus sections used and the model version (V17). No foreign key into `cases` (module boundary). Nothing in the app updates or deletes a row | FR-AUD-04, AC-US-20.4 |
 | `event_publication` | Spring Modulith keeps each `DecisionMade` event here, in the decision's transaction, until the audit listener has written it; unfinished ones are re-sent on restart | Completed rows can be cleaned up | FR-AUD-01 |
 | `list_version` | `UNIQUE (source, sequence)`; the app compares the new checksum with the latest version's | Unchanged file doesn't create a version (a file that changes back to an older content is a new version) | FR-LST-02 |
 

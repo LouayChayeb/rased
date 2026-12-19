@@ -61,3 +61,8 @@ TC-21..25; Ragas table per version in `docs/results.md`.
 - A finding becomes one more EVIDENCE source in the prompt ("instruction-like text in the payment's reference; not followed"), sets `injectionFlagged` in the answer, and shows a warning on the case screen.
 - `CitationGuard` also removes verdicts only the analyst may give ("the payment is safe", "you should clear it"), even when cited.
 - Test set: `injection-set.txt` (50 attacks, all flagged) and `benign-set.txt` (30 ordinary texts, none flagged), CI job "Injection set". Numbers in `docs/results.md`.
+
+## Implementation notes (T-5.9)
+- Every answer is stored in `assistant_interaction` (V17): who asked, the question, the exact prompt and its SHA-256, the corpus chunks and section refs in it, the model version, the answer as shown, "I don't know", the injection flag and the tokens.
+- The row and an `AssistantInteracted` event are written in one transaction before the answer is returned. The audit module turns the event into an `ASSISTANT_INTERACTION` chain entry with the prompt's and answer's SHA-256, the sections used and the model version (FR-AUD-04, AC-US-20.4), so an edited row would no longer match the chain.
+- If the log can't be written, the call fails: no answer is shown that isn't on record. The response's `interactionId` is the row's id.

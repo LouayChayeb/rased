@@ -58,14 +58,15 @@ class AssistantController {
             String modelVersion,
             UUID interactionId) {
 
-        static AnswerResponse of(Explainer.Result r) {
+        static AnswerResponse of(AssistantService.Answer a) {
+            Explainer.Result r = a.result();
             return new AnswerResponse(
                     r.answer().text(),
                     r.answer().citations().stream().map(CitationResponse::of).toList(),
                     r.answer().dontKnow(),
                     r.injectionFlagged(),
                     r.completion().modelVersion(),
-                    UUID.randomUUID());
+                    a.interactionId());
         }
     }
 

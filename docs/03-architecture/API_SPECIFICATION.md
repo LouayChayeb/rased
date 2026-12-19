@@ -115,7 +115,7 @@ Response:
   "interactionId": "0193…"
 }
 ```
-`kind` is `PAYMENT` (the payment's own fields), `EVIDENCE` (what Rased computed for the case: `#decision`, `#evidence/<n>`, `#rule/<RULE>`) or `POLICY` (a corpus section, with the document's SHA-256 as `version`). Only sources the answer cites are listed. "I don't know" answers return `answer: "I don't know based on the available sources."`, `dontKnow: true` and empty citations. `404 not-found`, `400 validation`, `503 assistant-unavailable` (no model answered), `429` when the per-user limit is reached (T-5.6). The answer is plain text: clients show it escaped, never as HTML.
+`kind` is `PAYMENT` (the payment's own fields), `EVIDENCE` (what Rased computed for the case: `#decision`, `#evidence/<n>`, `#rule/<RULE>`) or `POLICY` (a corpus section, with the document's SHA-256 as `version`). Only sources the answer cites are listed. "I don't know" answers return `answer: "I don't know based on the available sources."`, `dontKnow: true` and empty citations. `404 not-found`, `400 validation`, `503 assistant-unavailable` (no model answered), `429` when the per-user limit is reached (T-5.6). The answer is plain text: clients show it escaped, never as HTML. `interactionId` names the stored interaction (`assistant_interaction`, T-5.9): every answer is logged with its prompt, sources, model version and answer, and audited as `ASSISTANT_INTERACTION`, before it is returned; if the log can't be written, the call fails instead of answering.
 
 | Method & path | Role | Purpose |
 |---|---|---|

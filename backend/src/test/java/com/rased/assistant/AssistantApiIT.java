@@ -127,6 +127,63 @@ class AssistantApiIT {
         assertThat(status(caseId)).isEqualTo(before);
     }
 
+    /** AC-US-20.4: prompt, sources, model version and answer are kept, and the audit chain has them. */
+    @Test
+    void everyAnswerIsLoggedAndAudited() throws Exception {
+        UUID caseId = heldCase("E2E-5");
+
+        JsonNode body =
+                json.readTree(post("/api/v1/cases/" + caseId + "/assistant/explain", "{\"question\":\"Why?\"}", ANALYST)
+                        .body());
+        String id = body.get("interactionId").asString();
+
+        var row = jdbc.sql("select case_id, user_id, task, question, prompt_user, prompt_hash, model_version,"
+                        + " answer, tokens_used, cardinality(source_chunk_ids) as n, source_refs[1] as ref1"
+                        + " from assistant_interaction where id = ?::uuid")
+                .param(id)
+                .query()
+                .singleRow();
+        assertThat(row.get("case_id")).hasToString(caseId.toString());
+        assertThat(row.get("user_id")).isEqualTo("analyst1");
+        assertThat(row.get("task")).isEqualTo("EXPLAIN");
+        assertThat(row.get("question")).isEqualTo("Why?");
+        assertThat(row.get("prompt_user")).isEqualTo(LAST_PROMPT.get().user());
+        assertThat(row.get("model_version")).isEqualTo("ollama:llama3.2:3b@a80c4f17acd5");
+        assertThat(row.get("answer")).isEqualTo(body.get("answer").asString());
+        assertThat(row.get("tokens_used")).isEqualTo(850);
+        assertThat((Integer) row.get("n")).isPositive();
+        assertThat((String) row.get("ref1")).startsWith("corpus/");
+        String expectedPromptHash =
+                sha256(LAST_PROMPT.get().system() + "\n\n" + LAST_PROMPT.get().user());
+        assertThat(row.get("prompt_hash")).isEqualTo(expectedPromptHash);
+
+        await().atMost(Duration.ofSeconds(10))
+                .until(() -> jdbc.sql("select count(*) from audit_entry where event_type = 'ASSISTANT_INTERACTION'"
+                                        + " and payload ->> 'interactionId' = ?")
+                                .param(id)
+                                .query(Long.class)
+                                .single()
+                        == 1);
+        var audit = jdbc.sql("select actor, model_version, payload::text as payload from audit_entry"
+                        + " where event_type = 'ASSISTANT_INTERACTION' and payload ->> 'interactionId' = ?")
+                .param(id)
+                .query()
+                .singleRow();
+        assertThat(audit.get("actor")).isEqualTo("analyst1");
+        assertThat(audit.get("model_version")).isEqualTo("ollama:llama3.2:3b@a80c4f17acd5");
+        JsonNode payload = json.readTree((String) audit.get("payload"));
+        assertThat(payload.get("promptSha256").asString()).isEqualTo(expectedPromptHash);
+        assertThat(payload.get("answerSha256").asString())
+                .isEqualTo(sha256(body.get("answer").asString()));
+        assertThat(payload.get("sources").get(0).asString()).isEqualTo(row.get("ref1"));
+    }
+
+    private static String sha256(String text) throws Exception {
+        return java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
     @Test
     void anUnsupportedAnswerIsIDontKnow() throws Exception {
         SCRIPT.set(p -> "Buy bitcoin.");
