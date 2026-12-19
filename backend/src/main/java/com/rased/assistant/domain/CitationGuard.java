@@ -38,9 +38,26 @@ public final class CitationGuard {
                     + "|\\b(no|not any)\\s+(risk|reason to hold)\\b",
             Pattern.CASE_INSENSITIVE);
 
+    /** The hold reasons Rased gives (screening, rules-v1, anomaly, list updates). */
+    private static final Pattern REASON_CODE = Pattern.compile(
+            "\\b(SANCTIONS_MATCH|VELOCITY|STRUCTURING|NEW_HIGH_RISK_COUNTRY|ANOMALY|SCREENING_UNAVAILABLE"
+                    + "|LIST_UPDATE_MATCH)\\b");
+
+    private static final Pattern ABOUT_THE_HOLD = Pattern.compile(
+            "\\b(held|hold|reason|triggered|fired|due to|because|opened|rule)\\b", Pattern.CASE_INSENSITIVE);
+
     private CitationGuard() {}
 
     public static AssistantAnswer check(String modelText, List<Citation> available) {
+        return check(modelText, available, null);
+    }
+
+    /**
+     * @param holdReasons the case's own hold reasons; a sentence about the hold that names another
+     *     reason (the policy lists them all, and a small model mixes them up) is removed. {@code
+     *     null} skips this check.
+     */
+    public static AssistantAnswer check(String modelText, List<Citation> available, Set<String> holdReasons) {
         String text = modelText == null ? "" : modelText.strip();
         if (text.isEmpty() || text.toLowerCase(java.util.Locale.ROOT).startsWith("i don't know")) {
             return AssistantAnswer.dontKnow(0);
@@ -63,7 +80,7 @@ public final class CitationGuard {
             for (String sentence : sentences(l)) {
                 Set<Integer> ids = ids(sentence);
                 ids.retainAll(byId.keySet());
-                if (ids.isEmpty() || VERDICT.matcher(sentence).find()) {
+                if (ids.isEmpty() || VERDICT.matcher(sentence).find() || wrongReason(sentence, holdReasons)) {
                     dropped++;
                     continue;
                 }
@@ -83,6 +100,19 @@ public final class CitationGuard {
         }
         List<Citation> citations = used.stream().map(byId::get).toList();
         return new AssistantAnswer(String.join("\n", lines), citations, false, dropped);
+    }
+
+    private static boolean wrongReason(String sentence, Set<String> holdReasons) {
+        if (holdReasons == null || !ABOUT_THE_HOLD.matcher(sentence).find()) {
+            return false;
+        }
+        Matcher m = REASON_CODE.matcher(sentence);
+        while (m.find()) {
+            if (!holdReasons.contains(m.group(1))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

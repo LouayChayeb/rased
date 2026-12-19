@@ -1,0 +1,159 @@
+# RAG evaluation (T-5.7, TC-21, NFR-AI-01). Runs the 50-question golden set through the real
+# assistant with Ollama (the same image and default model as docker-compose), scores the answers with Ragas, the
+# judge also on Ollama, and fails when faithfulness < 0.9 or a metric drops below
+# eval/rag/baseline.json. Everything runs on the free GitHub runner: no API key, no cost.
+#
+# A CPU-only runner needs about a minute per answer and several per judgement, so the set is
+# split over 20 machines that run at the same time.
+name: rag-eval
+
+on:
+  pull_request:
+    paths:
+      - 'backend/src/main/java/com/rased/assistant/**'
+      - 'backend/src/main/resources/application.yml'
+      - 'backend/src/test/java/com/rased/assistant/GoldenSetRun.java'
+      - 'corpus/**'
+      - 'eval/rag/**'
+      - '.github/workflows/rag-eval.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/src/main/java/com/rased/assistant/**'
+      - 'corpus/**'
+      - 'eval/rag/**'
+  workflow_dispatch:
+
+concurrency:
+  group: rag-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  OLLAMA_IMAGE: ollama/ollama:0.40.24
+  CHAT_MODEL: llama3.1:8b
+  EMBEDDING_MODEL: nomic-embed-text
+  # A different judge than the model under test: llama3.2:3b judging its own answers marked
+  # plainly supported one-line answers as half unsupported.
+  JUDGE_MODEL: qwen2.5:7b
+  SHARDS: 20
+
+jobs:
+  # Downloads the Maven dependencies once. Ten shards fetching them at the same moment get
+  # "429 Too Many Requests" from Maven Central; with this cache they build offline.
+  maven-cache:
+    name: Maven dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: m2-rag-eval-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+      - name: Resolve everything the shards need
+        working-directory: backend
+        # Without RAG_EVAL_OUT the golden-set test is skipped, but Maven still resolves the
+        # compiler, Surefire and every test dependency.
+        run: ./mvnw -B -ntp test -Dtest=GoldenSetRun -Dspotless.check.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
+
+  answer-and-score:
+    name: Golden set shard ${{ matrix.shard }}
+    needs: maven-cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: m2-rag-eval-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          fail-on-cache-miss: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: eval/rag/requirements.txt
+      - name: Cache the models
+        uses: actions/cache@v6
+        with:
+          path: ~/.ollama
+          key: ollama-${{ env.OLLAMA_IMAGE }}-${{ env.CHAT_MODEL }}-${{ env.EMBEDDING_MODEL }}-${{ env.JUDGE_MODEL }}
+      - name: Start Ollama and pull the models
+        run: |
+          mkdir -p ~/.ollama
+          docker run -d --name ollama -p 11434:11434 -e OLLAMA_CONTEXT_LENGTH=8192 \
+            -v ~/.ollama:/root/.ollama "$OLLAMA_IMAGE"
+          for i in $(seq 1 30); do curl -sf localhost:11434/api/tags >/dev/null && break; sleep 2; done
+          docker exec ollama ollama pull "$CHAT_MODEL"
+          docker exec ollama ollama pull "$EMBEDDING_MODEL"
+          [ "$JUDGE_MODEL" = "$CHAT_MODEL" ] || docker exec ollama ollama pull "$JUDGE_MODEL"
+          sudo chmod -R a+rX ~/.ollama
+      - name: Answer this shard's questions with the real assistant
+        working-directory: backend
+        env:
+          OLLAMA_URL: http://localhost:11434
+          OLLAMA_CHAT_MODEL: ${{ env.CHAT_MODEL }}
+          OLLAMA_EMBEDDING_MODEL: ${{ env.EMBEDDING_MODEL }}
+          RAG_EVAL_OUT: ${{ github.workspace }}/out/answers-${{ matrix.shard }}.jsonl
+          RAG_EVAL_SHARD: ${{ matrix.shard }}
+          RAG_EVAL_SHARDS: ${{ env.SHARDS }}
+        run: ./mvnw -B -ntp -o test -Dtest=GoldenSetRun -Dspotless.check.skip=true -Dcheckstyle.skip=true -Djacoco.skip=true
+      - name: Score them with Ragas
+        env:
+          OLLAMA_URL: http://localhost:11434
+          RAGAS_DO_NOT_TRACK: 'true'
+        run: |
+          pip install -r eval/rag/requirements.txt
+          python eval/rag/run.py score --answers out/answers-${{ matrix.shard }}.jsonl --out out/scores-${{ matrix.shard }}.jsonl
+      - name: Keep the answers and scores
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rag-shard-${{ matrix.shard }}
+          path: out/
+          if-no-files-found: ignore
+
+  report:
+    name: RAG golden set (Ragas)
+    needs: answer-and-score
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: rag-shard-*
+          path: out
+          merge-multiple: true
+      - name: Compare with the baseline
+        run: |
+          test "$(cat out/scores-*.jsonl | wc -l)" -eq 50 || { echo "expected 50 scored answers"; exit 1; }
+          python eval/rag/run.py report --scores 'out/scores-*.jsonl' --baseline eval/rag/baseline.json \
+            --out out/results.json --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rag-results
+          path: out/

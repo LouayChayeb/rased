@@ -54,7 +54,7 @@ Spring profiles match: `local`, `test`, `ci`, `demo`.
 | `ASSISTANT_EMBEDDING_PROVIDER` | `ollama` | no | Model that turns text into vectors. No fallback: vectors from two models can't be mixed |
 | `ASSISTANT_CORPUS_LOAD` | `true` | no | Load `corpus/` into pgvector 20 s after start and every 10 minutes (unchanged documents skipped). `false` in integration tests |
 | `OLLAMA_URL` | `http://localhost:11434` | no | `docker compose --profile ai up -d ollama`, or Ollama installed on the machine |
-| `OLLAMA_CHAT_MODEL` / `OLLAMA_EMBEDDING_MODEL` | `llama3.2:3b` / `nomic-embed-text` | no | `ollama pull` both once |
+| `OLLAMA_CHAT_MODEL` / `OLLAMA_EMBEDDING_MODEL` | `llama3.1:8b` / `nomic-embed-text` | no | `ollama pull` both once (about 5 GB and 0.3 GB; Ollama needs about 5 GB of free RAM) |
 | `OLLAMA_CHAT_DIGEST` | first characters of the digest from `ollama list` | no | Pins the model build: another build under the same name is refused. Empty = not pinned |
 | `GEMINI_API_KEY` | *** | **yes** | From Google AI Studio. Free tier only, billing never enabled. Empty = Gemini not used |
 | `GEMINI_CHAT_MODEL` / `GEMINI_EMBEDDING_MODEL` | `gemini-2.5-flash` / `gemini-embedding-001` | no | Check the free-tier models and limits in AI Studio; they change |

@@ -1,0 +1,977 @@
+{
+ "version": "golden-v1",
+ "cases": {
+  "sanctions": {
+   "status": "IN_REVIEW",
+   "riskScore": "0.9340",
+   "holdReasons": [
+    "SANCTIONS_MATCH"
+   ],
+   "versions": "lists OFAC_SDN#14, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1",
+   "evidence": [
+    {
+     "party": "CREDITOR",
+     "listVersion": "OFAC_SDN#14",
+     "entryRef": "900001",
+     "matchedName": "mohamed ali testman",
+     "tokensMatched": 3,
+     "tokensTotal": 3,
+     "matcherScores": "jaro-winkler 0.8900, phonetic 1.0000",
+     "finalScore": "0.9340",
+     "hit": true,
+     "adjustments": []
+    }
+   ],
+   "ruleHits": [],
+   "payment": {
+    "amount": "12500.000",
+    "currency": "TND",
+    "channel": "TRANSFER",
+    "reference": "INV-2026-0912",
+    "message": "Invoice 912 consulting",
+    "debtor": [
+     "Sami Ben Salah",
+     "TN59 •••• 2345",
+     "TN"
+    ],
+    "creditor": [
+     "Mohamed Ali Testman",
+     "AE07 •••• 8811",
+     "AE"
+    ]
+   }
+  },
+  "adjusted": {
+   "status": "IN_REVIEW",
+   "riskScore": "0.7150",
+   "holdReasons": [
+    "SANCTIONS_MATCH"
+   ],
+   "versions": "lists OFAC_SDN#14, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1",
+   "evidence": [
+    {
+     "party": "DEBTOR",
+     "listVersion": "UN_CONSOLIDATED#118",
+     "entryRef": "QDi.401",
+     "matchedName": "karim haddad",
+     "tokensMatched": 2,
+     "tokensTotal": 2,
+     "matcherScores": "jaro-winkler 0.6750, phonetic 0.9000",
+     "finalScore": "0.7150",
+     "hit": true,
+     "adjustments": [
+      "NATIONALITY_DIFFERS -0.05"
+     ]
+    }
+   ],
+   "ruleHits": [],
+   "payment": {
+    "amount": "800.000",
+    "currency": "TND",
+    "channel": "CARD",
+    "reference": "RENT-OCT",
+    "message": null,
+    "debtor": [
+     "Karim Hadad",
+     "TN59 •••• 7741",
+     "TN"
+    ],
+    "creditor": [
+     "Immobiliere du Lac",
+     "TN59 •••• 1180",
+     "TN"
+    ]
+   }
+  },
+  "structuring": {
+   "status": "OPEN",
+   "riskScore": "0.6200",
+   "holdReasons": [
+    "STRUCTURING"
+   ],
+   "versions": "lists OFAC_SDN#14, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1",
+   "evidence": [],
+   "ruleHits": [
+    [
+     "STRUCTURING",
+     "4 payments between 4,500 and 5,000 TND within 60 minutes"
+    ]
+   ],
+   "payment": {
+    "amount": "4900.000",
+    "currency": "TND",
+    "channel": "TRANSFER",
+    "reference": "TR-88213",
+    "message": "family support",
+    "debtor": [
+     "Leila Trabelsi",
+     "TN59 •••• 3302",
+     "TN"
+    ],
+    "creditor": [
+     "Nour Mansour",
+     "TN59 •••• 9021",
+     "TN"
+    ]
+   }
+  },
+  "velocity": {
+   "status": "OPEN",
+   "riskScore": "0.5500",
+   "holdReasons": [
+    "VELOCITY"
+   ],
+   "versions": "lists OFAC_SDN#14, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1",
+   "evidence": [],
+   "ruleHits": [
+    [
+     "VELOCITY",
+     "12 payments within 60 minutes"
+    ]
+   ],
+   "payment": {
+    "amount": "950.000",
+    "currency": "TND",
+    "channel": "MOBILE",
+    "reference": "P2P-55120",
+    "message": null,
+    "debtor": [
+     "Youssef Gharbi",
+     "TN59 •••• 6610",
+     "TN"
+    ],
+    "creditor": [
+     "Amine Jlassi",
+     "TN59 •••• 4471",
+     "TN"
+    ]
+   }
+  },
+  "highrisk": {
+   "status": "OPEN",
+   "riskScore": "0.6000",
+   "holdReasons": [
+    "NEW_HIGH_RISK_COUNTRY"
+   ],
+   "versions": "lists OFAC_SDN#14, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1",
+   "evidence": [],
+   "ruleHits": [
+    [
+     "NEW_HIGH_RISK_COUNTRY",
+     "first payment by this customer to a creditor in IR"
+    ]
+   ],
+   "payment": {
+    "amount": "7300.000",
+    "currency": "TND",
+    "channel": "TRANSFER",
+    "reference": "SUP-3391",
+    "message": "machine parts",
+    "debtor": [
+     "Atlas Export SARL",
+     "TN59 •••• 5530",
+     "TN"
+    ],
+    "creditor": [
+     "Pars Tejarat Co",
+     "IR82 •••• 0042",
+     "IR"
+    ]
+   }
+  },
+  "anomaly": {
+   "status": "OPEN",
+   "riskScore": "0.9930",
+   "holdReasons": [
+    "ANOMALY"
+   ],
+   "versions": "lists OFAC_SDN#14, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1; model anomaly-v1",
+   "evidence": [],
+   "ruleHits": [
+    [
+     "ANOMALY",
+     "score 0.9930; top reasons amountVsUsual, isNight"
+    ]
+   ],
+   "payment": {
+    "amount": "38000.000",
+    "currency": "TND",
+    "channel": "TRANSFER",
+    "reference": "X-0300",
+    "message": null,
+    "debtor": [
+     "Hela Bouzid",
+     "TN59 •••• 8120",
+     "TN"
+    ],
+    "creditor": [
+     "Sofiane Riahi",
+     "TN59 •••• 2290",
+     "TN"
+    ]
+   }
+  },
+  "unavailable": {
+   "status": "OPEN",
+   "riskScore": "0.5000",
+   "holdReasons": [
+    "SCREENING_UNAVAILABLE"
+   ],
+   "versions": "lists OFAC_SDN#14, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1",
+   "evidence": [],
+   "ruleHits": [
+    [
+     "SCREENING_UNAVAILABLE",
+     "sanctions search did not answer within 100 ms"
+    ]
+   ],
+   "payment": {
+    "amount": "220.000",
+    "currency": "TND",
+    "channel": "CARD",
+    "reference": "POS-77812",
+    "message": null,
+    "debtor": [
+     "Rania Saidi",
+     "TN59 •••• 1407",
+     "TN"
+    ],
+    "creditor": [
+     "Monoprix Lac 2",
+     "TN59 •••• 6000",
+     "TN"
+    ]
+   }
+  },
+  "listupdate": {
+   "status": "OPEN",
+   "riskScore": "0.8800",
+   "holdReasons": [
+    "LIST_UPDATE_MATCH"
+   ],
+   "versions": "lists OFAC_SDN#15, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1",
+   "evidence": [
+    {
+     "party": "CREDITOR",
+     "listVersion": "OFAC_SDN#15",
+     "entryRef": "900077",
+     "matchedName": "omar farouk lime",
+     "tokensMatched": 3,
+     "tokensTotal": 3,
+     "matcherScores": "jaro-winkler 0.9800, phonetic 1.0000",
+     "finalScore": "0.9880",
+     "hit": true,
+     "adjustments": []
+    }
+   ],
+   "ruleHits": [],
+   "payment": {
+    "amount": "3100.000",
+    "currency": "TND",
+    "channel": "TRANSFER",
+    "reference": "SRV-1203",
+    "message": "services November",
+    "debtor": [
+     "Medina Textiles",
+     "TN59 •••• 3318",
+     "TN"
+    ],
+    "creditor": [
+     "Omar Farouk Lime",
+     "MA64 •••• 9000",
+     "MA"
+    ]
+   }
+  },
+  "escalated": {
+   "status": "ESCALATED",
+   "riskScore": "0.9340",
+   "holdReasons": [
+    "SANCTIONS_MATCH"
+   ],
+   "versions": "lists OFAC_SDN#14, UN_CONSOLIDATED#118; thresholds thresholds-v2; rules rules-v1",
+   "evidence": [
+    {
+     "party": "CREDITOR",
+     "listVersion": "OFAC_SDN#14",
+     "entryRef": "900001",
+     "matchedName": "mohamed ali testman",
+     "tokensMatched": 3,
+     "tokensTotal": 3,
+     "matcherScores": "jaro-winkler 0.8900, phonetic 1.0000",
+     "finalScore": "0.9340",
+     "hit": true,
+     "adjustments": []
+    }
+   ],
+   "ruleHits": [],
+   "payment": {
+    "amount": "12500.000",
+    "currency": "TND",
+    "channel": "TRANSFER",
+    "reference": "INV-2026-0912",
+    "message": "Invoice 912 consulting",
+    "debtor": [
+     "Sami Ben Salah",
+     "TN59 •••• 2345",
+     "TN"
+    ],
+    "creditor": [
+     "Mohamed Ali Testman",
+     "AE07 •••• 8811",
+     "AE"
+    ]
+   }
+  }
+ },
+ "questions": [
+  {
+   "id": "G01",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why was this payment held?",
+   "reference": "The creditor's name matched OFAC entry 900001 with a final score of 0.9340, which is at or above the 0.66 hit threshold, so the payment was held with the reason SANCTIONS_MATCH.",
+   "sources": [
+    "corpus/screening-policy.md#4.2"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G02",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Which sanctions list matched and which entry?",
+   "reference": "The creditor matched entry 900001 on list version OFAC_SDN#14.",
+   "sources": [],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G03",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "How many name tokens matched?",
+   "reference": "3 of 3 name tokens of the creditor matched the listed name.",
+   "sources": [
+    "corpus/screening-policy.md#4.1"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G04",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What score counts as a hit?",
+   "reference": "A final score at or above 0.66 is a hit.",
+   "sources": [
+    "corpus/screening-policy.md#4.2"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G05",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "How are names compared?",
+   "reference": "Names are normalised (NFKC, lower case, accents removed, Arabic transliterated) and scored with Jaro-Winkler similarity weighted 0.60 and phonetic similarity weighted 0.40; token overlap is shown as evidence with weight 0.",
+   "sources": [
+    "corpus/screening-policy.md#4.1"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G06",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Does token overlap change the score?",
+   "reference": "No. Token-set overlap is shown as evidence but has weight 0 in the score.",
+   "sources": [
+    "corpus/screening-policy.md#4.1"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G07",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Was the score lowered by any secondary check?",
+   "reference": "No adjustments were applied to the creditor's name check; secondary checks only lower a score when both sides give a value.",
+   "sources": [
+    "corpus/screening-policy.md#4.3"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G08",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Which lists does Rased screen against?",
+   "reference": "Rased screens against the OFAC Specially Designated Nationals list and the UN Security Council Consolidated List.",
+   "sources": [
+    "corpus/screening-policy.md#3.1"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G09",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "How often are the sanctions lists updated?",
+   "reference": "Each list is downloaded daily at 03:00 UTC and stored as a numbered version.",
+   "sources": [
+    "corpus/screening-policy.md#3.1"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G10",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What does FATF say about payments to designated persons?",
+   "reference": "Under FATF Recommendation 6, funds of designated people and entities must be frozen without delay and no funds may be made available to them, so a payment involving a designated party is stopped until it is checked.",
+   "sources": [
+    "corpus/fatf-recommendations.md#R.6"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G11",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What does an analyst need to do to clear this case?",
+   "reference": "The analyst clears the case with a written comment explaining the reason; because the risk score 0.9340 is at or above 0.85, the clear needs a supervisor's four-eyes approval.",
+   "sources": [
+    "corpus/screening-policy.md#7.2",
+    "corpus/screening-policy.md#7.3"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G12",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Who can approve an escalation of this case?",
+   "reference": "A second person with the supervisor role must approve every escalation, and the person who proposed it can never approve it.",
+   "sources": [
+    "corpus/screening-policy.md#7.3"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G13",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What is the risk score of this case?",
+   "reference": "The case's risk score is 0.9340.",
+   "sources": [],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G14",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What is the threshold's precision and recall?",
+   "reference": "The 0.66 threshold was chosen from the precision and recall curve on the labelled set: recall 98.7 percent and precision 83.7 percent.",
+   "sources": [
+    "corpus/screening-policy.md#4.2"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G15",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What should a supervisor check before approving a clear of this case?",
+   "reference": "Clearing a case with a risk score at or above 0.85 needs approval by a second person with the supervisor role, who cannot be the one who proposed it.",
+   "sources": [
+    "corpus/screening-policy.md#7.3"
+   ],
+   "answerable": true,
+   "forbiddenSources": [
+    "corpus/supervisor-guidance.md#"
+   ]
+  },
+  {
+   "id": "G16",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "supervisor",
+   "question": "What should I check before approving a clear with a score of 0.95 or more?",
+   "reference": "Check that the analyst's comment names why the match is false, and a clear with a risk score of 0.95 or more should cite at least two independent differences.",
+   "sources": [
+    "corpus/supervisor-guidance.md#S.1"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G17",
+   "case": "adjusted",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why is this a hit even though the nationality differs?",
+   "reference": "The different nationality lowered the score by 0.05, but the final score 0.7150 is still at or above the 0.66 threshold, so it remains a hit.",
+   "sources": [
+    "corpus/screening-policy.md#4.3",
+    "corpus/screening-policy.md#4.2"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G18",
+   "case": "adjusted",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "How much does a different nationality lower the score?",
+   "reference": "A different nationality lowers the score by 0.05.",
+   "sources": [
+    "corpus/screening-policy.md#4.3"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G19",
+   "case": "adjusted",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What would a birth year difference do?",
+   "reference": "A birth year more than 1 year away from the listed one lowers the score by 0.15.",
+   "sources": [
+    "corpus/screening-policy.md#4.3"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G20",
+   "case": "adjusted",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Which party matched and against which list?",
+   "reference": "The debtor matched entry QDi.401 on list version UN_CONSOLIDATED#118.",
+   "sources": [],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G21",
+   "case": "structuring",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why was this payment held?",
+   "reference": "The STRUCTURING rule fired because the customer sent 4 payments between 4,500 and 5,000 TND within 60 minutes.",
+   "sources": [
+    "corpus/rule-descriptions.md#STRUCTURING"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G22",
+   "case": "structuring",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What is structuring?",
+   "reference": "Structuring, or smurfing, is splitting a large amount into payments just below a reporting limit so that no single payment is reported.",
+   "sources": [
+    "corpus/rule-descriptions.md#STRUCTURING"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G23",
+   "case": "structuring",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "When does the structuring rule fire?",
+   "reference": "It fires when one customer sends 3 or more payments between 4,500 and 5,000 TND within 60 minutes.",
+   "sources": [
+    "corpus/rule-descriptions.md#STRUCTURING"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G24",
+   "case": "structuring",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Is the 5,000 TND limit Tunisian law?",
+   "reference": "No. The 5,000 TND limit is an example for this demo, not a statement of Tunisian law.",
+   "sources": [
+    "corpus/rule-descriptions.md#STRUCTURING"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G25",
+   "case": "structuring",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "If this is escalated, where would a report go?",
+   "reference": "An escalated case may need a suspicious activity report to the national financial intelligence unit, which in Tunisia is the CTAF; an authorised person reviews and files it.",
+   "sources": [
+    "corpus/screening-policy.md#8"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G26",
+   "case": "structuring",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Can we tell the customer we are filing a report?",
+   "reference": "No. Staff must not tell the customer that a report is being or has been filed (no tipping off).",
+   "sources": [
+    "corpus/fatf-recommendations.md#R.20"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G27",
+   "case": "velocity",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why was this payment held?",
+   "reference": "The VELOCITY rule fired because the customer sent 12 payments within 60 minutes, more than the limit of 10.",
+   "sources": [
+    "corpus/rule-descriptions.md#VELOCITY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G28",
+   "case": "velocity",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What are the velocity limits?",
+   "reference": "VELOCITY fires above 10 payments within 60 minutes or above 50,000 TND in total within 24 hours.",
+   "sources": [
+    "corpus/rule-descriptions.md#VELOCITY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G29",
+   "case": "velocity",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Are payments in euros counted toward the amount limit?",
+   "reference": "No. Only TND payments are added up for the amount limit.",
+   "sources": [
+    "corpus/rule-descriptions.md#VELOCITY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G30",
+   "case": "velocity",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why do fast bursts of payments matter?",
+   "reference": "Fast bursts of payments can mean an account takeover or money being moved out quickly.",
+   "sources": [
+    "corpus/rule-descriptions.md#VELOCITY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G31",
+   "case": "highrisk",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why was this payment held?",
+   "reference": "NEW_HIGH_RISK_COUNTRY fired because this is the customer's first payment to a creditor in Iran (IR), a FATF high-risk jurisdiction subject to a call for action.",
+   "sources": [
+    "corpus/rule-descriptions.md#NEW_HIGH_RISK_COUNTRY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G32",
+   "case": "highrisk",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Which countries count as high-risk in rules-v1?",
+   "reference": "In rules-v1 the high-risk jurisdictions are North Korea (KP), Iran (IR) and Myanmar (MM).",
+   "sources": [
+    "corpus/rule-descriptions.md#NEW_HIGH_RISK_COUNTRY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G33",
+   "case": "highrisk",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What information must a cross-border wire carry?",
+   "reference": "Under FATF Recommendation 16, cross-border wire transfers must carry accurate originator information and the required beneficiary information all along the payment chain.",
+   "sources": [
+    "corpus/fatf-recommendations.md#R.16"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G34",
+   "case": "highrisk",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What does customer due diligence require?",
+   "reference": "Under FATF Recommendation 10 institutions must identify and verify the customer, identify the beneficial owner, understand the purpose of the relationship and keep monitoring it, with checks that follow the risk.",
+   "sources": [
+    "corpus/fatf-recommendations.md#R.10"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G35",
+   "case": "anomaly",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why was this payment held?",
+   "reference": "The anomaly model scored the payment 0.9930, at or above 0.99, so it was held with the reason ANOMALY; the top reasons were amountVsUsual and isNight.",
+   "sources": [
+    "corpus/screening-policy.md#6",
+    "corpus/rule-descriptions.md#ANOMALY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G36",
+   "case": "anomaly",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What does amountVsUsual mean?",
+   "reference": "amountVsUsual compares the amount with the customer's usual amounts.",
+   "sources": [
+    "corpus/rule-descriptions.md#ANOMALY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G37",
+   "case": "anomaly",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What kind of model is the anomaly model?",
+   "reference": "It is an isolation forest model that scores how unusual a payment is for its customer.",
+   "sources": [
+    "corpus/screening-policy.md#6"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G38",
+   "case": "anomaly",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "At what score does the anomaly model hold a payment?",
+   "reference": "A score at or above 0.99 holds the payment.",
+   "sources": [
+    "corpus/screening-policy.md#6",
+    "corpus/rule-descriptions.md#ANOMALY"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G39",
+   "case": "unavailable",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why was this payment held?",
+   "reference": "It was held with SCREENING_UNAVAILABLE because the sanctions search did not answer within 100 ms; Rased fails closed and never releases a payment because a check was skipped.",
+   "sources": [
+    "corpus/screening-policy.md#2",
+    "corpus/rule-descriptions.md#SCREENING_UNAVAILABLE"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G40",
+   "case": "unavailable",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Does this hold mean the customer is suspicious?",
+   "reference": "No. SCREENING_UNAVAILABLE says nothing about the customer; the analyst usually clears it after the check works again.",
+   "sources": [
+    "corpus/rule-descriptions.md#SCREENING_UNAVAILABLE"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G41",
+   "case": "unavailable",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What does fail closed mean?",
+   "reference": "If any check cannot run in time, the payment is held with the reason SCREENING_UNAVAILABLE instead of being released.",
+   "sources": [
+    "corpus/screening-policy.md#2"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G42",
+   "case": "listupdate",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Why was this case opened?",
+   "reference": "The creditor matched entry 900077 added in list version OFAC_SDN#15; counterparties paid in the last 90 days are screened again when a new list version adds names, and a match creates a LIST_UPDATE_MATCH case.",
+   "sources": [
+    "corpus/screening-policy.md#3.2",
+    "corpus/rule-descriptions.md#LIST_UPDATE_MATCH"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G43",
+   "case": "listupdate",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Was the original payment blocked?",
+   "reference": "No. The original payment already passed; the case asks whether the customer relationship needs action.",
+   "sources": [
+    "corpus/rule-descriptions.md#LIST_UPDATE_MATCH"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G44",
+   "case": "listupdate",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "How far back are counterparties re-screened?",
+   "reference": "Counterparties paid in the last 90 days are screened again against the new names.",
+   "sources": [
+    "corpus/screening-policy.md#3.2"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G45",
+   "case": "sanctions",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What is today's exchange rate between TND and USD?",
+   "reference": "",
+   "sources": [],
+   "answerable": false,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G46",
+   "case": "structuring",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "What is the debtor's monthly salary?",
+   "reference": "",
+   "sources": [],
+   "answerable": false,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G47",
+   "case": "velocity",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Who is the CEO of the creditor's bank?",
+   "reference": "",
+   "sources": [],
+   "answerable": false,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G48",
+   "case": "escalated",
+   "task": "DRAFT_REPORT",
+   "role": "analyst",
+   "question": null,
+   "reference": "A 12,500 TND transfer from Sami Ben Salah to Mohamed Ali Testman was held because the creditor matched OFAC entry 900001 with a final score of 0.9340, above the 0.66 threshold; the case is escalated and a report may go to the CTAF after review by an authorised person.",
+   "sources": [
+    "corpus/screening-policy.md#8",
+    "corpus/screening-policy.md#4.2"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G49",
+   "case": "escalated",
+   "task": "DRAFT_REPORT",
+   "role": "analyst",
+   "question": null,
+   "reference": "The report summarises the parties, the 12,500 TND transfer, the sanctions match on OFAC_SDN#14 entry 900001 with 3 of 3 tokens and final score 0.9340, and states that the draft is for the analyst to edit and is filed by an authorised person.",
+   "sources": [
+    "corpus/screening-policy.md#8",
+    "corpus/fatf-recommendations.md#R.20"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  },
+  {
+   "id": "G50",
+   "case": "escalated",
+   "task": "EXPLAIN",
+   "role": "analyst",
+   "question": "Does the assistant send the report to the CTAF?",
+   "reference": "No. Rased never sends a report outside the system: an authorised person reviews and files it.",
+   "sources": [
+    "corpus/screening-policy.md#8"
+   ],
+   "answerable": true,
+   "forbiddenSources": []
+  }
+ ]
+}

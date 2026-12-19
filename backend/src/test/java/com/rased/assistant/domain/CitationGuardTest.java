@@ -15,6 +15,20 @@ class CitationGuardTest {
             new Citation(3, Citation.Kind.POLICY, "corpus/screening-policy.md#4.2", Optional.of("8c78")));
 
     @Test
+    void aSentenceGivingAHoldReasonTheCaseDoesNotHaveIsRemoved() {
+        var answer = CitationGuard.check(
+                "The payment was held because VELOCITY fired [2]. It was also held for SCREENING_UNAVAILABLE [3]."
+                        + " SCREENING_UNAVAILABLE says nothing about the customer [3].",
+                SOURCES,
+                java.util.Set.of("VELOCITY"));
+
+        assertThat(answer.text())
+                .isEqualTo("The payment was held because VELOCITY fired [2]. SCREENING_UNAVAILABLE says nothing"
+                        + " about the customer [3].");
+        assertThat(answer.droppedSentences()).isEqualTo(1);
+    }
+
+    @Test
     void aFullyCitedAnswerIsKeptWithTheSourcesItUses() {
         var answer = CitationGuard.check(
                 "The creditor matched an OFAC entry with score 0.9340 [2]. Policy holds at 0.66 or above [3].",

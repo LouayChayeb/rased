@@ -1,0 +1,21 @@
+{
+  "set": "golden-v1",
+  "measured": "2026-12-19",
+  "run": "https://github.com/LouayChayeb/rased/actions/runs/50493789463",
+  "answerModel": "ollama:llama3.1:8b@46e0c10c039e",
+  "embeddingModel": "nomic-embed-text",
+  "judgeModel": "qwen2.5:7b",
+  "metrics": {
+    "faithfulness": 0.925,
+    "answer_relevancy": 0.722,
+    "context_precision": 0.456,
+    "context_recall": 1.0
+  },
+  "tolerance": {
+    "faithfulness": 0.03,
+    "answer_relevancy": 0.03,
+    "context_precision": 0.03,
+    "context_recall": 0.03
+  },
+  "answeredWhenAnswerable": 0.894
+}
