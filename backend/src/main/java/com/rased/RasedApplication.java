@@ -41,7 +41,10 @@ public class RasedApplication {
             "--spring.kafka.listener.auto-startup=false",
             "--rased.lists.scheduler-enabled=false",
             "--rased.audit.verify-enabled=false",
-            "--rased.outbox.relay-enabled=false");
+            "--rased.outbox.relay-enabled=false",
+            // No payment is waiting on a one-off command, and its JVM is cold: the first search
+            // would often miss the 100 ms payment limit and the replay would fail for nothing.
+            "--rased.screening.search-timeout=10s");
 
     public static void main(String[] args) {
         if (args.length > 0 && COMMANDS.contains(args[0])) {
