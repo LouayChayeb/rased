@@ -23,6 +23,9 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class OllamaAssistant implements Assistant {
 
+    /** Fixed sampling seed: with temperature 0 it makes the same prompt give the same answer. */
+    static final int SEED = 42;
+
     private final URI chatUri;
     private final URI tagsUri;
     private final String model;
@@ -54,7 +57,7 @@ public class OllamaAssistant implements Assistant {
                         Map.of("role", "system", "content", prompt.system()),
                         Map.of("role", "user", "content", prompt.user())),
                 "options",
-                Map.of("temperature", 0, "num_predict", prompt.maxOutputTokens()));
+                Map.of("temperature", 0, "seed", SEED, "num_predict", prompt.maxOutputTokens()));
         JsonNode root = http.post(chatUri, body, Map.of());
         JsonNode content = root.path("message").path("content");
         if (!content.isString()) {

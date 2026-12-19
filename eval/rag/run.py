@@ -57,6 +57,7 @@ def judge():
         # missed required fields in about half of the judgements.
         mode=instructor.Mode.JSON_SCHEMA,
         temperature=0,
+        seed=42,
         max_tokens=4096,
     )
     embeddings = embedding_factory(

@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.rased.PostgresTestcontainer;
 import com.rased.assistant.application.CorpusIngestor;
 import com.rased.assistant.application.Explainer;
+import com.rased.assistant.application.HybridRetriever;
 import com.rased.assistant.domain.CaseFacts;
 import com.rased.assistant.domain.Citation;
 import com.rased.assistant.domain.PromptBuilder;
 import com.rased.assistant.domain.Source;
 import com.rased.assistant.domain.Viewer;
+import com.rased.assistant.port.Assistant;
 import java.io.IOException;
 import java.io.Writer;
 import java.math.BigDecimal;
@@ -62,6 +64,12 @@ class GoldenSetRun {
     CorpusIngestor corpus;
 
     @Autowired
+    HybridRetriever retriever;
+
+    @Autowired
+    Assistant model;
+
+    /** Same retriever and model as the app, with a fixed nonce so a rerun sends the same prompts. */
     Explainer explainer;
 
     @Autowired
@@ -69,6 +77,7 @@ class GoldenSetRun {
 
     @Test
     void answerTheGoldenSet() throws IOException {
+        explainer = new Explainer(retriever, model, () -> "0123456789ab");
         CorpusIngestor.Report report = corpus.ingest();
         assertThat(report.modelDown()).as("embedding model reachable").isFalse();
         assertThat(report.refused()).isEmpty();

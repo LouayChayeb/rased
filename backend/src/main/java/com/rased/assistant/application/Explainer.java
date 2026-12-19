@@ -54,7 +54,8 @@ public class Explainer {
         this(retriever, model, Explainer::randomNonce);
     }
 
-    Explainer(HybridRetriever retriever, Assistant model, Supplier<String> nonces) {
+    /** With a fixed nonce, for the golden-set run (T-5.7): the same question gives the same prompt. */
+    public Explainer(HybridRetriever retriever, Assistant model, Supplier<String> nonces) {
         this.retriever = retriever;
         this.model = model;
         this.nonces = nonces;
