@@ -46,6 +46,20 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
+      <!-- Security fixes for libraries kafka-clients brings in (Trivy, T-6.4). Remove once the
+           Kafka version managed by Spring Boot ships these or newer. -->
+      <dependency>
+        <!-- CVE-2026-106451: code execution through an insecure temporary file. -->
+        <groupId>at.yawk.lz4</groupId>
+        <artifactId>lz4-java</artifactId>
+        <version>1.11.4</version>
+      </dependency>
+      <dependency>
+        <!-- CVE-2026-93451, CVE-2026-108106: crash or memory exhaustion on bad compressed input. -->
+        <groupId>org.xerial.snappy</groupId>
+        <artifactId>snappy-java</artifactId>
+        <version>1.1.10.9</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
