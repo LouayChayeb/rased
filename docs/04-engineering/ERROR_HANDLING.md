@@ -39,11 +39,11 @@ Note on PostgreSQL down: returning `503` is not "fail open". The payment is not 
 
 Implemented with **Resilience4j** (a Java library for timeouts, retries and circuit breakers).
 
-Built so far (US-11): `ResilientCandidateSearch` wraps the Elasticsearch candidate search with the timeout (`rased.screening.search-timeout`, 100 ms) and a count-based circuit breaker (20 calls, 50%, open 10 s, then 3 trial calls). Any failure, timeout or open circuit becomes `Hold(SCREENING_UNAVAILABLE)` in `ScreeningService`. The breaker's state and calls are exported as `resilience4j_circuitbreaker_*` metrics. Redis and the anomaly service get the same wrapper when they join the payment path (week 4, AC-US-11.2).
+Built so far (US-11): `ResilientCandidateSearch` wraps the Elasticsearch candidate search with the timeout (`rased.screening.search-timeout`, 100 ms) and a count-based circuit breaker (100 calls, 50%, open 2 s, then 10 trial calls; it was 20 calls and 10 s until the load test showed it held about 50 payments for every real timeout). Any failure, timeout or open circuit becomes `Hold(SCREENING_UNAVAILABLE)` in `ScreeningService`. The breaker's state and calls are exported as `resilience4j_circuitbreaker_*` metrics. Redis and the anomaly service get the same wrapper when they join the payment path (week 4, AC-US-11.2).
 
 | Dependency | Timeout | Circuit breaker | Retry |
 |---|---|---|---|
-| Elasticsearch | 100 ms | open after 50% failures in 20 calls, 10 s wait | none (in payment path) |
+| Elasticsearch | 100 ms | open after 50% failures in 100 calls, 2 s wait | none (in payment path) |
 | Redis | 20 ms | same | none |
 | Anomaly service | 50 ms | same | none |
 | LLM | 30 s | open after 5 failures, 60 s | 1 retry |

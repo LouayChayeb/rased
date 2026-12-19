@@ -29,7 +29,7 @@ public final class CandidateSearches {
                 .minimumNumberOfCalls(p.breakerWindow())
                 .failureRateThreshold(p.breakerFailureRate())
                 .waitDurationInOpenState(p.breakerOpenFor())
-                .permittedNumberOfCallsInHalfOpenState(3)
+                .permittedNumberOfCallsInHalfOpenState(10)
                 .automaticTransitionFromOpenToHalfOpenEnabled(false)
                 .build();
         var registry = CircuitBreakerRegistry.of(config);
