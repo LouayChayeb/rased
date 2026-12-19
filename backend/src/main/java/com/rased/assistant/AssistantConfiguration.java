@@ -11,6 +11,7 @@ import com.rased.assistant.adapter.out.JdbcChunkSearch;
 import com.rased.assistant.adapter.out.JdbcCorpusStore;
 import com.rased.assistant.adapter.out.OllamaAssistant;
 import com.rased.assistant.adapter.out.OllamaEmbedder;
+import com.rased.assistant.adapter.out.RedisUsageLimiter;
 import com.rased.assistant.application.AssistantService;
 import com.rased.assistant.application.CorpusIngestor;
 import com.rased.assistant.application.Explainer;
@@ -18,6 +19,7 @@ import com.rased.assistant.application.HybridRetriever;
 import com.rased.assistant.port.Assistant;
 import com.rased.assistant.port.CorpusStore;
 import com.rased.assistant.port.Embedder;
+import com.rased.assistant.port.UsageLimiter;
 import com.rased.cases.api.CaseReadApi;
 import java.time.Clock;
 import java.util.Locale;
@@ -25,6 +27,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -90,8 +93,13 @@ class AssistantConfiguration {
     }
 
     @Bean
-    AssistantService assistantService(CaseReadApi cases, Explainer explainer) {
-        return new AssistantService(new CasesFactsLookup(cases), explainer);
+    UsageLimiter usageLimiter(StringRedisTemplate redis, AssistantProperties p) {
+        return new RedisUsageLimiter(redis, p.limits().perMinute(), p.limits().tokensPerDay(), Clock.systemUTC());
+    }
+
+    @Bean
+    AssistantService assistantService(CaseReadApi cases, Explainer explainer, UsageLimiter limiter) {
+        return new AssistantService(new CasesFactsLookup(cases), explainer, limiter);
     }
 
     @Bean

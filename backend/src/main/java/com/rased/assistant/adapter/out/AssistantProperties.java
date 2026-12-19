@@ -15,6 +15,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param ollama the local models
  * @param gemini the cloud models (free tier)
  * @param corpus loading the reviewed documents (T-5.2)
+ * @param limits per-user limits (T-5.6)
  */
 @ConfigurationProperties("rased.assistant")
 public record AssistantProperties(
@@ -24,7 +25,14 @@ public record AssistantProperties(
         Embedding embedding,
         Ollama ollama,
         Gemini gemini,
-        Corpus corpus) {
+        Corpus corpus,
+        Limits limits) {
+
+    /**
+     * @param perMinute questions per user per minute (a burst up to this, then refilled)
+     * @param tokensPerDay model tokens (read + written) per user per UTC day
+     */
+    public record Limits(int perMinute, long tokensPerDay) {}
 
     /** @param load {@code false} turns loading off (integration tests that don't need it) */
     public record Corpus(boolean load) {}
