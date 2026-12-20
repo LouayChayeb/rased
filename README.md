@@ -18,11 +18,11 @@ A 2-minute walkthrough: a payment to a listed name is held, the analyst investig
 
 | What | Result | Data |
 |---|---|---|
-| Name matching | recall **98.3%**, precision **85.0%** at threshold 0.66; CI fails below 98% recall | 1,200 labelled synthetic name pairs |
+| Name matching | recall **98.3%**, precision **83.8%** at threshold 0.66; CI fails below 98% recall | 1,300 labelled synthetic name pairs |
 | Anomaly model on top of the rules | **+21** of 60 injected cases caught, **+1.9** false holds per 1,000 | fake payments, a population the model never saw |
 | AI assistant (Ragas) | faithfulness **0.925**, context recall **1.000**, all 3 unanswerable questions refused | 50-question golden set, `llama3.1:8b` |
 | Prompt injection | **50 of 50** attacks flagged, **0 of 30** ordinary texts; **0** state changes possible by design | hand-written set in English, French and Arabic |
-| Load (100 payments/s, 5 min) | see [results](docs/results.md#load-test-us-27-tc-38-tc-30) | real lists, whole stack on one 4-core GitHub runner |
+| Load (100 payments/s, 5 min) | p95 **38 to 93 ms** (target 200), **0.06%** held as unavailable, 0 errors; no payment lost or decided twice ([details](docs/results.md#load-test-us-27-tc-38-tc-30)) | real lists, whole stack on one 4-core GitHub runner |
 | Fail closed | **100%** of payments held as unavailable with Elasticsearch stopped, no 5xx | load test `es-down` |
 | Mutation testing (PIT) | **85%** of 553 mutants killed in the domain code | nightly `mutation` job |
 | Security scans | **0** high or critical findings (Trivy: code, jar, model image); ZAP API scan **0** warnings | every PR touching dependencies |

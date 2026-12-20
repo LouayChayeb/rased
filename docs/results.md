@@ -145,7 +145,37 @@ Lowering the threshold catches more true matches (recall up) but raises more fal
 
 ## Load test (US-27, TC-38, TC-30)
 
-_Numbers added after the load run with the partial-name fix._
+**Setup:** k6 2.4 and the whole stack (backend jar with production time limits, Postgres, Redis, Keycloak, Elasticsearch, Kafka, anomaly model) on one GitHub-hosted runner: 4 vCPU (AMD EPYC 7763), 15 GB RAM. Real OFAC and UN lists. Ordinary Tunisian names and companies, a quarter of them new names each time, so the name cache can't answer everything. **Reproduce:** the `load` workflow (Actions → load → Run workflow); the table is in the job log. Scenarios and gates: [`load/README.md`](../load/README.md).
+
+### Last run (merge of #54)
+
+| Run | Rate/s | p50 | p95 | p99 | Failed | 5xx | Held as unavailable | Gate |
+|---|---|---|---|---|---|---|---|---|
+| steady (100/s for 5 min) | 100 | 19 ms | **93 ms** | 148 ms | 0.15% | 0 | **0.06%** | pass |
+| kafka-down (Kafka stopped) | 100 | 21 ms | 71 ms | 108 ms | 0% | 0 | 0.12% | pass |
+| es-down (Elasticsearch stopped after 20 s) | 50 | 6 ms | 25 ms | 63 ms | 0% | 0 | 100% of new names | pass |
+| spike (up to about 155/s) | 155 | 306 ms | 1,036 ms | 1,466 ms | 0% | 0 | 68% | pass (no errors) |
+
+Recovery and consistency, checked in the database and on the Kafka topic after the runs: the outbox drained 0 s after Kafka came back, screening worked again 4 s after Elasticsearch came back, and of 81,743 accepted payments none was left without a decision, none had two, and none was missing from Kafka.
+
+Run-to-run spread on shared runners is large: the run just before, with the same code, had steady p95 **38 ms** and 0.01% unavailable. Both are under the 200 ms target (NFR-PERF-01).
+
+### How it got there
+
+Each row is a load run on the same kind of runner, after the change named. Every change was kept only if the next run showed it helped.
+
+| After | Steady p95 | Held as unavailable | What the run showed |
+|---|---|---|---|
+| first runs, then vectorised anomaly scoring (10 ms → 0.2 ms per score, same scores) | 265 to 772 ms | 32 to 99% | first the anomaly model (one Python worker) timed out; once it was fast, Elasticsearch calls queued behind a pool of 10 connections; the circuit breaker turned short slowdowns into long outages (641 real timeouts, 33,951 calls refused by the open breaker); Kafka-down failed and the outbox took about 5 minutes to drain |
+| pool of 64, breaker window 100 and open 2 s, outbox in batches, name cache | 354 ms | 5.7% | Kafka-down passes, outbox drains in 0 s, 75% of searches answered from the cache. The flight recording: regular expressions about 20% of CPU, a shared transliterator lock with 80 ms waits |
+| name normaliser without per-call regex or shared lock, ASCII fast path | **39 ms** | **0.00%** | next in line: a shared random-number lock behind `UUID.randomUUID()` (about 6,800 waits of 130 ms on average in 5 minutes), spelling keys about 15% of CPU |
+| time-ordered ids from per-thread generators, remembered spelling keys | **38 ms** | 0.01% | backend CPU 45% → 30% of one core, Postgres 41% → 26%, Kafka 32% → 4%; lock waits 6,800 → 1,400 (most of the rest are inside Spring Modulith's event registry) |
+
+### Limits
+
+- **One machine:** k6 and the whole stack share 4 vCPUs, so these are numbers for a small single-node setup, not a cluster.
+- **Spike:** above about 150/s Elasticsearch and the anomaly model miss their time limits, and payments are held as unavailable (fail closed) rather than slowed down or failed: no errors, no 5xx, but most are held. More capacity needs more machines, not more code tuning.
+- **List hits are reported, not gated:** about 28% of the test's ordinary payments hit a list on name alone. 163 of its 368 short Tunisian names are close to a real listed name ("Omar Hammami" is listed). The matching fixes this run led to (partial names, common words, weak aliases) are in "Name matching accuracy" above; the reasoning is in `load/README.md`.
 
 ## Mutation testing (T-6.3)
 
