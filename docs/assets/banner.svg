@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0d12"/>
+      <stop offset="1" stop-color="#090909"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.35" r="0.55">
+      <stop offset="0" stop-color="#3987E8" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#3987E8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="320" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="20" fill="url(#grid)"/>
+  <rect width="1280" height="320" rx="20" fill="url(#glow)"/>
+  <!-- radar: what رصد (rasad) means -->
+  <g transform="translate(1040 160)" fill="none" stroke="#3987E8">
+    <circle r="118" stroke-opacity="0.18"/>
+    <circle r="82" stroke-opacity="0.26"/>
+    <circle r="46" stroke-opacity="0.36"/>
+    <path d="M0 0L104 -56" stroke-width="2" stroke-opacity="0.9"/>
+    <path d="M0 0L104 -56A118 118 0 0 0 0 -118Z" fill="#3987E8" fill-opacity="0.12" stroke="none"/>
+    <circle cx="58" cy="-62" r="6" fill="#EF5350" stroke="#090909" stroke-width="2"/>
+    <circle cx="-40" cy="54" r="5" fill="#35B779" stroke="#090909" stroke-width="2"/>
+    <circle cx="70" cy="40" r="5" fill="#35B779" stroke="#090909" stroke-width="2"/>
+    <circle cx="-76" cy="-30" r="5" fill="#E8A83E" stroke="#090909" stroke-width="2"/>
+    <circle r="4" fill="#3987E8" stroke="none"/>
+  </g>
+  <text x="72" y="128" fill="#F2F4F7" font-size="68" font-weight="700" letter-spacing="-1.5">Rased <tspan fill="#3987E8" font-weight="600">رصد</tspan></text>
+  <text x="74" y="176" fill="#AEB4BE" font-size="24">Real-time AML payment screening that holds what it can't check.</text>
+  <g font-size="15" font-weight="600">
+    <g transform="translate(74 220)">
+      <rect width="196" height="36" rx="18" fill="#3987E8" fill-opacity="0.14" stroke="#3987E8" stroke-opacity="0.45"/>
+      <text x="98" y="23" fill="#CFE1FA" text-anchor="middle">Real OFAC + UN lists</text>
+    </g>
+    <g transform="translate(284 220)">
+      <rect width="176" height="36" rx="18" fill="#20B89A" fill-opacity="0.14" stroke="#20B89A" stroke-opacity="0.45"/>
+      <text x="88" y="23" fill="#BFEDE3" text-anchor="middle">p95 38 ms at 100/s</text>
+    </g>
+    <g transform="translate(474 220)">
+      <rect width="168" height="36" rx="18" fill="#EF5350" fill-opacity="0.14" stroke="#EF5350" stroke-opacity="0.45"/>
+      <text x="84" y="23" fill="#F9CFCE" text-anchor="middle">Fails closed, always</text>
+    </g>
+    <g transform="translate(656 220)">
+      <rect width="196" height="36" rx="18" fill="#E8A83E" fill-opacity="0.14" stroke="#E8A83E" stroke-opacity="0.45"/>
+      <text x="98" y="23" fill="#F6E1BD" text-anchor="middle">AI that cites, never acts</text>
+    </g>
+  </g>
+</svg>
