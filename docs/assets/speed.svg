@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif">
+  <title>Steady-load p95 latency at 100 payments per second, after each optimisation</title>
+  <rect width="960" height="400" rx="16" fill="#111214"/>
+  <text x="40" y="48" fill="#F2F4F7" font-size="20" font-weight="600">p95 latency at 100 payments/s, after each change</text>
+  <text x="40" y="74" fill="#8B929C" font-size="14">Steady load, 5 minutes, whole stack on one 4-vCPU runner. Lower is better.</text>
+  <!-- plot area: x 220..900, 0..800 ms -->
+  <g stroke="#ffffff" stroke-opacity="0.07">
+    <path d="M220 104V352M390 104V352M560 104V352M730 104V352M900 104V352"/>
+  </g>
+  <g fill="#8B929C" font-size="12" text-anchor="middle">
+    <text x="220" y="374">0</text><text x="390" y="374">200 ms</text><text x="560" y="374">400 ms</text><text x="730" y="374">600 ms</text><text x="900" y="374">800 ms</text>
+  </g>
+  <!-- target -->
+  <path d="M390 98V352" stroke="#20B89A" stroke-width="2" stroke-dasharray="5 5"/>
+  <text x="396" y="100" fill="#20B89A" font-size="12" font-weight="600">target 200 ms</text>
+  <g font-size="14">
+    <!-- rows: y centers 136, 196, 256, 316; bar h 28 -->
+    <text x="204" y="132" fill="#D5D9DF" text-anchor="end">First runs</text>
+    <text x="204" y="149" fill="#8B929C" font-size="12" text-anchor="end">slow model, small pool</text>
+    <rect x="220" y="122" width="225" height="28" rx="4" fill="#3987E8"/>
+    <rect x="220" y="122" width="656" height="28" rx="4" fill="none" stroke="#3987E8" stroke-dasharray="4 3"/>
+    <text x="884" y="141" fill="#D5D9DF" font-size="13">265–772</text>
+
+    <text x="204" y="192" fill="#D5D9DF" text-anchor="end">Breaker, outbox,</text>
+    <text x="204" y="209" fill="#D5D9DF" text-anchor="end">cache, pool</text>
+    <rect x="220" y="182" width="301" height="28" rx="4" fill="#3987E8"/>
+    <text x="529" y="201" fill="#D5D9DF" font-size="13">354 ms</text>
+
+    <text x="204" y="252" fill="#D5D9DF" text-anchor="end">Name normaliser</text>
+    <text x="204" y="269" fill="#8B929C" font-size="12" text-anchor="end">no regex, no lock</text>
+    <rect x="220" y="242" width="33" height="28" rx="4" fill="#3987E8"/>
+    <text x="261" y="261" fill="#D5D9DF" font-size="13">39 ms</text>
+
+    <text x="204" y="312" fill="#D5D9DF" text-anchor="end">Ids, spelling keys</text>
+    <text x="204" y="329" fill="#8B929C" font-size="12" text-anchor="end">no shared random lock</text>
+    <rect x="220" y="302" width="32" height="28" rx="4" fill="#3987E8"/>
+    <text x="260" y="321" fill="#D5D9DF" font-size="13">38 ms</text>
+  </g>
+</svg>
