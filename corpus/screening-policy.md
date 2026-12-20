@@ -49,8 +49,8 @@ order scores 1.
 ## 4.2 Name match hold
 
 A final score at or above 0.66 is a hit and the payment is held with the reason
-SANCTIONS_MATCH (screening/thresholds.yaml, version thresholds-v3). The threshold was chosen from
-the precision and recall curve on the labelled set: recall 98.3 percent and precision 85.0
+SANCTIONS_MATCH (screening/thresholds.yaml, version thresholds-v4). The threshold was chosen from
+the precision and recall curve on the labelled set: recall 98.3 percent and precision 83.8
 percent.
 
 ## 4.3 Secondary checks
@@ -58,8 +58,11 @@ percent.
 Secondary checks can only lower a score, and only when both sides give a value. A birth year
 more than 1 year away from the listed one lowers the score by 0.15. A different nationality
 lowers it by 0.05. A name that shares at most one word with a longer listed name (for example one
-shared first name) loses 0.35, so it cannot be a hit on its name alone. A lowered score below
-0.66 is not a hit.
+shared first name) loses 0.35, so it cannot be a hit on its name alone. A name whose only shared
+words are very common in the lists (for example Mohamed, Ali or Ibrahim) also loses 0.35, unless
+the two names match word for word. Aliases that the list marks as weak (OFAC) or low quality (UN)
+are shown with the entry but are not screened on their own. A lowered score below 0.66 is not a
+hit.
 
 ## 5 Behaviour rules
 
