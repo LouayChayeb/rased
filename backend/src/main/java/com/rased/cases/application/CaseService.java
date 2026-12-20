@@ -8,6 +8,7 @@ import com.rased.cases.domain.CaseStatus;
 import com.rased.cases.domain.ReviewCase;
 import com.rased.cases.port.CaseStore;
 import com.rased.screening.api.DecisionMade;
+import com.rased.shared.Ids;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -67,7 +68,7 @@ public class CaseService {
             return;
         }
         var c = ReviewCase.open(
-                UUID.randomUUID(),
+                Ids.newId(),
                 decision.decisionId(),
                 decision.paymentId(),
                 new BigDecimal(decision.riskScore()),
@@ -100,7 +101,7 @@ public class CaseService {
     public ActionResult act(UUID caseId, CaseAction.Kind kind, String comment, String actor) {
         ReviewCase c = store.find(caseId).orElseThrow(() -> new CaseNotFoundException(caseId));
         Instant now = now();
-        ReviewCase.Outcome outcome = c.act(kind, actor, comment, highRisk, UUID.randomUUID(), UUID.randomUUID(), now);
+        ReviewCase.Outcome outcome = c.act(kind, actor, comment, highRisk, Ids.newId(), Ids.newId(), now);
         if (!store.updateStatus(outcome.updated())) {
             throw new ConcurrentChangeException(caseId);
         }
@@ -164,7 +165,7 @@ public class CaseService {
         events.publishEvent(new CaseActionTaken(
                 c.id(),
                 c.paymentId(),
-                UUID.randomUUID(),
+                Ids.newId(),
                 "REPORT_DRAFTED",
                 actor,
                 false,

@@ -92,6 +92,7 @@ export class CaseDetailPage {
     NATIONALITY_MATCH: $localize`:@@adj.natMatch:Nationality`,
     NATIONALITY_DIFFERS: $localize`:@@adj.natDiffers:Nationality`,
     PARTIAL_NAME: $localize`:@@adj.partialName:Partial name`,
+    COMMON_WORDS_ONLY: $localize`:@@adj.commonWords:Only common names`,
   };
 
   protected adjustmentLabel(kind: string): string {

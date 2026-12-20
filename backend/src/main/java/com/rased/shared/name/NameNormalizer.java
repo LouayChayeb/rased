@@ -33,7 +33,24 @@ import java.util.regex.Pattern;
  */
 public final class NameNormalizer {
 
-    private static final Transliterator TO_ASCII = Transliterator.getInstance("Any-Latin; Latin-ASCII");
+    /**
+     * ICU transliterators lock themselves while they work, so one shared instance made every
+     * screening thread wait for the others (flight recording of the load test, T-6.1). A few
+     * instances, picked by thread, spread that out. Plain ASCII names skip them altogether.
+     */
+    private static final Transliterator[] TO_ASCII = new Transliterator[8];
+
+    static {
+        for (int i = 0; i < TO_ASCII.length; i++) {
+            TO_ASCII[i] = Transliterator.getInstance("Any-Latin; Latin-ASCII");
+        }
+    }
+
+    // Compiled once: String.replaceAll compiles its pattern on every call, which was a fifth of
+    // the backend's CPU under load.
+    private static final Pattern APOSTROPHES = Pattern.compile("['`ʻʼʿʾ‘’]");
+    private static final Pattern NOT_LETTER_OR_DIGIT = Pattern.compile("[^a-z0-9]+");
+    private static final Pattern SPACES = Pattern.compile("\\s+");
 
     /** Arabic definite article glued to a word of at least two more letters. */
     private static final Pattern ARABIC_ARTICLE = Pattern.compile("(?<![\\p{IsArabic}])ال(?=\\p{IsArabic}{2,})");
@@ -96,14 +113,10 @@ public final class NameNormalizer {
         if (rawName == null || rawName.isBlank()) {
             return new NormalizedName(new TreeSet<>());
         }
-        String text = Normalizer.normalize(rawName, Normalizer.Form.NFKC);
-        text = prepareArabic(text);
-        text = TO_ASCII.transliterate(text);
-        text = text.toLowerCase(Locale.ROOT)
-                .replace("\u02bf", "a") // ayn: written "a" in Latin spellings (Abd, Ali, Amr)
-                .replaceAll("['`ʻʼʿʾ‘’]", "")
-                .replaceAll("[^a-z0-9]+", " ")
-                .strip();
+        String text = toAscii(rawName);
+        text = text.toLowerCase(Locale.ROOT).replace("\u02bf", "a"); // ayn: "a" in Latin (Abd, Ali, Amr)
+        text = APOSTROPHES.matcher(text).replaceAll("");
+        text = NOT_LETTER_OR_DIGIT.matcher(text).replaceAll(" ").strip();
 
         var tokens = new TreeSet<String>();
         for (String word : text.split(" ")) {
@@ -125,13 +138,9 @@ public final class NameNormalizer {
         if (rawName == null || rawName.isBlank()) {
             return "";
         }
-        String text = Normalizer.normalize(rawName, Normalizer.Form.NFKC);
-        text = prepareArabic(text);
-        text = TO_ASCII.transliterate(text)
-                .replace("\u02bf", "a")
-                .replaceAll("['`ʻʼʿʾ‘’]", "")
-                .replaceAll("\\s+", " ")
-                .strip();
+        String text = toAscii(rawName).replace("\u02bf", "a");
+        text = APOSTROPHES.matcher(text).replaceAll("");
+        text = SPACES.matcher(text).replaceAll(" ").strip();
         var out = new StringBuilder();
         for (String word : text.split(" ")) {
             if (word.isEmpty()) {
@@ -143,6 +152,37 @@ public final class NameNormalizer {
             out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
         }
         return out.toString();
+    }
+
+    /**
+     * NFKC, the Arabic preparation and the transliteration. All three leave plain ASCII text as it
+     * is, so ASCII names (most payments) skip them (NameNormalizerProperties checks this).
+     */
+    static String toAscii(String rawName) {
+        if (isAscii(rawName)) {
+            return rawName;
+        }
+        String text = Normalizer.normalize(rawName, Normalizer.Form.NFKC);
+        text = prepareArabic(text);
+        return transliterator().transliterate(text);
+    }
+
+    /** The full path, also for ASCII text; only for the property test. */
+    static String toAsciiAlways(String rawName) {
+        return transliterator().transliterate(prepareArabic(Normalizer.normalize(rawName, Normalizer.Form.NFKC)));
+    }
+
+    private static Transliterator transliterator() {
+        return TO_ASCII[(int) (Thread.currentThread().threadId() % TO_ASCII.length)];
+    }
+
+    private static boolean isAscii(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) >= 0x80) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String prepareArabic(String text) {

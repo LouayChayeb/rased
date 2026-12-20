@@ -6,6 +6,7 @@ import com.rased.assistant.domain.PromptBuilder;
 import com.rased.assistant.domain.Viewer;
 import com.rased.assistant.port.CaseFactsLookup;
 import com.rased.assistant.port.UsageLimiter;
+import com.rased.shared.Ids;
 import java.time.Clock;
 import java.util.UUID;
 
@@ -76,7 +77,7 @@ public class AssistantService {
     private Answer logged(UUID caseId, PromptBuilder.Task task, String question, Viewer viewer, Explainer.Result r) {
         int tokens = r.completion().totalTokens();
         limiter.recordTokens(viewer.userId(), tokens);
-        UUID id = UUID.randomUUID();
+        UUID id = Ids.newId();
         recorder.record(new Interaction(
                 id,
                 caseId,

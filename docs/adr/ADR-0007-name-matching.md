@@ -29,5 +29,7 @@ Arabic leaves short vowels unwritten, so one Arabic name has several valid Latin
 ## Update (week 6): partial names
 The load test against the real OFAC and UN lists showed that one shared word ("bilal" against "Bilel Haddad") was enough for a hit, so almost every payment was held. thresholds-v3 adds a fifth step: a name that shares at most one word with a longer listed name loses 0.35, so it can't be a hit on its name alone. Recall on the labelled set went from 98.7% to 98.3%, precision from 83.7% to 85.0% (`docs/results.md`).
 
+thresholds-v4 adds rare-word evidence: when every word two names share is common in the lists ("mohamed", "ali", "ibrahim", counted from the real OFAC and UN files in `screening/common-words.txt`) and the names differ elsewhere, the score loses 0.35. Names that match word for word keep their score. The labelled set gained 100 pairs of this kind; recall stays 98.3% and false alarms on the 1,300 pairs drop from 175 to 114 (`docs/results.md`). The word counts are a checked-in file, not computed from each list version, so a decision can be replayed with exactly the words it used; a new file needs a new thresholds version.
+
 ## How we'll know it was right
 TC-09..11, TC-14; the precision/recall curve in `docs/results.md`.

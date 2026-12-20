@@ -30,6 +30,7 @@ import com.rased.screening.domain.PartyRole;
 import com.rased.screening.domain.Versions;
 import com.rased.screening.port.CandidateSearch;
 import com.rased.screening.port.DecisionStore;
+import com.rased.shared.Ids;
 import com.rased.shared.ListVersionId;
 import com.rased.shared.name.NameNormalizer;
 import com.rased.shared.name.NormalizedName;
@@ -114,7 +115,7 @@ public class ScreeningService implements ScreeningApi {
         Decision decision = decide(request);
         // PostgreSQL keeps microseconds; truncating here keeps the stored and returned time equal.
         Instant decidedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        UUID decisionId = UUID.randomUUID();
+        UUID decisionId = Ids.newId();
         // The decision and its event are saved in one transaction: Spring Modulith stores the event
         // with the decision, so the audit log gets every decision even if the app stops right after.
         Boolean saved = tx.execute(status -> {
@@ -331,10 +332,13 @@ public class ScreeningService implements ScreeningApi {
             scored.put(PartyRole.CREDITOR, score(request.creditor(), versionsUsed));
             return engine.decide(scored, ruleHits(behaviour), versions);
         } catch (RuntimeException e) {
+            // The cause's type tells a timeout from an open circuit or a refused connection; its
+            // message is left out because it could carry a name.
             LOG.error(
-                    "screening.unavailable payment={} reason={}",
+                    "screening.unavailable payment={} reason={} cause={}",
                     request.paymentId(),
-                    e.getClass().getName());
+                    e.getClass().getName(),
+                    e.getCause() == null ? "-" : e.getCause().getClass().getSimpleName());
             return DecisionEngine.unavailable(versions(versionsUsed, modelVersion, monitoringVersion));
         }
     }

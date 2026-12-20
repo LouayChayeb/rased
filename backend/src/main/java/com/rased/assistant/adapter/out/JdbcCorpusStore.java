@@ -3,6 +3,7 @@ package com.rased.assistant.adapter.out;
 import com.rased.assistant.domain.CorpusChunk;
 import com.rased.assistant.domain.CorpusDocument;
 import com.rased.assistant.port.CorpusStore;
+import com.rased.shared.Ids;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -44,7 +45,7 @@ public class JdbcCorpusStore implements CorpusStore {
         jdbc.sql("delete from rag_document where source_path = ?")
                 .param(doc.path())
                 .update();
-        UUID id = UUID.randomUUID();
+        UUID id = Ids.newId();
         jdbc.sql("insert into rag_document (id, source_path, title, version_checksum, access_scope,"
                         + " embedding_model, ingested_at) values (?, ?, ?, ?, ?, ?, ?)")
                 .params(
@@ -60,7 +61,7 @@ public class JdbcCorpusStore implements CorpusStore {
         for (int i = 0; i < doc.chunks().size(); i++) {
             CorpusChunk c = doc.chunks().get(i);
             rows.add(new Object[] {
-                UUID.randomUUID(), id, c.position(), c.section(), c.heading(), c.content(), toVector(vectors.get(i))
+                Ids.newId(), id, c.position(), c.section(), c.heading(), c.content(), toVector(vectors.get(i))
             });
         }
         template.batchUpdate(
