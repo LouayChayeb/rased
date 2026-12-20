@@ -5,7 +5,7 @@ client credentials (US-27, TC-38, TC-30). One scenario per run, picked with `SCE
 
 | Scenario | Traffic | Gate |
 |---|---|---|
-| `steady` | 1 min warm-up at 50/s, then 100/s for 5 min | p95 < 200 ms, < 1 % errors, no 5xx (NFR-PERF-01), < 1 % held as unavailable, < 5 % list hits |
+| `steady` | 1 min warm-up at 50/s, then 100/s for 5 min | p95 < 200 ms, < 1 % errors, no 5xx (NFR-PERF-01), < 1 % held as unavailable; list hits reported |
 | `spike` | 20/s, 300/s for 1 min, back to 20/s | < 1 % errors, no 5xx |
 | `kafka-down` | 100/s for 2 min with Kafka stopped | p95 < 200 ms (decisions wait in the outbox) |
 | `es-down` | 50/s for 2 min, only new names, Elasticsearch stopped `ES_STOP_AT` s in | every payment from 10 s after the stop is held as `SCREENING_UNAVAILABLE`, no 5xx (fail closed) |
@@ -18,8 +18,17 @@ Only the measured part (`phase:measured`) counts: the warm-up lets the JVM and c
 
 **List hits** is the share of screened payments (not held as unavailable) held as
 `SANCTIONS_MATCH`. The load names are ordinary Tunisian names and companies, so this is the
-false-alarm rate against the real lists: a high number means the matching is too loose for real
-traffic, even when the labelled set looks fine.
+name-only alert rate against the real lists. It is reported, not a pass/fail gate.
+
+It was a gate (< 5 %) until week 6, and it found real problems: one shared first name was a hit
+(thresholds-v3), and so were OFAC "weak" aliases, which OFAC does not expect anyone to screen on
+their own (FAQ 124). After those fixes it is about 28 %. Scoring all 368 load names against the
+full lists shows why: 163 of them (44 %) are close to a listed name, often a real one ("Omar
+Hammami" is listed under exactly that name). Short Arabic names collide with lists of 20,000
+entries; a bank sees the same and clears such alerts with the birth date and other data, which a
+payment message doesn't carry. Getting under 5 % would mean a higher threshold (recall below the
+98 % floor on the labelled set) or names chosen to miss the lists, so the number is shown as it
+is.
 
 ## In CI
 

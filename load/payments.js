@@ -94,7 +94,7 @@ const THRESHOLDS = {
     'http_req_failed{phase:measured}': ['rate<0.01'],
     status_5xx: ['count==0'],
     fail_closed: ['rate<0.01'],
-    list_hit: ['rate<0.05'],
+    // list_hit is reported, not gated (see load/README.md, "List hits").
   },
   spike: {
     'http_req_failed{phase:measured}': ['rate<0.01'],

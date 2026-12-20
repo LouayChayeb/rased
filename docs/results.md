@@ -32,7 +32,7 @@ On the labelled set, recall went from 98.7% to 98.3% (2 more misses, both a drop
 
 ### Common words (thresholds-v4, week 6)
 
-After v3, about 29% of the load test's ordinary payments were still held as list hits. Most of these names shared two words with a listed name, but only very common ones: "Ahmed Ben Ali" against the listed "Ahmed Ali Iman" (0.87), "Mohamed Ben Salah" against "Ali Mohammad Salah". Counted over the 20,643 entries of the real OFAC and UN files, "ali" is in 425 entries, "muhammad" in 376 and "ahmed" in 201, while "trabelsi" is in fewer than 21. Two people who share only such words are most likely two different people.
+After v3, about 29% of the load test's ordinary payments were still held as list hits. Some of these names shared two words with a listed name, but only very common ones: "Ahmed Ben Ali" against the listed "Ahmed Ali Iman" (0.87). Counted over the 20,643 entries of the real OFAC and UN files, "ali" is in 425 entries, "muhammad" in 376 and "ahmed" in 201, while "trabelsi" is in fewer than 21. Two people who share only such words are most likely two different people.
 
 thresholds-v4 lowers the score by 0.35 when every word two names share is common, and the names differ elsewhere (`MatchScorer.onlyCommonWordsShared`). Like the partial-name penalty, it means such a pair can't be a hit on its name alone. It never applies when the names match word for word, even if every word is common: "Omar Hammami" against the listed "Hammami Omar" is still a hit, and the birth year and nationality checks decide the rest. The two penalties don't add up; the larger one counts.
 
@@ -49,6 +49,8 @@ How the two settings were picked, on the 1,300 pairs (recall gate 98%):
 | 100 entries (105 words) | 97.7%, 83.2% | 98.3%, 82.6% | 98.3%, 82.4% |
 | **80 entries (131 words)** | 97.7%, 83.7% | **98.3%, 83.8%** | 98.3%, 83.2% |
 | 60 entries (176 words) | 97.5%, 83.7% | 98.2%, 83.8% | 98.2%, 83.2% |
+
+Against the real lists the rule changes less than on the labelled set: of the 368 load-test names, 169 were close to a listed name with v3 and 168 with v4 (163 once weak aliases are no longer screened, see `load/README.md`). Most remaining hits are real fuzzy matches of short names, not common-word-only ones.
 
 80 entries and 0.88 keep every true match that v3 found (the same 10 misses) and cut the false alarms from 175 to 114: 61 of the 71 new pairs, and none of the old ones change. A looser similarity or a lower cut-off starts to make family names common, which costs recall: at 0.85, three "Masri" pairs with a dropped father's name were missed.
 
