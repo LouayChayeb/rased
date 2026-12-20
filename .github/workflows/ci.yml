@@ -204,3 +204,32 @@ jobs:
         run: |
           terraform init -backend=false -input=false
           terraform validate
+
+  observability:
+    name: Observability (alert rules, collector, dashboards)
+    runs-on: ubuntu-latest
+    env:
+      PROMETHEUS_VERSION: 3.17.0
+    defaults:
+      run:
+        working-directory: infra/observability
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install promtool
+        working-directory: ${{ runner.temp }}
+        run: |
+          name="prometheus-${PROMETHEUS_VERSION}.linux-amd64"
+          curl -sSfLO "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/${name}.tar.gz"
+          curl -sSfL "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/sha256sums.txt" \
+            | grep " ${name}.tar.gz$" | sha256sum -c -
+          tar -xzf "${name}.tar.gz"
+          echo "$RUNNER_TEMP/${name}" >> "$GITHUB_PATH"
+      # AC-US-27.3: each alert fires on series that break its condition and stays quiet otherwise.
+      - name: Alert rules
+        run: |
+          promtool check rules alerts.yml
+          promtool test rules alerts-test.yml
+      - name: Collector config
+        run: docker run --rm -v "$PWD/otel-collector.yaml:/c.yaml:ro" otel/opentelemetry-collector-contrib:0.160.0 validate --config=/c.yaml
+      - name: Dashboards are valid JSON
+        run: for f in grafana/dashboards/*.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done

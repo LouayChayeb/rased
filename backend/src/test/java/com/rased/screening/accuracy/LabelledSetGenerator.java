@@ -20,7 +20,7 @@ import java.util.Random;
  * <ul>
  *   <li>Matches: arabic_vs_latin, spelling_variant, swapped_order, typo, father_dropped, title_added.
  *   <li>Non-matches: different_person, same_given_name, same_family_name, similar_given_name,
- *       father_and_son.
+ *       father_and_son, common_names_only.
  * </ul>
  */
 public final class LabelledSetGenerator {
@@ -89,6 +89,24 @@ public final class LabelledSetGenerator {
             Person father = new Person(fathersName, grandfathersName, pick(NameBank.FAMILY));
             Person son = new Person(grandfathersName, fathersName, father.family()); // named after his grandfather
             pairs.add(new Pair(latin(father), latin(son), false, "father_and_son"));
+        }
+        // Added after the load test (T-6.1, thresholds-v4): two different people who share only
+        // very common given and father's names ("Mohamed Ben Ali Trabelsi" and "Muhammad bin Ali
+        // Gharbi"). Against the real lists, ordinary payments were held for exactly this. Appended
+        // last so the pairs above stay the same.
+        List<Name> common = List.of(
+                byArabic("محمد"),
+                byArabic("أحمد"),
+                byArabic("علي"),
+                byArabic("حسن"),
+                byArabic("حسين"),
+                byArabic("إبراهيم"));
+        for (int i = 0; i < 100; i++) {
+            Name given = pick(common);
+            Name father = otherThan(given, common);
+            Person a = new Person(given, father, pick(NameBank.FAMILY));
+            Person b = new Person(given, father, otherThan(a.family(), NameBank.FAMILY));
+            pairs.add(new Pair(latin(a), latinMaybeArabic(b), false, "common_names_only"));
         }
         return pairs;
     }

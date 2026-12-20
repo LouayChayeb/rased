@@ -34,6 +34,12 @@ public final class OfacSdnParser implements ListParser {
         String name = fullName(e).orElseThrow(() -> new ListParseException("sdnEntry " + uid + " has no name"));
 
         List<String> aliases = e.descendants("aka").stream()
+                .filter(a -> !isWeak(a))
+                .map(OfacSdnParser::fullName)
+                .flatMap(Optional::stream)
+                .toList();
+        List<String> weakAliases = e.descendants("aka").stream()
+                .filter(OfacSdnParser::isWeak)
                 .map(OfacSdnParser::fullName)
                 .flatMap(Optional::stream)
                 .toList();
@@ -56,7 +62,17 @@ public final class OfacSdnParser implements ListParser {
                 aliases,
                 dob.flatMap(ListDates::fullDate),
                 dob.flatMap(ListDates::year),
-                nationalities);
+                nationalities,
+                weakAliases);
+    }
+
+    /**
+     * OFAC marks broad or generic aliases as "weak" ("a relatively broad or generic alias that may
+     * generate a large volume of false hits", FAQ 122) and does not expect them to be screened on
+     * their own (FAQ 124).
+     */
+    private static boolean isWeak(Node aka) {
+        return aka.text("category").map(c -> c.equalsIgnoreCase("weak")).orElse(false);
     }
 
     private static Optional<String> fullName(Node n) {

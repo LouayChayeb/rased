@@ -11,6 +11,7 @@ import com.rased.screening.domain.Evidence;
 import com.rased.screening.domain.Matcher;
 import com.rased.screening.domain.NameHit;
 import com.rased.screening.port.DecisionStore;
+import com.rased.shared.Ids;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Array;
@@ -84,7 +85,7 @@ public class JdbcDecisionStore implements DecisionStore {
         jdbc.sql("insert into outbox_event (id, topic, event_key, payload, created_at)"
                         + " values (?, ?, ?, ?::json, ?)")
                 .params(
-                        UUID.randomUUID(),
+                        Ids.newId(),
                         DECISIONS_TOPIC,
                         paymentId.toString(),
                         json.writeValueAsString(event(decisionId, paymentId, outcome, reasons, decision, decidedAt)),
@@ -99,7 +100,7 @@ public class JdbcDecisionStore implements DecisionStore {
                             + " adjustments, final_score, hit)"
                             + " values (?, ?, ?, ?, ?, ?, ?, ?::text[], ?::jsonb, ?, ?::jsonb, ?, ?)")
                     .params(
-                            UUID.randomUUID(),
+                            Ids.newId(),
                             decisionId,
                             i,
                             hits.get(i).party().name(),

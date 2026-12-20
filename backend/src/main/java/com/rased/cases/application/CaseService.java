@@ -8,12 +8,14 @@ import com.rased.cases.domain.CaseStatus;
 import com.rased.cases.domain.ReviewCase;
 import com.rased.cases.port.CaseStore;
 import com.rased.screening.api.DecisionMade;
+import com.rased.shared.Ids;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
@@ -66,7 +68,7 @@ public class CaseService {
             return;
         }
         var c = ReviewCase.open(
-                UUID.randomUUID(),
+                Ids.newId(),
                 decision.decisionId(),
                 decision.paymentId(),
                 new BigDecimal(decision.riskScore()),
@@ -99,7 +101,7 @@ public class CaseService {
     public ActionResult act(UUID caseId, CaseAction.Kind kind, String comment, String actor) {
         ReviewCase c = store.find(caseId).orElseThrow(() -> new CaseNotFoundException(caseId));
         Instant now = now();
-        ReviewCase.Outcome outcome = c.act(kind, actor, comment, highRisk, UUID.randomUUID(), UUID.randomUUID(), now);
+        ReviewCase.Outcome outcome = c.act(kind, actor, comment, highRisk, Ids.newId(), Ids.newId(), now);
         if (!store.updateStatus(outcome.updated())) {
             throw new ConcurrentChangeException(caseId);
         }
@@ -115,6 +117,14 @@ public class CaseService {
                 outcome.updated().status().name(),
                 sha256(outcome.action().comment()),
                 now));
+        if (c.status().isOpen() && !outcome.updated().status().isOpen()) {
+            // Review time (NFR-OBS-01): from the hold to the analyst's decision, approval or not.
+            meters.timer(
+                            "rased.cases.review",
+                            "result",
+                            outcome.updated().status().name())
+                    .record(Duration.between(c.openedAt(), now));
+        }
         meters.counter(
                         "rased.cases.actions",
                         "action",
@@ -155,7 +165,7 @@ public class CaseService {
         events.publishEvent(new CaseActionTaken(
                 c.id(),
                 c.paymentId(),
-                UUID.randomUUID(),
+                Ids.newId(),
                 "REPORT_DRAFTED",
                 actor,
                 false,

@@ -1,7 +1,7 @@
 # Screening thresholds (FR-SCR-06). Versioned in Git; the version is stored with each decision,
 # so a past decision can be replayed with the exact settings it used.
 # Change only with a new measured curve from the accuracy job (docs/results.md).
-version: thresholds-v2
+version: thresholds-v4
 
 # How much each name matcher counts (ADR-0007). They must add up to 1.
 # An exact alias (same tokens, any order) always scores 1 and has no weight.
@@ -16,7 +16,9 @@ weights:
 
 # A final score at or above this is a hit. Chosen from the precision/recall curve on the
 # labelled set. 0.68 is the highest threshold that still meets min-recall, but only just (98.0%),
-# so one more missed pair would fail the build. 0.66 keeps a margin: recall 98.7%, precision 83.7%.
+# so one more missed pair would fail the build. 0.66 keeps a margin. With thresholds-v3 (partial-name
+# penalty below): recall 98.3%, precision 85.0%. With thresholds-v4 (common words below), on the
+# labelled set with 100 new common-names pairs: recall 98.3%, precision 83.8% (v3: 77.1%).
 match-threshold: 0.66
 
 # Secondary checks (FR-SCR-03). They only lower the score, and only when both sides give a value.
@@ -25,6 +27,25 @@ secondary-checks:
   birth-year-tolerance: 1
   birth-year-penalty: 0.15
   nationality-penalty: 0.05
+  # Names that share at most one word while one of them has more words (MatchScorer.isPartial).
+  # Large enough that such a pair can never be a hit on its name alone (1 - 0.35 < 0.66). Added
+  # after the load test (T-6.1): against the real lists, one shared first name held almost every
+  # payment. 0 turns the check off.
+  partial-name-penalty: 0.35
+  # Rare-word evidence (thresholds-v4). When every word two names share is common in the lists
+  # ("mohamed", "ali", "ibrahim") and the names differ elsewhere, the score loses this much, so the
+  # pair can't be a hit on its name alone. Names that match word for word are never affected.
+  # Added after the load test (T-6.1): "Ahmed Ben Ali" was a hit on "Ahmed Ali Iman".
+  # Does not add up with the partial-name penalty: the larger one counts. 0 turns the check off.
+  common-word-penalty: 0.35
+  # Word counts from the real lists (see the file's header).
+  common-words: screening/common-words.txt
+  # A word in at least this many of the 20643 entries is common (0.39 %, 131 words). Chosen with
+  # the labelled set: 60 or fewer started to cost recall ("hamdi" is close to "hamid").
+  common-word-min-entries: 80
+  # A spelling this close (Jaro-Winkler) to a common word is common too ("brahim" → "ibrahim").
+  # 0.85 or lower made family names common ("masri" → "mansur") and cost recall.
+  common-word-similarity: 0.88
 
 # Quality gate for the accuracy job (AC-US-12.3, DEFINITION_OF_DONE).
 min-recall: 0.98

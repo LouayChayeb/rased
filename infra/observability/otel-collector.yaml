@@ -1,0 +1,47 @@
+# OpenTelemetry Collector (NFR-OBS-01): receives traces and metrics from the backend over OTLP,
+# sends traces to Jaeger and offers metrics to Prometheus. The app never needs to know where
+# they end up.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch: {}
+  # A trace or metric never carries personal data (LOGGING_AND_MONITORING): these attributes
+  # could, if a future instrumentation added them, so they are dropped here as a safety net.
+  attributes/no-personal-data:
+    actions:
+      - key: url.query
+        action: delete
+      - key: http.request.body
+        action: delete
+      - key: db.query.text
+        action: delete
+      - key: db.statement
+        action: delete
+
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    # rased.screening.holds → rased_screening_holds_total, as Prometheus names them.
+    resource_to_telemetry_conversion:
+      enabled: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [attributes/no-personal-data, batch]
+      exporters: [otlp/jaeger]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [prometheus]

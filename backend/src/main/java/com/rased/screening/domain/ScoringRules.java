@@ -16,6 +16,12 @@ import java.util.Objects;
  * @param birthYearTolerance years of difference ignored (typing errors, lists that round)
  * @param birthYearPenalty subtracted when birth years differ by more than the tolerance
  * @param nationalityPenalty subtracted when both nationalities are known and none is shared
+ * @param partialNamePenalty subtracted when the two names only share part of their words (see
+ *     {@link MatchScorer#isPartial}); 0 turns the check off
+ * @param commonWordPenalty subtracted when every word the two names share is a common one (see
+ *     {@link MatchScorer#onlyCommonWordsShared}); 0 turns the check off
+ * @param commonWords name words found in many list entries ("mohamed", "ali"); from {@code
+ *     screening/common-words.txt}
  */
 public record ScoringRules(
         String version,
@@ -23,7 +29,51 @@ public record ScoringRules(
         double matchThreshold,
         int birthYearTolerance,
         double birthYearPenalty,
-        double nationalityPenalty) {
+        double nationalityPenalty,
+        double partialNamePenalty,
+        double commonWordPenalty,
+        CommonWords commonWords) {
+
+    /** Rules without the common-word check (thresholds-v3). */
+    public ScoringRules(
+            String version,
+            Map<Matcher, Double> weights,
+            double matchThreshold,
+            int birthYearTolerance,
+            double birthYearPenalty,
+            double nationalityPenalty,
+            double partialNamePenalty) {
+        this(
+                version,
+                weights,
+                matchThreshold,
+                birthYearTolerance,
+                birthYearPenalty,
+                nationalityPenalty,
+                partialNamePenalty,
+                0.0,
+                CommonWords.NONE);
+    }
+
+    /** Rules without the partial-name check (thresholds-v2 and older). */
+    public ScoringRules(
+            String version,
+            Map<Matcher, Double> weights,
+            double matchThreshold,
+            int birthYearTolerance,
+            double birthYearPenalty,
+            double nationalityPenalty) {
+        this(
+                version,
+                weights,
+                matchThreshold,
+                birthYearTolerance,
+                birthYearPenalty,
+                nationalityPenalty,
+                0.0,
+                0.0,
+                CommonWords.NONE);
+    }
 
     private static final double EPSILON = 1e-9;
 
@@ -40,6 +90,9 @@ public record ScoringRules(
         requireBetweenZeroAndOne("matchThreshold", matchThreshold);
         requireBetweenZeroAndOne("birthYearPenalty", birthYearPenalty);
         requireBetweenZeroAndOne("nationalityPenalty", nationalityPenalty);
+        requireBetweenZeroAndOne("partialNamePenalty", partialNamePenalty);
+        requireBetweenZeroAndOne("commonWordPenalty", commonWordPenalty);
+        Objects.requireNonNull(commonWords, "commonWords");
         if (birthYearTolerance < 0) {
             throw new IllegalArgumentException("birthYearTolerance must be >= 0");
         }

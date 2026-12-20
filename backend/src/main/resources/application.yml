@@ -4,10 +4,27 @@
 spring:
   application:
     name: rased
+  config:
+    # The assistant's settings live in their own file, so the RAG golden-set job runs exactly
+    # when they change (.github/workflows/rag-eval.yml).
+    import: classpath:assistant.yml
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/rased}
     username: ${DB_USER_APP:rased_app}
     password: ${DB_PASSWORD_APP:}
+    hikari:
+      # The default of 10 was shared by payment requests and the background listeners (audit,
+      # cases). Audit appends wait for one lock each, so busy listeners could hold most of the
+      # connections while payments queued for the rest (load test, T-6.1).
+      maximum-pool-size: ${DB_POOL_SIZE:30}
+      # Opened on demand: test contexts and a laptop keep only a few open.
+      minimum-idle: 5
+  task:
+    execution:
+      pool:
+        # Background listeners (audit, cases, assistant log). Audit appends take one lock in turn,
+        # so more threads only means more connections waiting on it.
+        core-size: 4
   flyway:
     # Flyway runs with its own, more powerful user; the app user only reads and writes rows.
     user: ${DB_USER_MIGRATE:rased_migrate}
@@ -46,8 +63,12 @@ spring:
     producer:
       # Wait until the broker has stored the message before treating it as sent.
       acks: all
+    # Spans for Kafka sends and receives, so a trace follows a payment across the topic.
+    template:
+      observation-enabled: true
     listener:
       auto-startup: ${KAFKA_LISTENER_ENABLED:true}
+      observation-enabled: true
   elasticsearch:
     uris: ${ES_URL:http://localhost:9200}
     connection-timeout: 2s
@@ -85,13 +106,24 @@ rased:
     relay-enabled: ${OUTBOX_RELAY_ENABLED:true}
     poll-interval: 500ms
     batch-size: 100
+  elasticsearch:
+    # Connections to Elasticsearch (ElasticsearchPool). The client's default of 10 was too few at
+    # 100 payments a second: searches waited for a connection and missed the search time limit.
+    max-connections: ${ELASTICSEARCH_MAX_CONNECTIONS:64}
   screening:
     # Fail closed (US-11, ERROR_HANDLING): a candidate search slower than this is abandoned and
-    # the payment is held. The circuit opens when half of the last 20 searches failed.
+    # the payment is held. The circuit opens when half of the last 100 searches failed (half a
+    # second at 100 payments a second), stays open 2 s, then lets 10 trial searches through.
+    # It was 20 searches and 10 s: in the load test (T-6.1) a burst of a few slow searches opened
+    # it, and about 50 payments were held for every search that really missed the time limit.
+    # With Elasticsearch down every search fails at once, so it still opens within a second.
     search-timeout: ${SCREENING_SEARCH_TIMEOUT:100ms}
-    breaker-window: 20
+    breaker-window: 100
     breaker-failure-rate: 50
-    breaker-open-for: 10s
+    breaker-open-for: 2s
+    # Names whose candidates are kept in memory per list version (CachingCandidateSearch). A
+    # published version never changes, so a remembered answer is the one Elasticsearch would give.
+    cached-names: ${SCREENING_CACHED_NAMES:200000}
 
   monitoring:
     # Which monitoring/rules-vN.yaml the behaviour rules use; stored with every decision.
@@ -104,44 +136,6 @@ rased:
       url: ${ANOMALY_URL:http://localhost:8090}
       timeout: ${ANOMALY_TIMEOUT:50ms}
       hold-at: ${ANOMALY_HOLD_AT:0.99}
-  assistant:
-    # The AI assistant (week 5, ADR-0004). Costs nothing: Ollama runs the models on this machine;
-    # the Gemini API free tier (billing never enabled) is the cloud option.
-    # Main chat model: ollama or gemini.
-    provider: ${ASSISTANT_PROVIDER:ollama}
-    # Asked only when the main one can't answer: gemini, ollama or none. Gemini without a key = none.
-    fallback: ${ASSISTANT_FALLBACK:gemini}
-    # A small model on a laptop CPU can take a while for one explanation.
-    timeout: ${ASSISTANT_TIMEOUT:120s}
-    embedding:
-      # No fallback here: vectors from two different models can't be compared.
-      provider: ${ASSISTANT_EMBEDDING_PROVIDER:ollama}
-      dimensions: 768
-      timeout: ${ASSISTANT_EMBEDDING_TIMEOUT:30s}
-    ollama:
-      url: ${OLLAMA_URL:http://localhost:11434}
-      chat-model: ${OLLAMA_CHAT_MODEL:llama3.1:8b}
-      # Pin the model build (first characters of the digest from `ollama list`). Empty = not pinned.
-      chat-digest: ${OLLAMA_CHAT_DIGEST:}
-      embedding-model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
-    gemini:
-      url: ${GEMINI_URL:https://generativelanguage.googleapis.com}
-      # From Google AI Studio. No default on purpose; never commit it.
-      api-key: ${GEMINI_API_KEY:}
-      # Check the free-tier models and limits in Google AI Studio; they change.
-      chat-model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
-      embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
-    corpus:
-      # Load corpus/ (reviewed in Git, checked against CHECKSUMS.sha256) into pgvector 20 s after
-      # start, then check again every 10 minutes; unchanged documents are skipped.
-      load: ${ASSISTANT_CORPUS_LOAD:true}
-      first-check-after: 20s
-      check-every: 10m
-    limits:
-      # Per user (LLM10): questions per minute (bursts up to this), and model tokens per UTC day.
-      # Beyond either, the answer is 429 with Retry-After.
-      per-minute: ${ASSISTANT_RATE_PER_MIN:10}
-      tokens-per-day: ${ASSISTANT_TOKENS_PER_DAY:50000}
   cases:
     # Clearing a case at or above this risk needs a second person's approval (four-eyes,
     # FR-CAS-04); escalations always do.
@@ -158,3 +152,28 @@ management:
     web:
       exposure:
         include: health,info
+  # Observability (NFR-OBS-01, LOGGING_AND_MONITORING.md). Nothing is exported unless asked: with
+  # `docker compose --profile obs up -d`, set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+  # (traces) and OTEL_METRICS_EXPORT_ENABLED=true (metrics). No metrics endpoint is opened on the
+  # app itself: metrics are pushed to the collector.
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTEL_METRICS_EXPORT_ENABLED:false}
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: 15s
+        # Seconds, so the series are named like Prometheus expects (..._seconds_bucket).
+        base-time-unit: seconds
+  tracing:
+    sampling:
+      # Every payment is traced on a laptop; lower it for heavy traffic.
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  metrics:
+    distribution:
+      # Latency histograms with a bucket edge at the 200 ms SLO, so p95 and "share under SLO"
+      # can be computed in Prometheus (alerts.yml).
+      percentiles-histogram:
+        http.server.requests: true
+        rased.cases.review: true
+      slo:
+        http.server.requests: 200ms

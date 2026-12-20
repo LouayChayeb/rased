@@ -23,7 +23,8 @@ class OfacSdnParserTest {
         assertThat(person.sourceRef()).isEqualTo("900001");
         assertThat(person.type()).isEqualTo(EntityType.INDIVIDUAL);
         assertThat(person.primaryName()).isEqualTo("Mohamed Ben Ali TESTMAN");
-        assertThat(person.aliases()).containsExactly("Muhammad bin Aly TESTMAN", "ABU TEST");
+        assertThat(person.aliases()).containsExactly("Muhammad bin Aly TESTMAN");
+        assertThat(person.weakAliases()).as("category weak: kept, not screened").containsExactly("ABU TEST");
         assertThat(person.dateOfBirth()).contains(LocalDate.of(1964, 3, 10)); // the mainEntry one
         assertThat(person.birthYear()).contains(1964);
         assertThat(person.nationalities()).containsExactly("Testland");

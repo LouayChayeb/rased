@@ -79,8 +79,14 @@ class ElasticsearchCandidateSearch implements CandidateSearch {
         if (!keys.isEmpty()) {
             b.should(sh -> sh.terms(t -> t.field("keys").terms(v -> v.value(values(keys)))));
         }
-        b.should(sh ->
-                sh.match(m -> m.field("names").query(String.join(" ", tokens)).fuzziness("AUTO")));
+        // Typos only after the first letter, and at most 10 spellings tried per word: an open fuzzy
+        // query on 20,000 names was the slowest part of screening under load (T-6.1). A different
+        // first letter (Kaddafi / Qaddafi) is still found through the spelling keys above.
+        b.should(sh -> sh.match(m -> m.field("names")
+                .query(String.join(" ", tokens))
+                .fuzziness("AUTO")
+                .prefixLength(1)
+                .maxExpansions(10)));
         b.minimumShouldMatch("1");
         return b;
     }

@@ -1,0 +1,44 @@
+# Alert rules (LOGGING_AND_MONITORING, AC-US-27.3). Checked by `promtool test rules
+# alerts-test.yml` in CI, so a renamed metric breaks the build instead of silencing an alert.
+groups:
+  - name: rased
+    rules:
+      - alert: RasedSloAtRisk
+        # NFR-PERF-01: p95 of payment intake under 200 ms. Five minutes above it = at risk.
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{method="POST", uri="/api/v1/payments"}[1m]))
+          ) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Payment screening p95 is {{ $value | humanizeDuration }}, above the 200 ms SLO
+
+      - alert: RasedFailClosedSpike
+        # More than 1 % of payments held because a dependency was slow or down (ADR-0003).
+        expr: |
+          sum(rate(rased_screening_holds_total{reason="SCREENING_UNAVAILABLE"}[1m]))
+            / sum(rate(rased_screening_decisions_total[1m])) > 0.01
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $value | humanizePercentage }} of payments held as SCREENING_UNAVAILABLE'
+
+      - alert: RasedOutboxLag
+        # Decisions not yet on Kafka for over a minute: Kafka down or the relay stuck.
+        expr: max(rased_outbox_oldest_age_seconds) > 60
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: The oldest unpublished decision has waited {{ $value | humanizeDuration }}
+
+      - alert: RasedAuditChainBroken
+        # The nightly check found a changed or missing audit entry (FR-AUD-02).
+        expr: min(rased_audit_chain_valid) == 0
+        labels:
+          severity: critical
+        annotations:
+          summary: The audit hash chain check failed

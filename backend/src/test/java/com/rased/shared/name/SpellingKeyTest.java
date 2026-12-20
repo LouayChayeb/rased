@@ -2,6 +2,7 @@ package com.rased.shared.name;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -40,5 +41,13 @@ class SpellingKeyTest {
     @CsvSource({"mohamed, mahmoud", "hassan, hussein", "ahmed, hamid"})
     void knownCollisions_shareKey(String a, String b) {
         assertThat(SpellingKey.of(a)).isEqualTo(SpellingKey.of(b));
+    }
+
+    @Test
+    void rememberedKeys_equalFreshlyComputedOnes() {
+        for (String word : new String[] {"Mohamed", "mohamed", "ouled", "chabaane", "x", ""}) {
+            assertThat(SpellingKey.of(word)).isEqualTo(SpellingKey.compute(word));
+            assertThat(SpellingKey.of(word)).as("second call, from memory").isEqualTo(SpellingKey.compute(word));
+        }
     }
 }

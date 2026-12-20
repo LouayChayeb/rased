@@ -43,9 +43,17 @@ public final class UnConsolidatedParser implements ListParser {
             throw new ListParseException(e.name() + " " + ref + " has no name");
         }
 
-        Stream<String> aliasNames = e.children(individual ? "INDIVIDUAL_ALIAS" : "ENTITY_ALIAS").stream()
+        List<Node> aliasNodes = e.children(individual ? "INDIVIDUAL_ALIAS" : "ENTITY_ALIAS");
+        Stream<String> aliasNames = aliasNodes.stream()
+                .filter(a -> !isLowQuality(a))
                 .map(a -> a.text("ALIAS_NAME"))
                 .flatMap(Optional::stream);
+        List<String> weakAliases = aliasNodes.stream()
+                .filter(UnConsolidatedParser::isLowQuality)
+                .map(a -> a.text("ALIAS_NAME"))
+                .flatMap(Optional::stream)
+                .distinct()
+                .toList();
         List<String> aliases = Stream.concat(e.text("NAME_ORIGINAL_SCRIPT").stream(), aliasNames)
                 .distinct()
                 .toList();
@@ -69,6 +77,12 @@ public final class UnConsolidatedParser implements ListParser {
                 aliases,
                 fullDate.flatMap(ListDates::fullDate),
                 year,
-                nationalities);
+                nationalities,
+                weakAliases);
+    }
+
+    /** The UN marks aliases that may not be enough to identify someone as "Low" quality. */
+    private static boolean isLowQuality(Node alias) {
+        return alias.text("QUALITY").map(q -> q.equalsIgnoreCase("low")).orElse(false);
     }
 }

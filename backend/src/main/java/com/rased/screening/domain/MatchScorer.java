@@ -38,6 +38,9 @@ public final class MatchScorer {
     /** A token counts as "matched" when its Jaro-Winkler with a partner reaches this. */
     private static final double TOKEN_MATCH = 0.85;
 
+    /** Looser than {@link #TOKEN_MATCH}: only used to count shared words ("ahmet" and "ahmad"). */
+    private static final double SHARED_WORD = 0.80;
+
     private static final int SCALE = 4;
 
     private final ScoringRules rules;
@@ -50,23 +53,44 @@ public final class MatchScorer {
         return rules;
     }
 
-    /** Scores the party against every name of the candidate and keeps the best. */
+    /**
+     * Scores the party against every name of the candidate and keeps the best, after the
+     * partial-name penalty: a full alias beats a one-word alias that happens to score higher.
+     */
     public NameHit score(Party party, Candidate candidate) {
-        NormalizedName best = candidate.names().getFirst();
-        Map<Matcher, Double> bestScores = matcherScores(party.name(), best);
-        double bestScore = combine(bestScores);
-        for (NormalizedName name :
-                candidate.names().subList(1, candidate.names().size())) {
+        NormalizedName best = null;
+        Map<Matcher, Double> bestScores = null;
+        double bestScore = 0;
+        double bestAfterPenalty = Double.NEGATIVE_INFINITY;
+        for (NormalizedName name : candidate.names()) {
             Map<Matcher, Double> scores = matcherScores(party.name(), name);
             double s = combine(scores);
-            if (s > bestScore) {
+            double afterPenalty = s - penalty(party.name(), name);
+            if (afterPenalty > bestAfterPenalty) {
                 best = name;
                 bestScores = scores;
                 bestScore = s;
+                bestAfterPenalty = afterPenalty;
             }
         }
 
-        List<Adjustment> adjustments = adjustments(party, candidate);
+        List<Adjustment> adjustments = new ArrayList<>(3);
+        if (commonWordPenalty(party.name(), best) > partialPenalty(party.name(), best)) {
+            adjustments.add(new Adjustment(
+                    Adjustment.Kind.COMMON_WORDS_ONLY,
+                    round(-rules.commonWordPenalty()),
+                    "only common words match: " + sharedWords(party.name().nameTokens(), best.nameTokens())));
+        } else if (partialPenalty(party.name(), best) > 0) {
+            adjustments.add(new Adjustment(
+                    Adjustment.Kind.PARTIAL_NAME,
+                    round(-rules.partialNamePenalty()),
+                    matchedTokens(party.name().nameTokens(), best.nameTokens()).size() + " of "
+                            + party.name().nameTokens().size() + " screened words and "
+                            + matchedTokens(best.nameTokens(), party.name().nameTokens())
+                                    .size() + " of "
+                            + best.nameTokens().size() + " listed words match"));
+        }
+        adjustments.addAll(adjustments(party, candidate));
         double finalScore = bestScore;
         for (Adjustment a : adjustments) {
             finalScore += a.delta().doubleValue();
@@ -88,11 +112,173 @@ public final class MatchScorer {
     }
 
     /**
-     * Name-only score from 0 to 1, without secondary checks. Used by the accuracy job, whose
-     * labelled pairs have names only.
+     * True when two names have at most one word in common (T-6.1, thresholds-v3), and at least one
+     * of them has more words. Against the real lists, one shared first name ("bilal" in "Bilel
+     * Haddad") or one company word ("atlas" in "Atlas Export SARL") was enough for a hit, and
+     * almost every ordinary payment was held. Two names that are the same person usually share two
+     * words or more, also when a father's name is left out or the order changes.
+     *
+     * <p>Words count as shared when they are close (Jaro-Winkler 0.80), have the same spelling key,
+     * or one contains the other (glued forms: "bouzaid" and "zaid"). Company forms (co, sarl, ltd...)
+     * don't count.
+     */
+    public static boolean isPartial(NormalizedName a, NormalizedName b) {
+        SortedSet<String> tokensA = withoutCompanyForms(a.nameTokens());
+        SortedSet<String> tokensB = withoutCompanyForms(b.nameTokens());
+        if (tokensA.isEmpty() || tokensB.isEmpty() || tokensA.equals(tokensB)) {
+            return false;
+        }
+        if (tokensA.size() == 1 && tokensB.size() == 1) {
+            return false;
+        }
+        return Math.min(shared(tokensA, tokensB), shared(tokensB, tokensA)) <= 1;
+    }
+
+    private static final Set<String> COMPANY_FORMS = Set.of(
+            "co",
+            "company",
+            "corp",
+            "corporation",
+            "inc",
+            "llc",
+            "ltd",
+            "limited",
+            "plc",
+            "sa",
+            "sarl",
+            "suarl",
+            "gmbh",
+            "ag",
+            "bv",
+            "spa",
+            "srl",
+            "group",
+            "holding",
+            "the",
+            "and",
+            "of");
+
+    private static SortedSet<String> withoutCompanyForms(SortedSet<String> tokens) {
+        var kept = new TreeSet<>(tokens);
+        kept.removeAll(COMPANY_FORMS);
+        return kept.isEmpty() ? tokens : kept;
+    }
+
+    /**
+     * True when the two names differ (one has a word with no partner in the other) and every word
+     * they share is a common one (thresholds-v4, rare-word evidence). "Ahmed Ben Ali" and "Ahmed
+     * Ali Iman" share "ahmed" and "ali", which together appear in thousands of list entries: on its
+     * own that says almost nothing about who the person is. A real match also shares a distinctive
+     * word, usually the family name ("Trabelsi"), or is the same name word for word.
+     *
+     * <p>Two names that match word for word ("Omar Hammami" and "Hammami Omar", or "Mohamed Ali"
+     * and "Muhammad Aly") are never affected, even when all their words are common: that is the
+     * listed name, and the birth year and nationality checks decide the rest. A shared pair is
+     * common when either of its two words is in {@code common} (spellings included, see {@link CommonWords}).
+     */
+    public static boolean onlyCommonWordsShared(NormalizedName a, NormalizedName b, CommonWords common) {
+        if (common.isEmpty()) {
+            return false;
+        }
+        SortedSet<String> tokensA = withoutCompanyForms(a.nameTokens());
+        SortedSet<String> tokensB = withoutCompanyForms(b.nameTokens());
+        if (tokensA.isEmpty() || tokensB.isEmpty() || !(anyCommon(tokensA, common) || anyCommon(tokensB, common))) {
+            return false;
+        }
+        if (shared(tokensA, tokensB) == tokensA.size() && shared(tokensB, tokensA) == tokensB.size()) {
+            return false;
+        }
+        boolean anyShared = false;
+        for (String f : tokensA) {
+            for (String t : tokensB) {
+                if (sameWord(f, t)) {
+                    if (!common.contains(f) && !common.contains(t)) {
+                        return false;
+                    }
+                    anyShared = true;
+                }
+            }
+        }
+        return anyShared;
+    }
+
+    private static boolean anyCommon(Set<String> tokens, CommonWords common) {
+        for (String t : tokens) {
+            if (common.contains(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How many words of {@code from} have a partner in {@code to}. */
+    private static int shared(Set<String> from, Set<String> to) {
+        int n = 0;
+        for (String f : from) {
+            for (String t : to) {
+                if (sameWord(f, t)) {
+                    n++;
+                    break;
+                }
+            }
+        }
+        return n;
+    }
+
+    /** Words of {@code from} that have a partner in {@code to}, for the evidence text. */
+    private static SortedSet<String> sharedWords(Set<String> from, Set<String> to) {
+        var words = new TreeSet<String>();
+        for (String f : from) {
+            for (String t : to) {
+                if (sameWord(f, t)) {
+                    words.add(f);
+                    break;
+                }
+            }
+        }
+        return words;
+    }
+
+    /**
+     * Two words count as the same word when they are close (Jaro-Winkler 0.80), have the same
+     * spelling key, or one contains the other (glued forms: "bouzaid" and "zaid").
+     */
+    private static boolean sameWord(String f, String t) {
+        String key = SpellingKey.of(f);
+        return JARO_WINKLER.apply(f, t) >= SHARED_WORD
+                || (!key.isEmpty() && key.equals(SpellingKey.of(t)))
+                || contains(f, t)
+                || contains(t, f);
+    }
+
+    private static boolean contains(String longer, String shorter) {
+        return shorter.length() >= 4 && longer.length() > shorter.length() && longer.contains(shorter);
+    }
+
+    /**
+     * The name penalty: partial name or common words only. They don't add up: both say "the names
+     * don't agree on enough", so the larger one counts.
+     */
+    private double penalty(NormalizedName a, NormalizedName b) {
+        return Math.max(partialPenalty(a, b), commonWordPenalty(a, b));
+    }
+
+    private double partialPenalty(NormalizedName a, NormalizedName b) {
+        return rules.partialNamePenalty() > 0 && isPartial(a, b) ? rules.partialNamePenalty() : 0.0;
+    }
+
+    private double commonWordPenalty(NormalizedName a, NormalizedName b) {
+        return rules.commonWordPenalty() > 0 && onlyCommonWordsShared(a, b, rules.commonWords())
+                ? rules.commonWordPenalty()
+                : 0.0;
+    }
+
+    /**
+     * Name-only score from 0 to 1: the matchers and the partial-name penalty, without the birth-year
+     * and nationality checks. Used by the accuracy job, whose labelled pairs have names only.
      */
     public double nameScore(NormalizedName a, NormalizedName b) {
-        return combine(matcherScores(a, b));
+        return Math.max(0.0, combine(matcherScores(a, b)) - penalty(a, b));
     }
 
     /** Every matcher's score for two names. Symmetric: swapping a and b gives the same scores. */

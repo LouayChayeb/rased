@@ -53,14 +53,16 @@ Secret scanning (gitleaks, recommendation) runs in the pipeline and as a pre-com
 
 ## Supply chain (pipeline)
 
-| Check | Tool | Gate |
-|---|---|---|
-| Dependency vulnerabilities | Trivy fs / OWASP Dependency-Check | 0 high or critical |
-| Container image vulnerabilities | Trivy image | 0 high or critical |
-| Dynamic web scan | OWASP ZAP baseline against the running stack | 0 high |
-| SBOM | CycloneDX | Generated and stored as an artefact |
-| Secrets | gitleaks | 0 findings |
-| Pinned versions | Lock files; model names + digests (LLM03) | Review |
+| Check | Tool | Gate | Where |
+|---|---|---|---|
+| Dependency vulnerabilities | Trivy fs (Maven, npm, pip) | 0 high or critical with a fix | `security.yml` → trivy |
+| Built artefacts | Trivy on the backend jar and the anomaly image | 0 high or critical with a fix | `security.yml` → trivy |
+| Dynamic API scan | OWASP ZAP API scan from `api/openapi.yaml`, with a channel token | 0 high | `security.yml` → zap |
+| SBOM | CycloneDX from Trivy: repo, jar, image | Generated and kept 30 days | `trivy-and-sbom` artefact |
+| Secrets | gitleaks | 0 findings | `ci.yml` |
+| Pinned versions | Lock files; model names + digests (LLM03) | Review | – |
+
+`security.yml` runs on pull requests that touch dependencies or code, on every push to main and nightly (new vulnerabilities are published every day for code that did not change). "With a fix" (`--ignore-unfixed`): a finding nobody can fix yet is not a gate; it shows up the day a fixed version exists. A transitive library is fixed by pinning the fixed version in `backend/pom.xml` `<dependencyManagement>`, with the CVE in a comment; remove the pin once the managing BOM catches up. Latest results: [docs/results.md](../results.md#security-scans-t-64-tc-39).
 
 ## AI assistant: OWASP Top 10 for LLM Applications (2025)
 

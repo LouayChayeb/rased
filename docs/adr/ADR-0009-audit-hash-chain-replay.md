@@ -12,7 +12,7 @@ Someone could edit a past decision in the database and nobody would notice. A re
 - The app's database role has `INSERT` and `SELECT` only; a trigger refuses `UPDATE`/`DELETE`.
 - Appends are serialised (PostgreSQL advisory lock, recommendation) to keep one chain.
 - A **nightly verifier** (and on-demand endpoint) recomputes the chain and names the first broken entry.
-- **Replay:** screening is a pure function of (payment, list version, rule version, model version). `rased replay --decision <id>` reloads those inputs and compares results.
+- **Replay:** screening is a pure function of (payment, list version, rule version, model version). `rased replay --decision=<id>` reloads those inputs and compares results.
 - Optional hardening (recommendation): publish the latest hash daily somewhere outside the database (e.g. a Git tag) so even a full-chain rewrite is detectable.
 
 ## Alternatives considered

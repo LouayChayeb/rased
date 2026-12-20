@@ -108,7 +108,7 @@ Same as UC-01, except the payment arrives on topic `payments.incoming` and the d
 
 - **Actor:** Admin (for an inspector). **Requirements:** FR-AUD-03.
 - **Main flow:**
-  1. Sami runs `rased replay --decision <id>` (or the admin endpoint).
+  1. Sami runs `rased replay --decision=<id>` (or the admin endpoint).
   2. The system loads the stored payment and the list, rule and model versions used.
   3. It re-runs screening as a pure function and compares the new result with the stored one.
   4. It prints a report: inputs, versions, evidence, and `IDENTICAL` or the differences.

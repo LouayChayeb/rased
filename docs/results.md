@@ -4,9 +4,9 @@ Measured numbers, updated whenever they change (Definition of Done). Each sectio
 
 ## Name matching accuracy (US-12, TC-14)
 
-**Status: week 2.** Scorer: `MatchScorer` (exact alias, token set, Jaro-Winkler, phonetic; US-09). Config: `thresholds-v2` (weights token-set 0.00, Jaro-Winkler 0.60, phonetic 0.40).
+**Status: week 6.** Scorer: `MatchScorer` (exact alias, token set, Jaro-Winkler, phonetic; US-09). Config: `thresholds-v4` (weights token-set 0.00, Jaro-Winkler 0.60, phonetic 0.40, partial-name penalty 0.35, common-word penalty 0.35).
 
-**Data:** 1,200 synthetic name pairs in `backend/src/test/resources/screening/labelled-pairs.csv` (600 true matches, 600 true non-matches), generated with a fixed seed from a table of common Tunisian, Maghreb and Gulf names (`LabelledSetGenerator`, `NameBank`). These numbers describe this test set, not real payment traffic. The pairs have names only, so the birth-year and nationality checks are not part of these numbers; they are covered by unit and property tests (TC-11).
+**Data:** 1,300 synthetic name pairs in `backend/src/test/resources/screening/labelled-pairs.csv` (600 true matches, 700 true non-matches), generated with a fixed seed from a table of common Tunisian, Maghreb and Gulf names (`LabelledSetGenerator`, `NameBank`). These numbers describe this test set, not real payment traffic. The pairs have names only, so the birth-year and nationality checks are not part of these numbers; they are covered by unit and property tests (TC-11).
 
 **Reproduce:** `cd backend && ./mvnw test -Daccuracy` → `target/accuracy/summary.md` and `curve.csv`. CI runs it on every pull request and shows the table on the run page.
 
@@ -18,19 +18,53 @@ Every combination of token-set weight 0 to 0.30 (steps of 0.05) and Jaro-Winkler
 
 0.68 is the highest threshold that meets the 98% recall gate, but only just (98.0%), so one more missed pair would fail the build. 0.66 keeps a margin.
 
-**What it means in plain words:** out of 600 pairs that really are the same person, 592 are flagged and 8 are missed. Out of 707 flags, 115 are false alarms an analyst would clear.
+**What it means in plain words:** out of 600 pairs that really are the same person, 590 are flagged and 10 are missed. Out of 704 flags, 114 are false alarms an analyst would clear.
 
-**At 0.66: recall 98.7%, precision 83.7%** (TP 592, FP 115, FN 8, TN 485)
+**At 0.66: recall 98.3%, precision 83.8%** (TP 590, FP 114, FN 10, TN 586), on the 1,300-pair set. Precision is lower than v3's 85.0% only because the set gained 100 hard pairs (see "Common words" below): on those same 1,300 pairs, v3 has precision 77.1%.
+
+### Partial names (thresholds-v3, week 6)
+
+The load test (T-6.1) ran ordinary payments against the real OFAC and UN lists, and almost every screened payment was held. The labelled set did not show this, because its pairs are full names. On the real lists, one shared word was enough for a hit: the payment name "bilal" scored 0.76 against the listed "Bilel Haddad", and a company called "Atlas" scored 0.66 against a listed "Atlas" company with more words.
+
+thresholds-v3 lowers the score by 0.35 when two names share at most one word and at least one of them has more words (`MatchScorer.isPartial`). Words count as shared when they are close (Jaro-Winkler 0.80), have the same spelling key, or one contains the other ("bouzaid" and "zaid"). Company forms such as SARL or Ltd don't count. With the penalty, a partial name can never be a hit on its name alone (1 − 0.35 < 0.66). The adjustment is stored with the hit, so the analyst sees why the score is lower ("1 of 1 screened words and 1 of 2 listed words match"). When a listed entry has several aliases, the best alias is picked after the penalty, so a full alias beats a one-word one.
+
+On the labelled set, recall went from 98.7% to 98.3% (2 more misses, both a dropped father's name) and precision from 83.7% to 85.0%. Two names of the same person usually share two words or more, also when the father's name is left out or the order changes.
+
+### Common words (thresholds-v4, week 6)
+
+After v3, about 29% of the load test's ordinary payments were still held as list hits. Some of these names shared two words with a listed name, but only very common ones: "Ahmed Ben Ali" against the listed "Ahmed Ali Iman" (0.87). Counted over the 20,643 entries of the real OFAC and UN files, "ali" is in 425 entries, "muhammad" in 376 and "ahmed" in 201, while "trabelsi" is in fewer than 21. Two people who share only such words are most likely two different people.
+
+thresholds-v4 lowers the score by 0.35 when every word two names share is common, and the names differ elsewhere (`MatchScorer.onlyCommonWordsShared`). Like the partial-name penalty, it means such a pair can't be a hit on its name alone. It never applies when the names match word for word, even if every word is common: "Omar Hammami" against the listed "Hammami Omar" is still a hit, and the birth year and nationality checks decide the rest. The two penalties don't add up; the larger one counts.
+
+- **Which words are common:** `screening/common-words.txt` holds every word found in at least 0.1% of the list entries, with its count, made from the real files by `CommonWordsReport` (the file's header gives the download date and checksums). A word is common when it is in at least 80 entries (0.39%, 131 words), or when it is a close spelling of such a word (Jaro-Winkler 0.88): "Brahim" and "Ebrahim" are rare in the lists, but they are "Ibrahim".
+- **Why not spelling keys:** they were tried first. "Hamdi" (a family name) has the key of "Ahmed", so a dropped father's name ("Ahmed bin Mustapha Hamdi" against "Ahmet Hamdi") was missed.
+- **New pairs in the labelled set:** the set had no pair of this kind, so it could not show the problem. 100 non-matches were added (`common_names_only`: same common given and father's names, different family, for example "Mohamed Ben Ali Trabelsi" and "Muhammad bin Ali Gharbi"). They are appended after the old pairs, so the old 1,200 are unchanged. v3 flags 71 of the 100.
+
+How the two settings were picked, on the 1,300 pairs (recall gate 98%):
+
+| Common when in at least | Similarity 0.85 | Similarity 0.88 | Similarity 0.92 |
+|---|---|---|---|
+| (no rule, v3) | recall 98.3%, precision 77.1% | | |
+| 150 entries (67 words) | 98.3%, 80.1% | 98.3%, 80.1% | 98.3%, 79.8% |
+| 100 entries (105 words) | 97.7%, 83.2% | 98.3%, 82.6% | 98.3%, 82.4% |
+| **80 entries (131 words)** | 97.7%, 83.7% | **98.3%, 83.8%** | 98.3%, 83.2% |
+| 60 entries (176 words) | 97.5%, 83.7% | 98.2%, 83.8% | 98.2%, 83.2% |
+
+Against the real lists the rule changes less than on the labelled set: of the 368 load-test names, 169 were close to a listed name with v3 and 168 with v4 (163 once weak aliases are no longer screened, see `load/README.md`). Most remaining hits are real fuzzy matches of short names, not common-word-only ones.
+
+80 entries and 0.88 keep every true match that v3 found (the same 10 misses) and cut the false alarms from 175 to 114: 61 of the 71 new pairs, and none of the old ones change. A looser similarity or a lower cut-off starts to make family names common, which costs recall: at 0.85, three "Masri" pairs with a dropped father's name were missed.
+
+### Curve (thresholds-v4, 1,300 pairs)
 
 | Threshold | Precision | Recall |
 |---|---|---|
-| 0.50 | 62.2% | 100.0% |
-| 0.55 | 67.7% | 100.0% |
-| 0.60 | 78.6% | 99.5% |
-| 0.65 | 83.6% | 99.2% |
-| 0.70 | 85.7% | 97.2% |
-| 0.75 | 85.9% | 94.5% |
-| 0.80 | 85.0% | 87.2% |
+| 0.50 | 83.0% | 99.0% |
+| 0.55 | 83.0% | 99.0% |
+| 0.60 | 83.5% | 99.0% |
+| 0.65 | 83.8% | 98.8% |
+| 0.70 | 84.7% | 97.2% |
+| 0.75 | 85.0% | 94.5% |
+| 0.80 | 84.8% | 87.2% |
 | 0.85 | 84.7% | 77.3% |
 | 0.90 | 81.5% | 58.2% |
 | 0.95 | 88.9% | 46.7% |
@@ -40,13 +74,14 @@ Every combination of token-set weight 0 to 0.30 (steps of 0.05) and Jaro-Winkler
 
 | Kind | Pairs | Wrong |
 |---|---|---|
-| arabic_vs_latin | 100 | 2 |
+| arabic_vs_latin | 100 | 3 |
+| common_names_only | 100 | 10 |
 | different_person | 200 | 0 |
 | father_and_son | 40 | 40 |
-| father_dropped | 100 | 4 |
-| same_family_name | 150 | 8 |
-| same_given_name | 150 | 7 |
-| similar_given_name | 60 | 60 |
+| father_dropped | 100 | 5 |
+| same_family_name | 150 | 7 |
+| same_given_name | 150 | 5 |
+| similar_given_name | 60 | 52 |
 | spelling_variant | 100 | 1 |
 | swapped_order | 100 | 0 |
 | title_added | 100 | 1 |
@@ -54,11 +89,11 @@ Every combination of token-set weight 0 to 0.30 (steps of 0.05) and Jaro-Winkler
 
 ### What the errors show
 
-100 of the 115 false alarms come from two deliberately hard kinds of pair:
+92 of the 114 false alarms come from two deliberately hard kinds of pair:
 
 - **Father and son** (`Ali ben Mohamed X` vs `Mohamed ben Ali X`): always flagged, because the name is compared as an order-free set of tokens, so the two names are an exact alias (score 1). On a real payment the birth-year check (US-09) lowers that to 0.85 when the years differ, which is still a hit. That is on purpose: a perfect name match stays an alert even with a different birth year, because list birth dates are often wrong or missing. The lower score does rank the alert below a match whose birth year agrees. Telling father and son apart from word order is a later improvement, if real alerts show it is needed.
-- **Similar given names** (Mohamed/Mahmoud, Hassan/Hussein, same family): all 60 flagged. Their spelling keys collide by design; Jaro-Winkler pulls the score down but not below the threshold.
-- **Missed matches** (8, down from 11) are mostly glued or split forms: "Benammar" vs "Ben Ammar", "Noureddine" vs "Nour Eddine", or a dropped father's name.
+- **Similar given names** (Mohamed/Mahmoud, Hassan/Hussein, same family): 52 of 60 flagged. Their spelling keys collide by design; Jaro-Winkler pulls the score down but not below the threshold.
+- **Missed matches** (10) are mostly glued or split forms: "Benammar" vs "Ben Ammar", "Noureddine" vs "Nour Eddine", or a dropped father's name.
 
 ### History
 
@@ -66,6 +101,8 @@ Every combination of token-set weight 0 to 0.30 (steps of 0.05) and Jaro-Winkler
 |---|---|---|---|---|
 | thresholds-v1 (week 1) | spelling keys + Jaro-Winkler, equal weights | 0.63 | 98.2% | 83.8% |
 | thresholds-v2 (week 2) | four matchers, exact alias = 1, weights 0 / 0.60 / 0.40 | 0.66 | 98.7% | 83.7% |
+| thresholds-v3 (week 6) | v2 + partial-name penalty 0.35 | 0.66 | 98.3% | 85.0% |
+| thresholds-v4 (week 6) | v3 + common-word penalty 0.35; 100 new hard pairs in the set | 0.66 | 98.3% | 83.8% (v3 on the same set: 77.1%) |
 
 Not yet done: exporting analyst decisions as new labelled examples (AC-US-12.4) needs the case screens (week 3).
 

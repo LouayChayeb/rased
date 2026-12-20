@@ -23,7 +23,7 @@ class ResilientCandidateSearchTest {
     private static final List<PublishedListVersion> VERSIONS =
             List.of(new PublishedListVersion(new ListVersionId("OFAC_SDN", 1), "idx"));
     private static final ScreeningProperties PROPS =
-            new ScreeningProperties(Duration.ofMillis(50), 4, 50, Duration.ofMinutes(1));
+            new ScreeningProperties(Duration.ofMillis(50), 4, 50, Duration.ofMinutes(1), 0);
 
     private final AtomicInteger calls = new AtomicInteger();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();

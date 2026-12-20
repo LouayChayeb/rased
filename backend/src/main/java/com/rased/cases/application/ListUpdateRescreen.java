@@ -8,12 +8,12 @@ import com.rased.lists.api.ListVersionPublished;
 import com.rased.screening.api.ListUpdateHit;
 import com.rased.screening.api.ScreeningApi;
 import com.rased.screening.api.ScreeningRequest.PartyToScreen;
+import com.rased.shared.Ids;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -72,7 +72,7 @@ public class ListUpdateRescreen {
                     new PartyToScreen(party.name(), party.birthYear(), party.nationality()), published);
             for (ListUpdateHit hit : hits) {
                 var c = ReviewCase.openForListUpdate(
-                        UUID.randomUUID(),
+                        Ids.newId(),
                         new ReviewCase.ListMatch(hit.listVersion(), hit.entryRef(), party.role()),
                         party.lastPaymentId(),
                         hit.finalScore(),

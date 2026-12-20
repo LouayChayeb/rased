@@ -1,0 +1,295 @@
+# Load test (T-6.1, US-27, TC-38, TC-30): the whole stack on one GitHub runner, k6 on the same
+# machine, the real OFAC and UN lists, the production time limits (no `local` profile).
+#
+# Four runs, one after the other, each with its own numbers:
+#   steady      1 min warm-up at 50/s, then 100 payments/s for 5 min. Gate: p95 < 200 ms.
+#   spike       20/s → 300/s for a minute → 20/s. Gate: no errors.
+#   kafka-down  Kafka stopped, 100/s for 2 min. Gate: p95 < 200 ms (decisions wait in the outbox).
+#   es-down     Elasticsearch stopped 20 s into a 2 min run at 50/s. Gate: everything after the
+#               stop is held as SCREENING_UNAVAILABLE, and no answer is a 5xx (fail closed).
+#
+# The table goes on the run page; docs/results.md keeps the numbers of the last recorded run.
+# Not on every push: it takes about 20 minutes. Every secret is generated for this run only.
+name: load
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['load/**', '.github/workflows/load.yml']
+
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  K6_VERSION: v2.4.0
+
+jobs:
+  load:
+    name: k6 load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Install k6
+        run: |
+          curl -fsSL "https://github.com/grafana/k6/releases/download/${K6_VERSION}/k6-${K6_VERSION}-linux-amd64.tar.gz" \
+            | tar -xz -C /tmp
+          sudo install "/tmp/k6-${K6_VERSION}-linux-amd64/k6" /usr/local/bin/k6
+          k6 version
+
+      - name: Generate throwaway secrets
+        run: |
+          for name in POSTGRES_ADMIN_PASSWORD DB_PASSWORD_APP DB_PASSWORD_MIGRATE KEYCLOAK_ADMIN_PASSWORD \
+                      RASED_DEMO_PASSWORD RASED_CHANNEL_SECRET; do
+            value=$(openssl rand -hex 16)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          key=$(openssl rand -base64 32)
+          echo "::add-mask::$key"
+          echo "ACCOUNT_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
+
+      - name: Start the stack
+        run: docker compose --profile core up -d --build --wait postgres redis keycloak elasticsearch kafka anomaly
+
+      - name: Build and start the backend
+        working-directory: backend
+        run: |
+          ./mvnw -B -ntp -q -U package -DskipTests -Dspotless.check.skip -Dcheckstyle.skip -Djacoco.skip
+          # A flight recording (JFR, built into Java) shows where the backend spends its CPU.
+          nohup java -XX:StartFlightRecording=name=load,settings=profile,maxsize=200m \
+            -jar target/rased-backend-*.jar > backend.log 2>&1 &
+
+      - name: Wait for the backend and both lists
+        run: |
+          for i in $(seq 1 90); do
+            curl -fs http://localhost:8080/actuator/health/readiness > /dev/null && break
+            sleep 2
+          done
+          curl -fs http://localhost:8080/actuator/health/readiness > /dev/null || { echo "backend did not start"; exit 1; }
+          # The lists are downloaded and indexed on start-up (ListRefreshScheduler); the run only
+          # means something once both are in use.
+          for i in $(seq 1 120); do
+            n=$(docker compose exec -T postgres psql -U postgres -d rased -tAc "select count(*) from list_current" || echo 0)
+            [ "$n" = "2" ] && break
+            sleep 5
+          done
+          [ "$n" = "2" ] || { echo "lists not loaded ($n of 2)"; tail -n 40 backend/backend.log; exit 1; }
+          docker compose exec -T postgres psql -U postgres -d rased -c \
+            "select v.source, v.sequence, v.entry_count from list_current c join list_version v on v.id = c.list_version_id"
+
+      - name: Smoke test (one payment at a time)
+        env:
+          TOKEN_URL: http://localhost:8180/realms/rased/protocol/openid-connect/token
+        run: |
+          token=$(curl -fs -d grant_type=client_credentials -d client_id=rased-channel \
+            -d "client_secret=$RASED_CHANNEL_SECRET" "$TOKEN_URL" | jq -r .access_token)
+          for i in $(seq 1 10); do
+            curl -s -X POST http://localhost:8080/api/v1/payments \
+              -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+              -H "Idempotency-Key: smoke-$i-$(openssl rand -hex 6)" \
+              -w ' %{time_total}s\n' \
+              -d '{"endToEndId":"SMOKE-'$i'","debtor":{"name":"Sami Trabelsi","account":"TN5910006035183598478831","country":"TN","customerId":"C-'$i'"},
+                   "creditor":{"name":"Atlas Export SARL","account":"TN5904018104004942712345","country":"TN"},
+                   "instructedAmount":{"amount":"120.000","currency":"TND"},"remittanceInformation":"Invoice 1",
+                   "channel":"TRANSFER","requestedExecutionDate":"'$(date -u +%F)'"}' | jq -c '{outcome, holdReasons}' 2>/dev/null || true
+          done
+
+      - name: Record the machine
+        run: |
+          {
+            echo "## Load test"
+            echo
+            echo "**Machine:** GitHub-hosted \`ubuntu-latest\` runner, $(nproc) vCPU ($(lscpu | sed -n 's/^Model name: *//p')), $(free -g | awk '/^Mem:/ {print $2}') GB RAM. The whole stack and k6 share it."
+            echo "**Commit:** \`${GITHUB_SHA::7}\` · k6 ${K6_VERSION} · production time limits (search 100 ms, anomaly 50 ms, Redis 100 ms)."
+            echo
+            echo "| Run | Requests | Rate/s | p50 | p95 | p99 | Failed | 5xx | Held | Held as unavailable | List hits | Gate |"
+            echo "|---|---|---|---|---|---|---|---|---|---|---|---|"
+          } > load-summary.md
+
+      - name: Run the load tests
+        env:
+          BASE_URL: http://localhost:8080
+          TOKEN_URL: http://localhost:8180/realms/rased/protocol/openid-connect/token
+          CLIENT_SECRET: ${{ env.RASED_CHANNEL_SECRET }}
+          OUT: load/out
+        shell: bash
+        run: |
+          # Keep going after a failed scenario so every row is reported; the exit code says
+          # whether anything failed (k6 gate, missing report, an outage that didn't happen).
+          set +e -uo pipefail
+          mkdir -p "$OUT"
+          status=0
+          psql() { docker compose exec -T postgres psql -U postgres -d rased -tAc "$1"; }
+
+          run() {
+            local scenario="$1" label="$1"; shift
+            [ "$scenario" = capacity ] && label="capacity-$RATE"
+            rm -f "$OUT/$label.md"
+            k6 run -q --no-usage-report -e SCENARIO="$scenario" "$@" load/payments.js || status=1
+            if [ -f "$OUT/$label.md" ]; then
+              cat "$OUT/$label.md" >> load-summary.md
+            else
+              echo "| $label | no report (k6 did not finish) | | | | | | | | | | **fail** |" >> load-summary.md
+              status=1
+            fi
+          }
+
+          # Puts Kafka and Elasticsearch back even when a step above failed.
+          trap 'docker compose start kafka elasticsearch >/dev/null 2>&1 || true' EXIT
+
+          # Capacity sweep first, on a fresh stack: the highest rate screened within the limits.
+          for RATE in 25 50 75; do run capacity -e RATE=$RATE; done
+          RATE=
+
+          # CPU per container and per process every 10 s during steady (where does the machine go?).
+          (for i in $(seq 1 36); do
+             docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' | sed 's/^rased-//; s/-1 / /; s/%//'
+             ps -eo comm,%cpu --sort=-%cpu | awk 'NR>1 && ($1=="java" || $1=="k6") {print $1, $2}'
+             sleep 10
+           done > cpu-samples.txt) &
+          run steady
+          run spike
+
+          docker compose stop kafka || status=1
+          run kafka-down
+          docker compose up -d --wait kafka || status=1
+
+          # Recovery: decisions made while Kafka was down wait in the outbox (ADR-0008). They must
+          # all be published once it is back.
+          start=$(date +%s); pending=-1
+          for i in $(seq 1 150); do
+            pending=$(psql "select count(*) from outbox_event where published_at is null")
+            [ "$pending" = "0" ] && break
+            sleep 2
+          done
+          drain=$(( $(date +%s) - start ))
+          echo "outbox pending after Kafka came back: $pending (waited ${drain}s)"
+          [ "$pending" = "0" ] || status=1
+
+          # TC-30: Elasticsearch goes away while payments are flowing.
+          (sleep 20 && docker compose stop elasticsearch) &
+          es_stop=$!
+          run es-down -e ES_STOP_AT=20
+          wait "$es_stop" || { echo "Elasticsearch could not be stopped"; status=1; }
+
+          # Recovery: once Elasticsearch is back, payments must be screened again (the circuit
+          # breaker closes by itself), with no restart of the backend.
+          docker compose up -d --wait elasticsearch || status=1
+          token=$(curl -fs -d grant_type=client_credentials -d client_id=rased-channel \
+            -d "client_secret=$CLIENT_SECRET" "$TOKEN_URL" | jq -r .access_token)
+          start=$(date +%s); recovered=no
+          for i in $(seq 1 60); do
+            # A name never searched before, so the answer can't come from the name cache.
+            fresh=$(tr -dc a-z < /dev/urandom | head -c 9)
+            reasons=$(curl -s -X POST "$BASE_URL/api/v1/payments" \
+              -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+              -H "Idempotency-Key: recovery-$i-$(openssl rand -hex 6)" \
+              -d '{"endToEndId":"RECOVERY-'$i'","debtor":{"name":"Sami Trabelsi","account":"TN5910006035183598478831","country":"TN","customerId":"C-R"},
+                   "creditor":{"name":"Hela '$fresh'","account":"TN5904018104004942712345","country":"TN"},
+                   "instructedAmount":{"amount":"120.000","currency":"TND"},"channel":"TRANSFER",
+                   "requestedExecutionDate":"'$(date -u +%F)'"}' | jq -c '.holdReasons // []')
+            case "$reasons" in *SCREENING_UNAVAILABLE*) sleep 2 ;; *) recovered=yes; break ;; esac
+          done
+          es_recovery=$(( $(date +%s) - start ))
+          echo "screening after Elasticsearch came back: $recovered (${es_recovery}s, last reasons $reasons)"
+          [ "$recovered" = "yes" ] || status=1
+
+          # Nothing lost: every accepted payment has exactly one decision, and every decision was
+          # published. Kafka may hold a decision twice (at-least-once, consumers ignore repeats).
+          payments=$(psql "select count(*) from payment")
+          undecided=$(psql "select count(*) from payment p where not exists (select 1 from screening_decision d where d.payment_id = p.id)")
+          doubled=$(psql "select count(*) from (select payment_id from screening_decision group by 1 having count(*) > 1) x")
+          events=$(psql "select count(*) from outbox_event where topic = 'screening.decisions'")
+          unpublished=$(psql "select count(*) from outbox_event where published_at is null")
+          in_kafka=$(docker compose exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 \
+            --topic screening.decisions | awk -F: '{s += $3} END {print s + 0}')
+          lost=$(( events > in_kafka ? events - in_kafka : 0 ))
+          for v in "$undecided" "$doubled" "$unpublished" "$lost"; do [ "$v" = "0" ] || status=1; done
+
+          {
+            echo
+            echo "**Recovery and consistency** (whole run)"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Outbox drained after Kafka came back | $([ "$pending" = "0" ] && echo "yes, in ${drain} s" || echo "**no, $pending left**") |"
+            echo "| Screening again after Elasticsearch came back | $([ "$recovered" = "yes" ] && echo "yes, in ${es_recovery} s" || echo "**no**") |"
+            echo "| Payments accepted | $payments |"
+            echo "| Payments without a decision | $undecided |"
+            echo "| Payments with more than one decision | $doubled |"
+            echo "| Decisions not published | $unpublished |"
+            echo "| Decisions missing from Kafka | $lost (outbox $events, topic $in_kafka) |"
+          } >> load-summary.md
+
+          cat load-summary.md >> "$GITHUB_STEP_SUMMARY"
+          cat load-summary.md
+          exit $status
+
+      - name: Where the CPU went
+        if: ${{ !cancelled() }}
+        run: |
+          echo "Average CPU during steady (100 % = one core, the machine has $(nproc)):"
+          awk '{sum[$1] += $2; n[$1]++} END {for (k in sum) printf "%-16s %6.1f %%\n", k, sum[k] / n[k]}' cpu-samples.txt | sort -k2 -rn || true
+          pid=$(pgrep -f 'rased-backend-.*\.jar' | head -1)
+          jcmd "$pid" JFR.dump name=load filename="$PWD/backend.jfr" > /dev/null && {
+            jfr view --width 160 hot-methods backend.jfr | head -45
+            jfr view --width 160 contention-by-site backend.jfr | head -25
+            jfr view --width 160 allocation-by-class backend.jfr | head -20
+            # Who waits on the most contended locks: the first app or library frame under each.
+            echo "Callers of contended locks (top 15):"
+            jfr print --events jdk.JavaMonitorEnter --stack-depth 10 backend.jfr \
+              | grep -E '^\s+[a-z].*line:' | grep -vE 'java\.(lang|util\.concurrent)\.|sun\.security|jdk\.internal' \
+              | sed -E 's/line:.*//; s/^\s+//' | sort | uniq -c | sort -rn | head -15
+          } || echo "no flight recording"
+
+      - name: Why payments were held as unavailable
+        if: ${{ !cancelled() }}
+        run: |
+          echo "name search cache (last count):"
+          grep -o 'screening.cache .*' backend/backend.log | tail -1 || echo "no cache line"
+          echo "screening.unavailable by cause:"
+          grep -o 'screening.unavailable.*reason=[^ ]*\( cause=[^ ]*\)\?' backend/backend.log | sed 's/payment=[^ ]* //' | sort | uniq -c | sort -rn | head -20 || true
+          echo "monitoring and dependency warnings:"
+          grep -E ' (WARN|ERROR) ' backend/backend.log | sed -E 's/^.{0,40}(WARN|ERROR)/\1/; s/[0-9a-f]{8}-[0-9a-f-]{27}/<id>/g' \
+            | cut -c1-220 | sort | uniq -c | sort -rn | head -25 || true
+
+      - name: What the holds were
+        if: ${{ !cancelled() }}
+        run: |
+          docker compose exec -T postgres psql -U postgres -d rased -c "
+            select reason, count(*) from screening_decision, unnest(hold_reasons) reason group by 1 order by 2 desc"
+          echo "List names that the load test's random names hit most (score, count):"
+          docker compose exec -T postgres psql -U postgres -d rased -c "
+            select party, matched_name, max(final_score) as best, count(*) from decision_evidence where hit
+            group by 1, 2 order by 4 desc limit 25"
+
+      - name: Save logs
+        if: failure()
+        run: |
+          docker compose --profile core logs --no-color > compose.log 2>&1 || true
+          echo "--- last backend log lines ---"; tail -n 60 backend/backend.log || true
+
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: load-results
+          retention-days: 30
+          path: |
+            load/out/
+            load-summary.md
+            cpu-samples.txt
+            backend.jfr
+            backend/backend.log
+            compose.log

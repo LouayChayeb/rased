@@ -7,6 +7,7 @@ import com.rased.lists.domain.ListSource;
 import com.rased.lists.domain.ListVersion;
 import com.rased.lists.port.ListVersionStore;
 import com.rased.lists.port.ListVersionSummary;
+import com.rased.shared.Ids;
 import com.rased.shared.ListVersionId;
 import java.sql.Array;
 import java.sql.Date;
@@ -71,11 +72,13 @@ class JdbcListVersionStore implements ListVersionStore {
     @Override
     public List<ListEntry> entries(ListVersion version) {
         var aliases = new HashMap<UUID, List<String>>();
-        jdbc.sql("select a.list_entry_id, a.alias from list_alias a join list_entry e on e.id = a.list_entry_id"
+        var weakAliases = new HashMap<UUID, List<String>>();
+        jdbc.sql("select a.list_entry_id, a.alias, a.weak from list_alias a join list_entry e on e.id = a.list_entry_id"
                         + " where e.list_version_id = ? order by a.list_entry_id, a.alias")
                 .param(version.id())
                 .query(rs -> {
-                    aliases.computeIfAbsent(rs.getObject("list_entry_id", UUID.class), k -> new ArrayList<>())
+                    (rs.getBoolean("weak") ? weakAliases : aliases)
+                            .computeIfAbsent(rs.getObject("list_entry_id", UUID.class), k -> new ArrayList<>())
                             .add(rs.getString("alias"));
                 });
         return jdbc.sql("select id, source_ref, entity_type, primary_name, date_of_birth, birth_year, nationalities"
@@ -91,7 +94,8 @@ class JdbcListVersionStore implements ListVersionStore {
                             aliases.getOrDefault(rs.getObject("id", UUID.class), List.of()),
                             Optional.ofNullable(dob).map(Date::toLocalDate),
                             Optional.ofNullable(year).map(y -> ((Number) y).intValue()),
-                            List.of((String[]) rs.getArray("nationalities").getArray()));
+                            List.of((String[]) rs.getArray("nationalities").getArray()),
+                            weakAliases.getOrDefault(rs.getObject("id", UUID.class), List.of()));
                 })
                 .list();
     }
@@ -180,7 +184,7 @@ class JdbcListVersionStore implements ListVersionStore {
         var entryRows = new ArrayList<Object[]>();
         var aliasRows = new ArrayList<Object[]>();
         for (ListEntry e : entries) {
-            UUID entryId = UUID.randomUUID();
+            UUID entryId = Ids.newId();
             entryRows.add(new Object[] {
                 entryId,
                 versionId,
@@ -192,7 +196,10 @@ class JdbcListVersionStore implements ListVersionStore {
                 e.nationalities().toArray(String[]::new)
             });
             for (String alias : e.aliases()) {
-                aliasRows.add(new Object[] {UUID.randomUUID(), entryId, alias});
+                aliasRows.add(new Object[] {Ids.newId(), entryId, alias, false});
+            }
+            for (String alias : e.weakAliases()) {
+                aliasRows.add(new Object[] {Ids.newId(), entryId, alias, true});
             }
         }
         template.batchUpdate(
@@ -202,10 +209,14 @@ class JdbcListVersionStore implements ListVersionStore {
                 BATCH,
                 JdbcListVersionStore::setEntry);
         template.batchUpdate(
-                "insert into list_alias (id, list_entry_id, alias) values (?, ?, ?)", aliasRows, BATCH, (ps, r) -> {
+                "insert into list_alias (id, list_entry_id, alias, weak) values (?, ?, ?, ?)",
+                aliasRows,
+                BATCH,
+                (ps, r) -> {
                     ps.setObject(1, r[0]);
                     ps.setObject(2, r[1]);
                     ps.setString(3, (String) r[2]);
+                    ps.setBoolean(4, (Boolean) r[3]);
                 });
     }
 
