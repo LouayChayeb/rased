@@ -2,7 +2,63 @@
 
 Real-time payment screening for anti-money-laundering (AML). Rased checks every payment **before** it goes through, holds suspicious ones, and gives a human analyst the evidence to decide.
 
-> Status: **week 0, walking skeleton.** The structure, quality gates and local setup are in place. No features yet. See the [roadmap](docs/05-delivery/DEVELOPMENT_ROADMAP.md).
+**The problem:** a bank must not send money to a sanctioned person, and it must be able to show an inspector, months later, why each payment was let through or held. Names are the hard part: one Arabic name has many Latin spellings, and a loose match floods analysts with false alarms.
+
+**What Rased does:** every payment is checked against the real OFAC and UN sanctions lists and a set of behaviour rules before it is executed. A suspicious payment is held and becomes a case. An analyst sees the matched list entry word by word, the customer's money flow as a graph, and an AI assistant that explains the evidence with citations but can never clear a payment. Every decision is stored with the exact list, rule and model versions, chained with hashes so edits show, and can be replayed.
+
+**Rules it never breaks:** if a check can't run (a list is missing, a service is down or too slow), the payment is held, never passed ([fail closed](docs/adr/ADR-0003-fail-closed.md)). The assistant only reads. Everything runs for free on a laptop.
+
+> Status: **all six weeks built.** The numbers below are measured in CI and reproducible; how and on what data is in [docs/results.md](docs/results.md).
+
+## Demo
+
+A 2-minute walkthrough: a payment to a listed name is held, the analyst investigates and escalates, a supervisor approves, the audit chain is checked and the decision is replayed. Script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Video: _link added after recording_.
+
+## Results
+
+| What | Result | Data |
+|---|---|---|
+| Name matching | recall **98.3%**, precision **83.8%** at threshold 0.66; CI fails below 98% recall | 1,300 labelled synthetic name pairs |
+| Anomaly model on top of the rules | **+21** of 60 injected cases caught, **+1.9** false holds per 1,000 | fake payments, a population the model never saw |
+| AI assistant (Ragas) | faithfulness **0.925**, context recall **1.000**, all 3 unanswerable questions refused | 50-question golden set, `llama3.1:8b` |
+| Prompt injection | **50 of 50** attacks flagged, **0 of 30** ordinary texts; **0** state changes possible by design | hand-written set in English, French and Arabic |
+| Load (100 payments/s, 5 min) | p95 **38 to 93 ms** (target 200), **0.06%** held as unavailable, 0 errors; no payment lost or decided twice ([details](docs/results.md#load-test-us-27-tc-38-tc-30)) | real lists, whole stack on one 4-core GitHub runner |
+| Fail closed | **100%** of payments held as unavailable with Elasticsearch stopped, no 5xx | load test `es-down` |
+| Mutation testing (PIT) | **85%** of 553 mutants killed in the domain code | nightly `mutation` job |
+| Security scans | **0** high or critical findings (Trivy: code, jar, model image); ZAP API scan **0** warnings | every PR touching dependencies |
+| Backup and restore drill | every table restored with the same row count, audit chain valid, decision replay identical | monthly CI job |
+
+All customer and payment data is fake. Only the sanctions lists are real public data. Read the numbers with [the limits](docs/06-quality/KNOWN_LIMITATIONS.md) in mind.
+
+## How it is built
+
+One Spring Boot app split into seven modules that can only talk through their public API, checked by tests ([ADR-0001](docs/adr/ADR-0001-modular-monolith.md)): `intake` → `screening` (lists in Elasticsearch, name scorer) and `monitoring` (Redis counters, rules, Python anomaly model) → `cases` → `audit`, with `lists` and `assistant` beside them. Postgres (with pgvector for the assistant), Kafka through an outbox, Keycloak for login, Angular for the console.
+
+- C4 diagrams (context, containers, components) and state machines: [ARCHITECTURE_DIAGRAMS](docs/03-architecture/ARCHITECTURE_DIAGRAMS.md)
+- Design: [SYSTEM_ARCHITECTURE](docs/03-architecture/SYSTEM_ARCHITECTURE.md), [DATA_MODEL](docs/03-architecture/DATA_MODEL.md), [API](api/openapi.yaml), [data map](docs/data-map.md)
+- Security: [SECURITY_DESIGN](docs/04-engineering/SECURITY_DESIGN.md), [ASVS 5.0 checklist](docs/security/asvs-checklist.md)
+- Model: [MODEL_CARD](docs/MODEL_CARD.md) and [evaluation](ml/reports/evaluation.md)
+
+### Key decisions
+
+| ADR | Decision |
+|---|---|
+| [0001](docs/adr/ADR-0001-modular-monolith.md) | Modular monolith, not microservices |
+| [0002](docs/adr/ADR-0002-hexagonal-domain.md) | Pure domain code, adapters at the edges |
+| [0003](docs/adr/ADR-0003-fail-closed.md) | Fail closed: hold when any check can't run |
+| [0004](docs/adr/ADR-0004-llm-provider.md) | Local LLM (Ollama) first, free Gemini tier as fallback |
+| [0005](docs/adr/ADR-0005-data-retention.md) | 90-day retention after a case closes |
+| [0006](docs/adr/ADR-0006-sanctions-list-sources.md) | Official OFAC and UN files, versioned and checksummed |
+| [0007](docs/adr/ADR-0007-name-matching.md) | Several name matchers combined, threshold picked from a measured curve |
+| [0008](docs/adr/ADR-0008-intake-idempotency-outbox.md) | Idempotency keys and a transactional outbox |
+| [0009](docs/adr/ADR-0009-audit-hash-chain-replay.md) | Hash-chained audit log and decision replay |
+| [0010](docs/adr/ADR-0010-rag-pgvector-hybrid.md) | Assistant retrieval: keyword + vector search in Postgres |
+| [0011](docs/adr/ADR-0011-anomaly-model-service.md) | Anomaly model as a small Python service |
+| [0012](docs/adr/ADR-0012-zero-cost-hosting.md) | Zero-cost hosting |
+
+### Main limits
+
+Fake customer data and a synthetic name test set; OFAC and UN lists only (no PEP, EU or UK lists); one machine for load numbers; no multi-factor login, retention job or Content Security Policy yet. Full list: [KNOWN_LIMITATIONS](docs/06-quality/KNOWN_LIMITATIONS.md).
 
 ## Repository layout
 
@@ -11,7 +67,11 @@ Real-time payment screening for anti-money-laundering (AML). Rased checks every 
 | [`backend/`](backend/) | Spring Boot + Spring Modulith app (Java 21). One app, seven strict modules: `intake`, `lists`, `screening`, `monitoring`, `cases`, `assistant`, `audit` ([ADR-0001](docs/adr/ADR-0001-modular-monolith.md)) |
 | [`ui/`](ui/) | Angular front end for analysts |
 | [`docs/`](docs/) | Product, requirements, architecture, engineering, delivery and quality documents; ADRs in [`docs/adr/`](docs/adr/) |
-| [`infra/`](infra/) | Files used by local infrastructure (database init script) |
+| [`ml/`](ml/) | Python anomaly model service (FastAPI, scikit-learn) |
+| [`corpus/`](corpus/), [`eval/`](eval/) | Policy texts the assistant cites, and its golden-set evaluation |
+| [`load/`](load/) | k6 load test |
+| [`e2e/`](e2e/) | Playwright end-to-end tests |
+| [`infra/`](infra/) | Local infrastructure files (Keycloak realm, observability, backup scripts, Terraform) |
 | `docker-compose.yml` | Local dependencies with memory caps and profiles |
 | `.github/workflows/ci.yml` | Quality gate on GitHub (runs on every PR) |
 | `.gitlab-ci.yml` | The same gate for GitLab, as planned in [CI_CD_STRATEGY](docs/05-delivery/CI_CD_STRATEGY.md) |

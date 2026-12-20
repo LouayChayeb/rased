@@ -142,3 +142,72 @@ Lowering the threshold catches more true matches (recall up) but raises more fal
 - **Context precision is low (0.456)** because each prompt carries every piece of case evidence plus four corpus sections, and most questions need one or two. That is by design (the model must see the whole case), so it is tracked for drops, not pushed up.
 - **5 answerable questions got "I don't know"**: the safe failure when the question's wording and the source differ.
 - The first two rows were judged by the same 3B model that wrote the answers; it marked plainly supported one-sentence answers as half unsupported, so they are not comparable with the rest.
+
+## Load test (US-27, TC-38, TC-30)
+
+**Setup:** k6 2.4 and the whole stack (backend jar with production time limits, Postgres, Redis, Keycloak, Elasticsearch, Kafka, anomaly model) on one GitHub-hosted runner: 4 vCPU (AMD EPYC 7763), 15 GB RAM. Real OFAC and UN lists. Ordinary Tunisian names and companies, a quarter of them new names each time, so the name cache can't answer everything. **Reproduce:** the `load` workflow (Actions → load → Run workflow); the table is in the job log. Scenarios and gates: [`load/README.md`](../load/README.md).
+
+### Last run (merge of #54)
+
+| Run | Rate/s | p50 | p95 | p99 | Failed | 5xx | Held as unavailable | Gate |
+|---|---|---|---|---|---|---|---|---|
+| steady (100/s for 5 min) | 100 | 19 ms | **93 ms** | 148 ms | 0.15% | 0 | **0.06%** | pass |
+| kafka-down (Kafka stopped) | 100 | 21 ms | 71 ms | 108 ms | 0% | 0 | 0.12% | pass |
+| es-down (Elasticsearch stopped after 20 s) | 50 | 6 ms | 25 ms | 63 ms | 0% | 0 | 100% of new names | pass |
+| spike (up to about 155/s) | 155 | 306 ms | 1,036 ms | 1,466 ms | 0% | 0 | 68% | pass (no errors) |
+
+Recovery and consistency, checked in the database and on the Kafka topic after the runs: the outbox drained 0 s after Kafka came back, screening worked again 4 s after Elasticsearch came back, and of 81,743 accepted payments none was left without a decision, none had two, and none was missing from Kafka.
+
+Run-to-run spread on shared runners is large: the run just before, with the same code, had steady p95 **38 ms** and 0.01% unavailable. Both are under the 200 ms target (NFR-PERF-01).
+
+### How it got there
+
+Each row is a load run on the same kind of runner, after the change named. Every change was kept only if the next run showed it helped.
+
+| After | Steady p95 | Held as unavailable | What the run showed |
+|---|---|---|---|
+| first runs, then vectorised anomaly scoring (10 ms → 0.2 ms per score, same scores) | 265 to 772 ms | 32 to 99% | first the anomaly model (one Python worker) timed out; once it was fast, Elasticsearch calls queued behind a pool of 10 connections; the circuit breaker turned short slowdowns into long outages (641 real timeouts, 33,951 calls refused by the open breaker); Kafka-down failed and the outbox took about 5 minutes to drain |
+| pool of 64, breaker window 100 and open 2 s, outbox in batches, name cache | 354 ms | 5.7% | Kafka-down passes, outbox drains in 0 s, 75% of searches answered from the cache. The flight recording: regular expressions about 20% of CPU, a shared transliterator lock with 80 ms waits |
+| name normaliser without per-call regex or shared lock, ASCII fast path | **39 ms** | **0.00%** | next in line: a shared random-number lock behind `UUID.randomUUID()` (about 6,800 waits of 130 ms on average in 5 minutes), spelling keys about 15% of CPU |
+| time-ordered ids from per-thread generators, remembered spelling keys | **38 ms** | 0.01% | backend CPU 45% → 30% of one core, Postgres 41% → 26%, Kafka 32% → 4%; lock waits 6,800 → 1,400 (most of the rest are inside Spring Modulith's event registry) |
+
+### Limits
+
+- **One machine:** k6 and the whole stack share 4 vCPUs, so these are numbers for a small single-node setup, not a cluster.
+- **Spike:** above about 150/s Elasticsearch and the anomaly model miss their time limits, and payments are held as unavailable (fail closed) rather than slowed down or failed: no errors, no 5xx, but most are held. More capacity needs more machines, not more code tuning.
+- **List hits are reported, not gated:** about 28% of the test's ordinary payments hit a list on name alone. 163 of its 368 short Tunisian names are close to a real listed name ("Omar Hammami" is listed). The matching fixes this run led to (partial names, common words, weak aliases) are in "Name matching accuracy" above; the reasoning is in `load/README.md`.
+
+## Mutation testing (T-6.3)
+
+**Tool:** PIT 1.31.0 with the JUnit 5 plugin, on the pure domain code (`com.rased.*.domain.*`), unit tests only. **Reproduce:** the nightly `mutation` workflow, or `cd backend && ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`. The build fails below 70%.
+
+PIT makes small changes to the code (a `<` becomes `<=`, a `+` becomes `-`, a return value is replaced) and runs the tests again. A change the tests don't notice ("survived") is a line where the tests check less than they seem to.
+
+| Mutants | Killed | Mutation score | Test strength |
+|---|---|---|---|
+| 553 | 471 | **85%** | 88% |
+
+Test strength leaves out mutants that no test runs. The HTML report (workflow artifact) lists every surviving mutant by line.
+
+## Security scans (T-6.4)
+
+**Reproduce:** the `security` workflow (every PR that touches dependencies, Dockerfiles or the API, and weekly). No third-party actions: Trivy is downloaded with a checked SHA-256, ZAP runs from its official image.
+
+| Scan | Target | Result |
+|---|---|---|
+| Trivy 0.77.0 (dependencies, secrets, misconfiguration) | repository, backend jar, anomaly image | **0 high or critical** after the fixes below |
+| OWASP ZAP API scan | running backend, from `api/openapi.yaml`, with a channel token | 120 checks passed, **0 warnings, 0 high** |
+
+The first scan found three things, all fixed: `lz4-java` and `snappy-java` (pulled in by the Kafka client) had known CVEs, so their fixed versions are pinned in `pom.xml`; and the anomaly image still carried `pip` with its own bundled libraries, which the service never uses at run time, so the image removes it. Each scan also writes a CycloneDX SBOM (list of every component).
+
+## Backup and restore drill (T-6.5)
+
+**Reproduce:** the monthly `restore` workflow, or `infra/postgres/backup.sh` and `infra/postgres/restore.sh <file> --yes`. Last run 2026-12-19.
+
+The drill screens 20 payments (one to a listed name), takes a backup (5.8 MB with both lists), **deletes the database and its volume**, restores, and then checks:
+
+| Check | Result |
+|---|---|
+| Rows in every table, before and after | identical |
+| Audit chain (`java -jar rased.jar verify-audit`) | **valid**, 20 entries |
+| Replay of the held decision (`replay --decision=<id>`) | **IDENTICAL** |
