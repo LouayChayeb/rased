@@ -49,9 +49,11 @@ order scores 1.
 ## 4.2 Name match hold
 
 A final score at or above 0.66 is a hit and the payment is held with the reason
-SANCTIONS_MATCH (screening/thresholds.yaml, version thresholds-v3). The threshold was chosen from
-the precision and recall curve on the labelled set: recall 98.3 percent and precision 85.0
-percent.
+SANCTIONS_MATCH (screening/thresholds.yaml, version thresholds-v4). The threshold was chosen from
+the precision and recall curve on the labelled set: recall 98.3 percent and precision 83.8
+percent. Aliases that the list marks as weak (OFAC) or low quality (UN) are shown with the entry
+but are not screened on their own. A name whose only shared words are very common in the lists
+(for example Mohamed, Ali or Ibrahim) loses 0.35, unless the two names match word for word.
 
 ## 4.3 Secondary checks
 
